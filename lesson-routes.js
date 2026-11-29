@@ -393,6 +393,7 @@
   };
   const extraPrograms = Object.fromEntries((practiceIds[page] || []).map(id => [id, window.BlockProgramPractice?.[id]]));
   if (routes[page] && window.LessonRoute) window.LessonRoute.start({
+    lesson: { id: page, title: window.LessonAssessments[page].title },
     steps: routes[page], references: references[page], program: window.BlockProgramTasks?.[page], extraPrograms, next, teacherFinish
   });
 })();

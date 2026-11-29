@@ -25,6 +25,36 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   font-weight: 650;
 }
 .lesson-route__session-note { margin: .4rem 0 0; color: #475569; font-size: .85rem; }
+.lesson-route--progress .lesson-route__proofs { margin: .55rem .4rem 0; }
+.lesson-route--progress .lesson-route__proofs button { font-size: .85rem; }
+
+.lesson-proof-dialog {
+  width: min(34rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.6rem);
+  overflow: auto;
+  border: 1px solid #b7cbd8;
+  border-top: 5px solid #0e6677;
+  border-radius: 1rem;
+  box-shadow: 0 1.5rem 4rem #17203340;
+  background: #fff;
+  color: #17324a;
+  line-height: 1.6;
+}
+.lesson-proof-dialog::backdrop { background: #17203370; }
+.lesson-proof-dialog__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; }
+.lesson-proof-dialog h2 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+.lesson-proof-dialog__record { display: grid; gap: .3rem; margin-block: 1rem; padding: .8rem 1rem; border-radius: .7rem; background: #eef6f8; }
+.lesson-proof-dialog__record strong { font-size: 1.16rem; }
+.lesson-proof-dialog > label { display: grid; gap: .35rem; margin-block: .8rem; font-weight: 700; }
+.lesson-proof-dialog input { box-sizing: border-box; min-width: 0; padding: .5rem .65rem; border: 1px solid #94a3b8; border-radius: .5rem; font: inherit; font-weight: 400; }
+.lesson-proof-dialog__actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: .8rem; }
+.lesson-proof-dialog button { padding: .4rem .8rem; border: 1px solid #0e6677; border-radius: .55rem; color: #0e6677; font-weight: 700; }
+.lesson-proof-dialog .lesson-proof-dialog__download { background: #0e6677; color: #fff; }
+.lesson-proof-dialog button:disabled { opacity: .5; cursor: not-allowed; }
+.lesson-proof-dialog__status { margin: .55rem 0 0; font-weight: 700; }
+.lesson-proof-dialog__note { margin: .75rem 0 0; color: #475569; font-size: .875rem; }
 .learning-guide__item .learning-guide__start--second {
   border-color: #94a3b8;
   background: #fff;

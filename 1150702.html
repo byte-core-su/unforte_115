@@ -7,6 +7,7 @@
     <script src="adaptive-practice.js" defer></script>
     <link rel="stylesheet" href="lesson-route.css">
     <script src="teacher-demo.js" defer></script>
+    <script src="lesson-proofs.js" defer></script>
     <script src="lesson-route.js" defer></script>
     <script src="block-program-tasks.js" defer></script>
     <script src="block-program.js" defer></script>
@@ -395,20 +396,9 @@
         </div>
     </main>
 
-    <!-- Modal -->
-    <div id="cert-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-slate-900/60 backdrop-blur-sm transition-opacity opacity-0 rounded-3xl">
-        <div class="bg-white p-10 rounded-3xl shadow-2xl text-center border-4 border-amber-400 max-w-lg transform scale-90 transition-transform duration-500 mx-4" id="cert-content">
-            <div class="text-6xl mb-4">🏆</div>
-            <h2 class="text-3xl font-bold text-amber-600 mb-4">三種程式結構練習完成</h2>
-            <h3 class="text-xl font-bold text-slate-800 mb-4">程式思維邏輯大師 證書</h3>
-            <p class="text-slate-600 mb-8 text-sm leading-relaxed">你完成了循序、選擇和重複的練習。換一組數字或改一個條件，先猜結果，再執行看看。</p>
-            <button onclick="closeCertificate()" class="bg-amber-500 text-white px-8 py-3 rounded-full font-bold hover:bg-amber-600 shadow-md transition-all">繼續</button>
-        </div>
-    </div>
-
     <script>
         // 核心邏輯
-        let l1QuizPassed = false;
+
         let l2Completed = { seq: false, sel: false, rep: false };
         const numericExercisePrevious = { seq: '', sel: '', rep: '' };
         const selectionScoreIds = ['sel-hw', 'sel-test', 'sel-daily'];
@@ -441,7 +431,7 @@
 
         document.addEventListener("DOMContentLoaded", () => {
             try {
-                l1QuizPassed = localStorage.getItem('unforte115_l1QuizPassed') === 'true';
+
                 l2Completed.seq = localStorage.getItem('unforte115_l2seq') === 'true';
                 l2Completed.sel = localStorage.getItem('unforte115_l2sel') === 'true';
                 l2Completed.rep = localStorage.getItem('unforte115_l2rep') === 'true';
@@ -454,22 +444,6 @@
             // 初始化第一個頁籤
             if (!activeL2Tab) switchL2Tab('seq');
         });
-
-        function checkAllL2Completed() {
-            if (l2Completed.seq && l2Completed.sel && l2Completed.rep && l1QuizPassed) {
-                document.getElementById('cert-modal').classList.remove('hidden');
-                setTimeout(() => {
-                    document.getElementById('cert-modal').classList.add('opacity-100');
-                    document.getElementById('cert-content').classList.remove('scale-90');
-                }, 50);
-            }
-        }
-
-        function closeCertificate() {
-            document.getElementById('cert-modal').classList.remove('opacity-100');
-            document.getElementById('cert-content').classList.add('scale-90');
-            setTimeout(() => document.getElementById('cert-modal').classList.add('hidden'), 300);
-        }
 
         function switchL2Tab(tab, reset = true, reviewing = false) {
             activeL2Tab = tab;
@@ -639,7 +613,6 @@
                     try { localStorage.setItem('unforte115_l2seq', 'true'); } catch(e){}
                     const markSeq = document.getElementById('mark-seq');
                     if(markSeq) markSeq.innerText = '✅';
-                    checkAllL2Completed();
                 }
             } else {
                 msg.textContent = "配對有誤，請再仔細思考！";
@@ -744,7 +717,6 @@
                     try { localStorage.setItem('unforte115_l2sel', 'true'); } catch(e){}
                     const markSel = document.getElementById('mark-sel');
                     if(markSel) markSel.innerText = '✅';
-                    checkAllL2Completed();
                 }
             } else {
                 msg.textContent = "配對有誤，請再想想計算與輸出的關係！";
@@ -885,7 +857,6 @@
                     try { localStorage.setItem('unforte115_l2rep', 'true'); } catch(e){}
                     const markRep = document.getElementById('mark-rep');
                     if(markRep) markRep.innerText = '✅';
-                    checkAllL2Completed();
                 }
             } else { 
                 msg.textContent = "配對有誤，請再仔細核對「處理 (Process)」！"; 

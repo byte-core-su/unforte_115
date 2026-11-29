@@ -10,6 +10,7 @@ const catalog = { window: {} };
 vm.runInNewContext(read('lesson-assessments.js'), catalog);
 vm.runInNewContext(read('lesson-labels.js'), catalog);
 const pages = [7, 8].flatMap(grade => [1, 2, 3, 4, 5, 6].map(lesson => `1150${grade}0${lesson}.html`));
+const LessonProofs = require('../lesson-proofs.js');
 
 new vm.Script(read('lesson-route.js'), { filename: 'lesson-route.js' });
 
@@ -18,11 +19,13 @@ for (const page of pages) {
   const assessments = html.indexOf('src="lesson-assessments.js"');
   const guide = html.indexOf('src="learning-guides.js"');
   const engine = html.indexOf('src="lesson-route.js"');
+  const proofs = html.indexOf('src="lesson-proofs.js"');
   const programScript = html.indexOf('src="block-program.js"');
   const preview = html.indexOf('src="lesson-preview.js"');
   const routes = html.indexOf('src="lesson-routes.js"');
   assert.ok(html.includes('href="lesson-route.css"'), `${page} should load the route styles`);
   assert.ok(assessments !== -1 && assessments < guide && guide < engine && engine < routes, `${page} should load assessment data, guide and routes in order`);
+  assert.ok(proofs >= 0 && proofs < engine, `${page} should load the proof tools before the route`);
   assert.ok(programScript >= 0 && programScript < preview && preview < routes, `${page} should load the result preview before starting the route`);
 
   let started;
@@ -36,6 +39,8 @@ for (const page of pages) {
   vm.runInNewContext(read('block-program-tasks.js'), { window });
   vm.runInNewContext(read('lesson-routes.js'), { window, location: { pathname: `/${page}` } });
   assert.ok(started, `${page} should start a learning route`);
+  assert.equal(started.lesson.id, page);
+  assert.equal(started.lesson.title, catalog.window.LessonAssessments[page].title);
   const { steps, references = [], program, extraPrograms, next, teacherFinish } = started;
   assert.equal(steps[0].title, '認識任務');
   assert.equal(steps[0].anchors[0], '#learning-guide');
@@ -227,6 +232,7 @@ for (const page of pages) {
     const message = {};
     const flowContent = {};
     const countdown = {};
+    const proofControl = { addEventListener() {} };
     const node = {
       children, parentElement: parent, isConnected: true,
       classList: { add() {} }, style: { setProperty() {} },
@@ -238,7 +244,8 @@ for (const page of pages) {
       append(child) { child.parentElement = node; },
       before() {}, querySelectorAll: () => [],
       querySelector: selector => ({ '[data-action="done"]': button, '.lesson-route__msg': message,
-        '[data-flow-hint-content]': flowContent, '[data-flow-hint-seconds]': countdown })[selector],
+        '[data-flow-hint-content]': flowContent, '[data-flow-hint-seconds]': countdown,
+        '[data-proof-download]': proofControl, '[data-proof-check]': proofControl })[selector],
       addEventListener: (name, callback) => { listeners[name] = callback; },
       showModal() { this.open = true; },
       close() { this.open = false; listeners.close?.(); },
@@ -292,7 +299,7 @@ for (const page of pages) {
   }
   const reviewed = [];
   const window = {
-    TeacherDemo: { isOn: () => false }, dispatchEvent() {},
+    TeacherDemo: { isOn: () => false }, LessonProofs, dispatchEvent() {},
     LessonPreview: { mount(_page, _host, options) { preview = options; return { setVisible() {} }; } }
   };
   vm.runInNewContext(read('lesson-route.js'), {
@@ -305,7 +312,8 @@ for (const page of pages) {
       return 0;
     }, performance: { now: () => now }, clearTimeout: callback => flowTimers.delete(callback), requestAnimationFrame() {}, Event: class {}, Node: {}
   });
-  const config = { program: { flow: ['輸入資料', { label: '資料有符合條件嗎？', branches: ['有 → 納入結果', '沒有 → 跳過'] }, '顯示結果'] }, steps: [
+  const config = { lesson: { id: '1150702.html', title: '程式三大結構' },
+    program: { flow: ['輸入資料', { label: '資料有符合條件嗎？', branches: ['有 → 納入結果', '沒有 → 跳過'] }, '顯示結果'] }, steps: [
     { title: '看任務', anchors: ['#learning-guide'] },
     { title: '完成兩項操作', anchors: ['#first'], review: reviewing => reviewed.push(reviewing),
       parts: [
@@ -330,6 +338,8 @@ for (const page of pages) {
   assert.equal(preview.required, true);
   assert.equal(start.disabled, true);
   assert.equal(startSecond.disabled, true);
+  assert.doesNotMatch(progress.innerHTML, /data-proof="(?:first|second|course)"/);
+  assert.match(progress.innerHTML, /合併兩節完成證明/);
   advanceOpening();
   beginSecond();
   assert.equal(savedRoute, undefined);
@@ -383,6 +393,8 @@ for (const page of pages) {
   completion.action('done');
   assert.equal(hidden(practice), false);
   assert.equal(completion.button.disabled, true);
+  assert.match(progress.innerHTML, /data-proof="first"[^>]*>第一節完成證明/);
+  assert.doesNotMatch(progress.innerHTML, /data-proof="(?:second|course)"/);
   progress.node(1);
   completion.action('next-part');
   assert.match(completion.innerHTML, /繼續：積木程式實作/);
@@ -400,6 +412,7 @@ for (const page of pages) {
   assert.equal(completion.button.disabled, true);
   completion.input('我增加了重複次數。');
   completion.action('done');
+  for (const kind of ['first', 'second', 'course']) assert.match(panel.innerHTML, new RegExp(`data-proof="${kind}"`));
   const finished = savedRoute;
   progress.node(1);
   completion.action('next-part');
@@ -505,10 +518,25 @@ for (const page of pages) {
   secondCompletion.input('我增加了重複次數。');
   secondCompletion.action('done');
   assert.match(secondPanel.innerHTML, /本課第二節已完成/);
+  assert.match(secondPanel.innerHTML, /data-proof="second"[^>]*>第二節完成證明/);
+  assert.doesNotMatch(secondPanel.innerHTML, /data-proof="(?:first|course)"/);
   const restoredOffset = created.length;
   window.LessonRoute.start(config);
   assert.equal(preview.required, false);
   assert.match(created[restoredOffset].innerHTML, /本課第二節已完成/);
+  const restoredPanel = created[restoredOffset];
+  const beforeProof = created.length;
+  restoredPanel.action('open-proof', { proof: 'course' });
+  assert.equal(created.length, beforeProof, 'second period alone cannot issue a course certificate');
+  restoredPanel.action('open-proof', { proof: 'second' });
+  const proofDialog = created.at(-1);
+  assert.ok(proofDialog.open);
+  assert.match(proofDialog.innerHTML, /第二節完成證明[\s\S]*程式三大結構/);
+  proofDialog.close();
+  restoredPanel.action('combine-proofs');
+  assert.ok(proofDialog.open);
+  assert.equal((proofDialog.innerHTML.match(/type="file" data-proof-file/g) || []).length, 2);
+  assert.match(proofDialog.innerHTML, /data-proof-download disabled/);
 }
 
 // CodeGame keeps its own guided route. Python Lab offers independent units.

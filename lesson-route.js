@@ -123,6 +123,101 @@
     const previousPartButton = '<button type="button" data-action="previous-part">回看前一小步</button>';
     let flowDialog;
     let flowTimer;
+    let proofDialog;
+    const proofs = window.LessonProofs;
+
+    function availableProofs() {
+      if (demo || !config.lesson || !proofs || secondStart < 2) return [];
+      const records = [];
+      const completedFirst = startAt === 1 && current >= secondStart;
+      if (completedFirst) records.push('first');
+      if (finished) records.push('second');
+      if (completedFirst && finished) records.push('course');
+      return records;
+    }
+
+    function renderProofActions() {
+      if (demo || !config.lesson || !proofs || flowReview) return '';
+      const buttons = availableProofs().map(kind => `<button type="button" data-action="open-proof" data-proof="${kind}" aria-haspopup="dialog">${proofs.headings[kind]}</button>`);
+      buttons.push('<button type="button" data-action="combine-proofs" aria-haspopup="dialog">合併兩節完成證明</button>');
+      return `<div class="lesson-route__actions lesson-route__proofs">${buttons.join('')}</div>`;
+    }
+
+    function openProof(kind = 'merge') {
+      if (demo || !proofs || !config.lesson || (kind !== 'merge' && !availableProofs().includes(kind))) return;
+      if (!proofDialog) {
+        proofDialog = document.createElement('dialog');
+        proofDialog.className = 'lesson-proof-dialog';
+        proofDialog.setAttribute('aria-labelledby', 'lesson-proof-title');
+        document.body.append(proofDialog);
+      }
+      if (proofDialog.open) return;
+      const merging = kind === 'merge';
+      const lesson = config.lesson;
+      let title = lesson.title;
+      let record;
+      proofDialog.innerHTML = `
+        <form method="dialog" class="lesson-proof-dialog__header">
+          <h2 id="lesson-proof-title">${merging ? '合併兩節完成證明' : proofs.headings[kind]}</h2>
+          <button type="submit" autofocus>關閉</button>
+        </form>
+        ${merging ? `
+          <p>選擇同一課、同一位學生的兩張原始證明 PNG，第一節和第二節各一張。</p>
+          <label>第一份證明<input type="file" data-proof-file accept="image/png,.png"></label>
+          <label>第二份證明<input type="file" data-proof-file accept="image/png,.png"></label>` : `
+          <div class="lesson-proof-dialog__record"><strong>${escapeHtml(title)}</strong><span>${proofs.periods[kind]}</span></div>
+          <label>班級座號或姓名 <input type="text" data-proof-learner maxlength="48" placeholder="例如 801 班 05 號"></label>
+          ${kind === 'course' ? '' : '<p>兩節證明請填相同資料。保留下載的原始 PNG，才能在其他裝置合併。</p>'}`}
+        <p data-proof-status role="status" class="lesson-proof-dialog__status"></p>
+        <div class="lesson-proof-dialog__actions">
+          ${merging ? '<button type="button" data-proof-check>核對證明</button>' : ''}
+          <button type="button" class="lesson-proof-dialog__download" data-proof-download ${merging ? 'disabled' : ''}>${merging ? '下載整課完成證書' : '下載 PNG'}</button>
+        </div>
+        <p class="lesson-proof-dialog__note">由瀏覽器開立的課程學習紀錄，供教師核對。</p>`;
+      const status = proofDialog.querySelector('[data-proof-status]');
+      const download = proofDialog.querySelector('[data-proof-download]');
+      const learner = proofDialog.querySelector('[data-proof-learner]');
+      if (merging) {
+        const fields = [...proofDialog.querySelectorAll('[data-proof-file]')];
+        const check = proofDialog.querySelector('[data-proof-check]');
+        for (const field of fields) field.addEventListener('change', () => {
+          record = undefined;
+          download.disabled = true;
+          status.textContent = '';
+        });
+        check.addEventListener('click', async () => {
+          record = undefined;
+          download.disabled = check.disabled = true;
+          fields.forEach(field => { field.disabled = true; });
+          try {
+            record = await proofs.combineFiles(fields.flatMap(field => Array.from(field.files)));
+            title = window.LessonAssessments?.[record.lesson]?.title || record.lesson;
+            status.textContent = `核對完成｜${title}｜${record.learner}。`;
+            download.disabled = false;
+          } catch (error) {
+            status.textContent = error.message;
+          } finally {
+            check.disabled = false;
+            fields.forEach(field => { field.disabled = false; });
+          }
+        });
+      }
+      download.addEventListener('click', async () => {
+        if (merging && !record) return;
+        download.disabled = true;
+        try {
+          const output = merging ? record : proofs.createRecord(lesson.id, kind, learner.value);
+          await proofs.download(output, title);
+          status.textContent = '已產生 PNG。請保留下載的原始檔案。';
+        } catch (error) {
+          status.textContent = error.message;
+          if (!merging && !learner.value.trim()) learner.focus();
+        } finally {
+          download.disabled = merging && !record;
+        }
+      });
+      proofDialog.showModal();
+    }
 
     function showFlowHint(content) {
       if (!flowDialog) {
@@ -514,6 +609,7 @@
           ${viewing !== null ? `<button type="button" data-action="resume">${finished ? '回到終點' : '回到目前步驟'}</button>` : ''}
         </div>
         ${startAt > 1 ? '<p class="lesson-route__session-note">從第二節開始。第一節成果請依班級平台的紀錄核對。</p>' : ''}
+        ${atEnd() ? '' : renderProofActions()}
         ${!demo && current > 0 && storageAvailable ? `<details class="lesson-route__saved">
           <summary>本機進度</summary>
           <p>同一瀏覽器可接續步驟、文字答案和積木草稿。進行中的網頁活動重新開啟後可能要再做一次。</p>
@@ -535,13 +631,15 @@
         const next = config.next || (demo ? config.teacherFinish : null);
         panel.innerHTML = `
           <div class="lesson-route__bar">
-            <span class="lesson-route__count">本課結束</span>
+            <span class="lesson-route__count">${startAt > 1 ? '第二節結束' : '本課結束'}</span>
             <h2 class="lesson-route__title" tabindex="-1">${escapeHtml(startAt > 1 ? '本課第二節已完成' : config.finishTitle || '本課學習路線已完成')}</h2>
             <div class="lesson-route__actions">
               ${next ? `<a class="lesson-route__primary" data-course-direction="next" href="${escapeHtml(next.href)}">${escapeHtml(next.label || '前往下一單元')} →</a>` : ''}
             </div>
           </div>
           <div class="lesson-route__body">
+            ${renderProofActions()}
+            ${startAt > 1 && config.lesson && proofs && !demo ? '<p class="lesson-route__todo">若另有第一節完成證明，可合併兩張原始 PNG 取得整課證書。</p>' : ''}
             <p class="lesson-route__todo">${escapeHtml(config.finishText || '可以點上方的步驟，回去看做過的活動。')}</p>
           </div>`;
         return;
@@ -708,6 +806,7 @@
       const action = control?.dataset.action;
       if (!action) return;
       if (flowReview) { handleFlowReview(control.dataset); return; }
+      if (action === 'open-proof' || action === 'combine-proofs') { openProof(control.dataset.proof); return; }
       if (action === 'restart' && !demo) {
         if (!window.confirm('重新開始本課？這會刪除這個瀏覽器上的本課進度、答案和積木草稿。')) return;
         try { localStorage.removeItem(key); } catch { return; }
