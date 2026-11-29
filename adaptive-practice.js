@@ -206,13 +206,38 @@
   section.id = 'adaptive-practice';
   section.className = 'adaptive-practice';
   section.setAttribute('aria-label', '本課自適應練習');
-  section.innerHTML = `<div class="adaptive-practice__card"><p class="adaptive-practice__tag">本課自適應練習・不計分</p><h2>換一題，練習同一個規則</h2><p>先預測再檢查；答錯可看提示並同題重試。連續兩道新題首次答對會提高難度；兩次答錯會提供詳解並降低難度。可自行選級或跳題，重新整理後即重置，不保存作答資料。</p><div class="adaptive-practice__levels" role="group" aria-label="手動選擇練習難度"><button type="button" data-level="1">基礎</button><button type="button" data-level="2">標準</button><button type="button" data-level="3">挑戰</button></div><p class="adaptive-practice__status" aria-live="polite"></p><fieldset><legend class="adaptive-practice__prompt"></legend><div class="adaptive-practice__choices"></div></fieldset><div class="adaptive-practice__actions"><button type="button" class="adaptive-practice__check">${window.LessonLabels.checkPrediction}</button><button type="button" class="adaptive-practice__next">換一題（跳過不升級）</button></div><p class="adaptive-practice__feedback" role="status" aria-live="polite"></p><p class="adaptive-practice__note">這是形成性練習，不能取代作品、資料追蹤與教師評量；繳交時請依本課的必交項目準備。</p></div>`;
+  section.innerHTML = `<div class="adaptive-practice__card">
+    <p class="adaptive-practice__tag">本課自適應練習・不計分</p>
+    <h2>換一題，練習同一個規則</h2>
+    <div class="adaptive-practice__toolbar">
+      <p class="adaptive-practice__status" aria-live="polite"></p>
+      <div class="adaptive-practice__levels" role="group" aria-label="手動選擇練習難度">
+        <button type="button" data-level="1">基礎</button>
+        <button type="button" data-level="2">標準</button>
+        <button type="button" data-level="3">挑戰</button>
+      </div>
+    </div>
+    <fieldset class="adaptive-practice__exercise">
+      <legend class="adaptive-practice__question">
+        <span class="adaptive-practice__question-label">題目</span>
+        <span class="adaptive-practice__prompt"></span>
+      </legend>
+      <div class="adaptive-practice__choices"></div>
+    </fieldset>
+    <div class="adaptive-practice__actions">
+      <button type="button" class="adaptive-practice__check">${window.LessonLabels.checkPrediction}</button>
+      <button type="button" class="adaptive-practice__next">換一題（跳過不升級）</button>
+    </div>
+    <p class="adaptive-practice__feedback" role="status" aria-live="polite"></p>
+    <p class="adaptive-practice__instructions">連續兩道新題首次答對會提高難度。兩次答錯會顯示詳解並降低難度。重新整理後會重置，作答資料不保存。</p>
+    <p class="adaptive-practice__note">這是形成性練習，不能取代作品、資料追蹤與教師評量；繳交時請依本課的必交項目準備。</p>
+  </div>`;
   main.parentNode.insertBefore(section, main.nextSibling);
 
   const focusControls = document.createElement('div');
   focusControls.className = 'adaptive-practice__focus';
   focusControls.innerHTML = `<label class="adaptive-practice__focus-toggle"><input type="checkbox" class="adaptive-practice__focus-enabled" aria-describedby="adaptive-focus-help"><span>專注作答模式（預設關閉）</span></label><p id="adaptive-focus-help">開啟後，離開分頁或切換視窗滿 3 秒，返回時會更換尚未按過「${window.LessonLabels.checkPrediction}」的題目，清除本題選擇並保持難度，不扣分。已檢查的題目保留供訂正；需要切到 Scratch 或查資料時，請先關閉。此模式僅作用於本區練習，不影響課程操作，也不是可靠的防作弊機制。</p><p class="adaptive-practice__focus-notice" role="status" aria-live="polite">專注作答模式已關閉，可自由切換視窗。</p>`;
-  section.querySelector('.adaptive-practice__card').insertBefore(focusControls, section.querySelector('.adaptive-practice__levels'));
+  section.querySelector('.adaptive-practice__card').insertBefore(focusControls, section.querySelector('.adaptive-practice__note'));
 
   const prompt = section.querySelector('.adaptive-practice__prompt');
   const choices = section.querySelector('.adaptive-practice__choices');
@@ -242,7 +267,11 @@
     previous = current.key;
     state = { ...state, attempts: 0, resolved: false };
     prompt.textContent = current.prompt;
-    choices.innerHTML = current.choices.map((choice, index) => `<label><input type="radio" name="adaptive-choice" value="${index}"><span>${escapeHtml(choice)}</span></label>`).join('');
+    choices.innerHTML = current.choices.map((choice, index) => `<label>
+      <input type="radio" name="adaptive-choice" value="${index}">
+      <span class="adaptive-practice__choice-letter">${'ABCD'[index]}.</span>
+      <span class="adaptive-practice__choice-text">${escapeHtml(choice)}</span>
+    </label>`).join('');
     feedback.textContent = '先選擇並說出理由，再檢查。';
     check.disabled = false;
     next.textContent = '換一題（跳過不升級）';

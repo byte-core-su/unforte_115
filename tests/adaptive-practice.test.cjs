@@ -86,7 +86,10 @@ vm.runInNewContext(fs.readFileSync(path.join(root, 'lesson-labels.js'), 'utf8'),
 vm.runInNewContext(source, { document, window, Math: predictableMath });
 assert.ok(inserted, 'practice card should be inserted beside the lesson main');
 assert.match(element('.adaptive-practice__prompt').textContent, /正 .*邊形/);
+assert.match(section.innerHTML, /<legend class="adaptive-practice__question">\s*<span[^>]+>題目<\/span>\s*<span class="adaptive-practice__prompt"><\/span>\s*<\/legend>\s*<div class="adaptive-practice__choices">/);
 let item = createQuestion('1150703.html', 1, () => 0);
+const choiceLabels = [...element('.adaptive-practice__choices').innerHTML.matchAll(/class="adaptive-practice__choice-letter">([A-D])\.<\/span>/g)];
+assert.deepEqual(choiceLabels.map(([, letter]) => letter), ['A', 'B', 'C', 'D']);
 element('.adaptive-practice__choices').selected = { value: String(matchingIndex(item)) };
 element('.adaptive-practice__check').listeners.click();
 assert.match(element('.adaptive-practice__feedback').textContent, /首次答對/);
