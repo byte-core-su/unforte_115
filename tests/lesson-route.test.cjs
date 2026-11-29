@@ -233,6 +233,10 @@ for (const page of pages) {
     const flowContent = {};
     const countdown = {};
     const proofControl = { addEventListener() {} };
+    const entryStatus = {};
+    const entryAdd = { addEventListener(_name, click) { this.click = click; } };
+    const entryPositions = [0, 1, 2].map(position => ({ dataset: { entryPosition: String(position) },
+      parentElement: {}, focus() {}, setAttribute() {} }));
     const node = {
       children, parentElement: parent, isConnected: true,
       classList: { add() {} }, style: { setProperty() {} },
@@ -242,15 +246,18 @@ for (const page of pages) {
       toggleAttribute(name, on) { if (on) attrs.add(name); else attrs.delete(name); },
       after(...siblings) { for (const sibling of siblings) sibling.parentElement = node.parentElement; },
       append(child) { child.parentElement = node; },
-      before() {}, querySelectorAll: () => [],
+      before() {}, focus() {}, querySelectorAll: selector => selector === '[data-entry-position]' ? entryPositions : [],
       querySelector: selector => ({ '[data-action="done"]': button, '.lesson-route__msg': message,
         '[data-flow-hint-content]': flowContent, '[data-flow-hint-seconds]': countdown,
-        '[data-proof-download]': proofControl, '[data-proof-check]': proofControl })[selector],
+        '[data-proof-download]': proofControl, '[data-proof-check]': proofControl,
+        '[data-entry-add]': entryAdd, '[data-entry-value]': entryStatus, '[data-entry-prompt]': entryStatus })[selector],
       addEventListener: (name, callback) => { listeners[name] = callback; },
       showModal() { this.open = true; },
       close() { this.open = false; listeners.close?.(); },
       action: (name, data = {}) => listeners.click({ target: { closest: selector => selector === '[data-action]' ? { dataset: { action: name, ...data } } : null } }),
+      pickEntry: position => listeners.click({ target: { closest: selector => selector === '[data-entry-position]' ? entryPositions[position] : null } }),
       input: value => listeners.input({ target: { matches: selector => selector === '[data-response]', value } }),
+      submit: checked => listeners.change({ target: { closest: selector => selector === '[data-check]' ? { checked, dataset: { check: '0' } } : null } }),
       node: index => listeners.click({ target: { closest: () => ({ dataset: { node: String(index) } }) } }),
       compareDocumentPosition: () => 0,
       button
@@ -279,6 +286,7 @@ for (const page of pages) {
   start.addEventListener = (_, callback) => { advanceOpening = callback; };
   startSecond.addEventListener = (_, callback) => { beginSecond = callback; };
   const lookup = new Map([['main', main], ['#learning-guide', guide], ['[data-lesson-start]', start], ['#first', first],
+    ['.learning-guide__status', element(guide)],
     ['[data-lesson-second]', startSecond], ['#flow-controls', flowControls], ['#second', second], ['#block-program', practice]]);
   const created = [];
   const document = {
@@ -503,6 +511,8 @@ for (const page of pages) {
   assert.match(secondPanel.innerHTML, /積木程式實作/);
   assert.match(secondProgress.innerHTML, /is-unrecorded[^>]*><button[^>]*data-node="1" disabled/);
   assert.equal(JSON.parse(savedRoute).route.startAt, 3);
+  secondPanel.action('makeup-first');
+  assert.equal(JSON.parse(savedRoute).route.current, 3, 'period one makeup is available after period two is finished');
   assert.match(secondCompletion.innerHTML, /流程圖提示/);
   secondCompletion.action('flow-hint');
   const practiceHint = created.at(-1);
@@ -516,15 +526,17 @@ for (const page of pages) {
   secondCompletion.action('done');
   secondCompletion.action('skip');
   secondCompletion.input('我增加了重複次數。');
+  secondCompletion.submit(true);
   secondCompletion.action('done');
   assert.match(secondPanel.innerHTML, /本課第二節已完成/);
+  assert.match(secondPanel.innerHTML, /data-action="makeup-first">補做第一節/);
   assert.match(secondPanel.innerHTML, /data-proof="second"[^>]*>第二節完成證明/);
   assert.doesNotMatch(secondPanel.innerHTML, /data-proof="(?:first|course)"/);
   const restoredOffset = created.length;
   window.LessonRoute.start(config);
   assert.equal(preview.required, false);
   assert.match(created[restoredOffset].innerHTML, /本課第二節已完成/);
-  const restoredPanel = created[restoredOffset];
+  const [restoredPanel, restoredCompletion, restoredProgress] = created.slice(restoredOffset);
   const beforeProof = created.length;
   restoredPanel.action('open-proof', { proof: 'course' });
   assert.equal(created.length, beforeProof, 'second period alone cannot issue a course certificate');
@@ -540,6 +552,76 @@ for (const page of pages) {
   assert.ok(proofDialog.open);
   assert.equal((proofDialog.innerHTML.match(/type="file" data-proof-file/g) || []).length, 2);
   assert.match(proofDialog.innerHTML, /data-proof-download disabled/);
+  proofDialog.close();
+
+  const secondResult = JSON.parse(savedRoute);
+  const programDraft = { blocks: ['display-result'] };
+  savedRoute = JSON.stringify({ ...secondResult, program: programDraft });
+  lookup.delete('#first-passed');
+  lookup.delete('#both-passed');
+  restoredPanel.action('makeup-first');
+  assert.equal(hidden(first), false);
+  assert.ok(hidden(second) && hidden(practice));
+  assert.match(restoredProgress.innerHTML, /正在補做第一節。第二節已完成/);
+  assert.match(restoredProgress.innerHTML, /is-done[^>]*><button[^>]*data-node="3"/);
+  assert.match(restoredProgress.innerHTML, /is-skipped[^>]*><button[^>]*data-node="4"/);
+  assert.match(restoredProgress.innerHTML, /data-proof="second"/);
+  assert.doesNotMatch(restoredProgress.innerHTML, /data-proof="(?:first|course)"/);
+  assert.equal(restoredCompletion.button.disabled, true);
+  restoredCompletion.action('done');
+  assert.equal(JSON.parse(savedRoute).route.current, 1, 'makeup still requires passing the first period activity');
+  restoredProgress.node(3);
+  assert.equal(hidden(practice), false);
+  restoredCompletion.action('review-next');
+  assert.match(restoredPanel.innerHTML, /我增加了重複次數。/);
+  restoredCompletion.action('resume');
+  assert.equal(hidden(first), false);
+  lookup.set('#first-passed', first);
+  restoredCompletion.action('done');
+  const makeupOffset = created.length;
+  window.LessonRoute.start(config);
+  const [makeupPanel, makeupCompletion, makeupProgress] = created.slice(makeupOffset);
+  assert.equal(hidden(second), false, 'reloading makeup resumes its saved part');
+  assert.match(makeupProgress.innerHTML, /data-proof="second"/);
+  assert.match(makeupProgress.innerHTML, /is-skipped[^>]*><button[^>]*data-node="4"/);
+  assert.equal(makeupCompletion.button.disabled, true);
+  lookup.set('#both-passed', second);
+  makeupCompletion.action('done');
+  assert.match(makeupCompletion.innerHTML, /data-action="done">完成第一節/);
+  makeupCompletion.action('done');
+  assert.match(makeupPanel.innerHTML, /本課學習路線已完成/);
+  assert.doesNotMatch(makeupPanel.innerHTML, /data-action="makeup-first"/);
+  for (const kind of ['first', 'second', 'course']) assert.match(makeupPanel.innerHTML, new RegExp(`data-proof="${kind}"`));
+  const completed = JSON.parse(savedRoute);
+  assert.equal(completed.route.current, config.steps.length - 1);
+  assert.equal(completed.route.finished, true);
+  assert.equal(completed.route.submitted, true);
+  assert.deepEqual(completed.route.skipped, secondResult.route.skipped);
+  assert.deepEqual(completed.route.answers, secondResult.route.answers);
+  assert.deepEqual(completed.program, programDraft);
+
+  // A route with a first-period entry activity still requires it when students make up that period.
+  config.steps[0].entry = { items: ['裝備', '工具', '芯片'], correct: 1 };
+  savedRoute = JSON.stringify(secondResult);
+  const entryStartOffset = created.length;
+  window.LessonRoute.start(config);
+  created[entryStartOffset].action('makeup-first');
+  assert.equal(JSON.parse(savedRoute).route.current, 0);
+  assert.equal(start.disabled, true);
+  assert.equal(startSecond.disabled, true);
+  assert.match(start.textContent, /補做第一節/);
+  const entryReloadOffset = created.length;
+  window.LessonRoute.start(config);
+  const entry = created[entryReloadOffset + 3];
+  assert.equal(start.disabled, true);
+  advanceOpening();
+  assert.equal(JSON.parse(savedRoute).route.current, 0);
+  entry.querySelector('[data-entry-add]').click();
+  entry.pickEntry(1);
+  assert.equal(start.disabled, false);
+  advanceOpening();
+  assert.equal(JSON.parse(savedRoute).route.current, 1);
+  assert.match(created[entryReloadOffset + 2].innerHTML, /data-proof="second"/);
 }
 
 // CodeGame keeps its own guided route. Python Lab offers independent units.

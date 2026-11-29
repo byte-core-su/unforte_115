@@ -91,17 +91,20 @@
     }
     const saved = readSaved();
     const route = saved.route;
-    const resume = route?.version === version && Number.isInteger(route.current) &&
-      route.current > 0 && route.current < steps.length;
     const secondStart = steps.findIndex(step => step.period === 2);
+    const validRoute = route?.version === version && Number.isInteger(route.current) && route.current >= 0 && route.current < steps.length;
+    const savedMakeup = validRoute && secondStart > 1 && route.current < secondStart && route.startAt === 1 &&
+      route.finished === false && typeof route.makeupFirst?.submitted === 'boolean';
+    const resume = validRoute && (route.current > 0 || savedMakeup);
     const programs = { 'block-program': config.program, ...config.extraPrograms };
     function programFlow(step) {
       const anchor = step?.anchors?.find(value => typeof value === 'string' && value.startsWith('#') && Object.hasOwn(programs, value.slice(1)));
       return anchor ? programs[anchor.slice(1)]?.flow : undefined;
     }
     let startAt = resume && secondStart > 1 && route.startAt === secondStart && route.current >= secondStart ? secondStart : 1;
+    let makeupFirst = savedMakeup ? { submitted: route.makeupFirst.submitted } : null;
     let previewReady = demo || resume || saved.previewSeen === true || !config.program;
-    let entryReady = demo || resume || !steps[0].entry?.items;
+    let entryReady = demo || (resume && startAt === 1 && route.current > 0) || !steps[0].entry?.items;
     let storageAvailable = false;
     let current = 0;
     let viewing = null;
@@ -117,6 +120,7 @@
     const viewedStep = () => steps[viewing ?? current];
     const partIndex = () => viewing === null ? currentPart : reviewPart;
     const atEnd = () => finished && viewing === null;
+    const canMakeUpFirst = () => !demo && finished && secondStart > 1 && startAt === secondStart;
     const viewedPart = () => showAll || atEnd() ? undefined : viewedStep().parts?.[partIndex()];
     const hasNextPart = () => Boolean(viewedPart() && partIndex() + 1 < viewedStep().parts.length);
     const nextPart = () => hasNextPart() ? viewedStep().parts[partIndex() + 1] : null;
@@ -131,7 +135,7 @@
       const records = [];
       const completedFirst = startAt === 1 && current >= secondStart;
       if (completedFirst) records.push('first');
-      if (finished) records.push('second');
+      if (finished || makeupFirst) records.push('second');
       if (completedFirst && finished) records.push('course');
       return records;
     }
@@ -266,8 +270,10 @@
 
     function reviewActions() {
       const part = viewedPart();
-      const followingPart = viewing < current || partIndex() < currentPart ? nextPart() : null;
-      const available = steps.slice(viewing + 1, current + 1).filter(step => !skipped.has(step.index));
+      const reviewingCompletedSecond = makeupFirst && viewing >= secondStart;
+      const followingPart = viewing < current || reviewingCompletedSecond || partIndex() < currentPart ? nextPart() : null;
+      const available = steps.slice(viewing + 1, reviewingCompletedSecond ? steps.length : current + 1)
+        .filter(step => !skipped.has(step.index));
       const next = available[0];
       const program = available.find(isProgram);
       const resumeLabel = finished ? '回到終點' : '回到目前步驟';
@@ -283,7 +289,10 @@
 
     function saveRoute() {
       const part = steps[current].parts?.[currentPart]?.resume ? currentPart : undefined;
-      storageAvailable = save({ route: { version, current, part, startAt, finished, skipped: [...skipped], answers, submitted: Boolean(ticked[0]) } });
+      storageAvailable = save({ route: {
+        version, current, part, startAt, finished, skipped: [...skipped], answers, submitted: Boolean(ticked[0]),
+        ...(makeupFirst ? { makeupFirst } : {})
+      } });
     }
 
     function resolve() {
@@ -457,8 +466,9 @@
       if (!startButton) return;
       startButton.disabled = !previewReady || (current === 0 && !entryReady);
       if (secondButton) {
-        secondButton.toggleAttribute('data-route-locked', current > 0 || secondStart < 2);
-        secondButton.disabled = !previewReady || current > 0 || secondStart < 2;
+        const secondLocked = current > 0 || secondStart < 2 || Boolean(makeupFirst);
+        secondButton.toggleAttribute('data-route-locked', secondLocked);
+        secondButton.disabled = !previewReady || secondLocked;
       }
       const question = guide?.querySelector('.lesson-route__entry');
       if (question) question.disabled = !previewReady || entryReady || current > 0;
@@ -486,6 +496,14 @@
       guide.querySelector('.lesson-route__entry')?.setAttribute('disabled', '');
       startAt = index;
       enter(index);
+    }
+
+    function beginMakeup() {
+      if (!canMakeUpFirst()) return;
+      makeupFirst = { submitted: Boolean(ticked[0]) };
+      startAt = 1;
+      finished = false;
+      enter(entryReady ? 1 : 0);
     }
 
     if (startButton) {
@@ -535,14 +553,13 @@
           question.disabled = true;
           status.textContent = `變數現在記著「${latest}」，清單第 ${targetPosition} 筆還是「${entry.items[position]}」。`;
         });
-        if (resume) {
+        if (entryReady) {
           applyRegistration();
           choices[entry.correct].setAttribute('data-correct', '');
           question.querySelector('[data-entry-prompt]').textContent = `變數更新為最新一筆，清單仍能按位置找回第 ${targetPosition} 筆。`;
         }
         startButton.before(question);
       }
-      startButton.textContent = `開始第一節：${steps[1].title}`;
       startButton.addEventListener('click', () => beginLesson(1, startButton));
       secondButton?.addEventListener('click', () => beginLesson(secondStart, secondButton));
       updateStartControls();
@@ -586,12 +603,12 @@
       ticked = [submitted];
       answer = answers[index] || '';
       const step = steps[current];
-      if (index > 0) saveRoute();
+      if (index > 0 || makeupFirst) saveRoute();
+      if (startButton) startButton.textContent = index > 0 ? '回到目前步驟' : `${makeupFirst ? '補做第一節' : '開始第一節'}：${steps[1].title}`;
       updateStartControls();
       updateView();
       if (typeof step.enter === 'function') { try { step.enter(); } catch (error) { console.warn('lesson-route enter', error); } }
       if (focus) focusStep();
-      if (startButton && index > 0) startButton.textContent = '回到目前步驟';
     }
 
     function renderProgress() {
@@ -601,8 +618,9 @@
       const nodes = [...steps, { index: destination, title: '完成本課' }].map(step => {
         const { index, title, optional } = step;
         const endpoint = index === 0 ? '起點' : index === destination ? '終點' : '';
+        const completedSecondStep = makeupFirst && index >= secondStart && index < destination;
         const state = index > 0 && index < startAt ? 'unrecorded' : skipped.has(index) ? 'skipped' :
-          index < reached ? 'done' : index === reached ? 'current' : 'locked';
+          index < reached || completedSecondStep ? 'done' : index === reached ? 'current' : 'locked';
         const mark = { unrecorded: '–', skipped: '–', done: '✓' }[state] || (endpoint ? '●' : index);
         const status = { done: '已完成', unrecorded: '第一節未儲存在本站', skipped: '已略過', locked: '尚未開啟', current: '目前進度' }[state];
         const enabled = !flowReview && (index === destination ? finished : demo || state === 'done' || state === 'current');
@@ -616,7 +634,8 @@
           <p role="status">${flowReview ? '目前：流程圖排序複習' : atEnd() ? (startAt > 1 ? '已到終點，第二節完成' : '已到終點，本課完成') : viewing !== null ? `回看：${escapeHtml(viewedStep().title)}` : `目前：${escapeHtml(viewedStep().title)}`}</p>
           ${viewing !== null ? `<button type="button" data-action="resume">${finished ? '回到終點' : '回到目前步驟'}</button>` : ''}
         </div>
-        ${startAt > 1 ? '<p class="lesson-route__session-note">從第二節開始。第一節成果請依班級平台的紀錄核對。</p>' : ''}
+        ${makeupFirst ? '<p class="lesson-route__session-note">正在補做第一節。第二節已完成。</p>' : startAt > 1 && !atEnd()
+          ? '<p class="lesson-route__session-note">從第二節開始。完成後可補做第一節。</p>' : ''}
         ${atEnd() ? '' : renderProofActions()}
         ${!demo && current > 0 && storageAvailable ? `<details class="lesson-route__saved">
           <summary>本機進度</summary>
@@ -637,17 +656,19 @@
       if (atEnd()) {
         if (startButton) startButton.textContent = '查看本課完成結果';
         const next = config.next || (demo ? config.teacherFinish : null);
+        const offerMakeup = canMakeUpFirst();
         panel.innerHTML = `
           <div class="lesson-route__bar">
             <span class="lesson-route__count">${startAt > 1 ? '第二節結束' : '本課結束'}</span>
             <h2 class="lesson-route__title" tabindex="-1">${escapeHtml(startAt > 1 ? '本課第二節已完成' : config.finishTitle || '本課學習路線已完成')}</h2>
             <div class="lesson-route__actions">
-              ${next ? `<a class="lesson-route__primary" data-course-direction="next" href="${escapeHtml(next.href)}">${escapeHtml(next.label || '前往下一單元')} →</a>` : ''}
+              ${offerMakeup ? '<button type="button" class="lesson-route__primary" data-action="makeup-first">補做第一節</button>' : ''}
+              ${next ? `<a${offerMakeup ? '' : ' class="lesson-route__primary"'} data-course-direction="next" href="${escapeHtml(next.href)}">${escapeHtml(next.label || '前往下一單元')} →</a>` : ''}
             </div>
           </div>
           <div class="lesson-route__body">
             ${renderProofActions()}
-            ${startAt > 1 && config.lesson && proofs && !demo ? '<p class="lesson-route__todo">若另有第一節完成證明，可合併兩張原始 PNG 取得整課證書。</p>' : ''}
+            ${offerMakeup && config.lesson && proofs ? '<p class="lesson-route__todo">補做第一節或合併兩節的原始證明 PNG 後，即可取得整課證書。</p>' : ''}
             <p class="lesson-route__todo">${escapeHtml(config.finishText || '可以點上方的步驟，回去看做過的活動。')}</p>
           </div>`;
         return;
@@ -691,7 +712,8 @@
         return;
       }
       const next = continuesPart ? nextPart() : steps[current + 1];
-      const action = (continuesPart && part.nextLabel) || (next ? next.startLabel || `前往${next.title}` : '完成本課');
+      const completesMakeup = makeupFirst && !continuesPart && current + 1 === secondStart;
+      const action = completesMakeup ? '完成第一節' : (continuesPart && part.nextLabel) || (next ? next.startLabel || `前往${next.title}` : '完成本課');
       completion.innerHTML = `
         <div class="lesson-route__body">
           ${checks.length ? `<p class="lesson-route__todo"><b>怎樣算達標</b></p><ul class="evidence-list" role="list">${checks.map(check => `<li>${escapeHtml(check)}</li>`).join('')}</ul>` : ''}
@@ -814,6 +836,7 @@
       const action = control?.dataset.action;
       if (!action) return;
       if (flowReview) { handleFlowReview(control.dataset); return; }
+      if (action === 'makeup-first') { beginMakeup(); return; }
       if (action === 'open-proof' || action === 'combine-proofs') { openProof(control.dataset.proof); return; }
       if (action === 'restart' && !demo) {
         if (!window.confirm('重新開始本課？這會刪除這個瀏覽器上的本課進度、答案和積木草稿。')) return;
@@ -900,6 +923,13 @@
     }
 
     function advance() {
+      if (makeupFirst && current + 1 === secondStart) {
+        const { submitted } = makeupFirst;
+        makeupFirst = null;
+        finished = true;
+        enter(steps.length - 1, { submitted });
+        return;
+      }
       if (current < steps.length - 1) { enter(current + 1); return; }
       finished = true;
       saveRoute();
@@ -916,7 +946,7 @@
       }
       if (Array.isArray(route.skipped)) {
         route.skipped.forEach(index => {
-          if (Number.isInteger(index) && index < route.current && steps[index]?.optional) skipped.add(index);
+          if (Number.isInteger(index) && (index < route.current || (makeupFirst && index >= secondStart)) && steps[index]?.optional) skipped.add(index);
         });
       }
       finished = route.current === steps.length - 1 && route.finished === true;
