@@ -530,7 +530,7 @@
             container.innerHTML = activeQuiz.map((quiz, i) => {
                 return `
                     <div class="mb-4 bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-inner">
-                        <p class="font-bold text-slate-200 mb-3 text-sm leading-relaxed"><span class="text-indigo-400 mr-1">Q${i+1}:</span> ${quiz.q}</p>
+                        <p class="lesson-question lesson-question--spaced" data-question-label="第 ${i + 1} 題">${quiz.q}</p>
                         <div class="flex flex-col gap-2">
                             ${quiz.choices.map(({ label }, position) => `
                                 <label class="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 cursor-pointer bg-slate-900/50 hover:bg-slate-700 p-2.5 rounded-lg border border-slate-800 transition-colors">
@@ -826,7 +826,7 @@
                             <section class="mt-4 pt-10 border-t border-slate-200">
                                 <div class="flex items-center gap-3 mb-6">
                                     <span class="flex items-center justify-center w-8 h-8 rounded-full bg-rose-100 text-rose-700 font-black text-sm shadow-sm"><i data-lucide="key" class="w-4 h-4"></i></span>
-                                    <h3 id="route-unique-equipment" class="text-xl font-bold text-slate-800">怎麼避免抽到重複的裝備？</h3>
+                                    <h3 id="route-unique-equipment" class="lesson-question" data-question-label="思考題">怎麼避免抽到重複的裝備？</h3>
                                 </div>
 
                                 <!-- 鎖定狀態畫面 (答題區) -->
@@ -864,7 +864,7 @@
                                         <div class="flex items-center gap-3 border-b border-slate-700 pb-4 mb-6">
                                             <i data-lucide="unlock" class="w-8 h-8 text-emerald-400"></i>
                                             <div>
-                                                <h4 class="text-2xl font-black text-white">怎麼避免抽到重複的裝備？</h4>
+                                                <h4 class="lesson-question" data-question-label="思考題">怎麼避免抽到重複的裝備？</h4>
                                                 <p class="text-emerald-400 text-sm mt-1">這就是模擬器背後確保敵人裝備不重複的隱藏寫法！</p>
                                             </div>
                                         </div>
@@ -879,9 +879,7 @@
                                                 <h5 class="font-bold text-indigo-400 text-lg mb-3 flex items-center gap-2">
                                                     <i data-lucide="lightbulb" class="w-5 h-5"></i> 程式怎麼避免重複
                                                 </h5>
-                                                <p class="text-slate-300 text-sm leading-relaxed mb-4">
-                                                    為什麼兩隊分到的裝備不會重複？
-                                                </p>
+                                                <p class="lesson-question lesson-question--spaced" data-question-label="觀察題">為什麼兩隊分到的裝備不會重複？</p>
                                                 <ul class="list-disc list-inside text-slate-300 text-sm space-y-3 font-medium ml-1">
                                                     <li>先分 6 件給小隊，每取一件就從「裝備分配」清單刪掉。</li>
                                                     <li>接著從剩下的 18 件再取 6 件，放進「外星裝備」清單。</li>

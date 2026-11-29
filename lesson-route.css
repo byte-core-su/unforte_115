@@ -662,8 +662,8 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-route__msg { margin: 0; color: #b45309; font-weight: 700; }
 .lesson-route__msg:empty { display: none; }
 .lesson-route__submit { display: block; }
-.lesson-route__response { display: grid; gap: .45rem; font-weight: 700; }
-.lesson-route__response textarea { width: 100%; padding: .55rem .7rem; border: 1px solid #94a3b8; border-radius: .45rem; font: inherit; font-weight: 400; color: #0f172a; background: #fff; }
+.lesson-route__response { display: grid; gap: .6rem; }
+.lesson-route__response textarea { box-sizing: border-box; width: 100%; padding: .55rem .7rem; border: 1px solid #94a3b8; border-radius: .45rem; font: inherit; color: #0f172a; background: #fff; }
 .lesson-route__primary:disabled { opacity: .65; cursor: not-allowed; }
 
 @media (max-width: 640px) {

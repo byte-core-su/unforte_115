@@ -291,7 +291,7 @@
                             <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500 rounded-full mix-blend-screen filter blur-[50px] opacity-20 pointer-events-none"></div>
                             <i data-lucide="party-popper" class="w-12 h-12 text-emerald-400 mx-auto mb-3 animate-bounce"></i>
                             <h4 class="text-emerald-400 font-bold text-2xl mb-2">洗牌步驟排好了</h4>
-                            <p class="text-emerald-200 text-sm">你排對了洗牌步驟。想想看，每抽出一張牌後，為什麼要把它從原清單刪掉？</p>
+                            <p class="text-emerald-200 text-sm">你排對了洗牌步驟。</p><p class="lesson-question lesson-question--spaced" data-question-label="反思題">每抽出一張牌後，為什麼要把它從原清單刪掉？</p>
                         </div>
                         <div class="text-slate-400 text-xs font-bold mb-2 flex items-center gap-1.5"><i data-lucide="code-2" class="w-4 h-4"></i> 完整程式積木：</div>
                         <div class="bg-[#F9F9F9] p-6 rounded-xl border border-slate-200 shadow-inner overflow-x-auto custom-scrollbar w-full">
@@ -321,7 +321,7 @@
                         <div class="bg-indigo-950/60 border border-indigo-800 p-6 rounded-xl shadow-inner relative overflow-hidden h-full flex flex-col justify-center">
                             <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-500 rounded-full mix-blend-screen filter blur-[40px] opacity-20 pointer-events-none"></div>
                             <div class="text-indigo-300 font-bold mb-3 tracking-widest text-[11px] uppercase bg-indigo-900/80 w-max px-3 py-1 rounded-md border border-indigo-700 shadow-sm">Step ${spStep + 1} / 5</div>
-                            <h5 class="text-white font-extrabold text-xl mb-3 relative z-10 leading-snug">${currentQ.title}</h5>
+                            <h5 class="lesson-question lesson-question--spaced relative z-10" data-question-label="題目">${currentQ.title}</h5>
                             <div class="text-emerald-400 text-sm font-bold mb-4 relative z-10 bg-emerald-950/40 p-3.5 rounded-lg border border-emerald-900/50 leading-relaxed">${currentQ.desc}</div>
                             ${currentQ.note ? `<div class="bg-indigo-900/40 p-4 rounded-lg text-indigo-200 text-sm leading-relaxed border border-indigo-700/50 relative z-10">${currentQ.note}</div>` : ''}
                         </div>
@@ -831,7 +831,7 @@
                             <section class="mt-8 border-t border-slate-200 pt-10">
                                 <div class="flex items-center gap-3 mb-6">
                                     <span class="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-black text-sm shadow-sm"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></span>
-                                    <h3 id="route-initial-deck" class="text-xl font-bold text-slate-800">最後複習：如何建立初始牌堆？</h3>
+                                    <h3 id="route-initial-deck" class="lesson-question" data-question-label="複習題">最後複習：如何建立初始牌堆？</h3>
                                 </div>
                                 <p class="text-slate-600 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100 font-medium">在成功學會「洗牌」之後，別忘了回顧一下！在洗牌程式執行前，我們必須先清空舊的清單，並利用變數與重複迴圈，自動生成 1 到 13 的點數牌放進「牌堆」中喔。請看下方的逐行積木解析：</p>
                                 
@@ -977,7 +977,7 @@
                                                 <p class="text-blue-900/70 text-sm leading-relaxed mb-4">我們重複 13 次，每次讓 <strong>[選牌]</strong> 變數改變 1，接著把「洗牌」清單的該項存入「分牌」中，並將其從原清單刪除。</p>
                                                 
                                                 <div class="bg-white/60 p-4 rounded-xl border border-blue-200 text-sm text-slate-700 leading-relaxed font-medium">
-                                                    💡 <strong>進階除錯小教室：跳著拿的錯覺？</strong><br>
+                                                    <span class="lesson-question lesson-question--compact lesson-question--spaced" data-question-label="思考題">為什麼發牌程式看起來像跳著拿牌？</span>
                                                     當你執行這段程式時，模擬器會呈現「跳著抽牌」的現象！<br>
                                                     這是因為 陣列的特性：當你刪除第 1 項時，後面的牌會往前遞補。所以當迴圈跑到第 2 次要抽「第 2 項」時，其實抽到的是原本的「第 3 項」喔！<br><br>
                                                     <span class="text-blue-600">（雖然因為牌已經洗亂了，抽到的還是亂數，但最標準的「發牌」寫法應該是永遠拿「洗牌」的第 1 項，這樣才不會漏牌喔！）</span>

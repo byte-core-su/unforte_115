@@ -182,7 +182,7 @@
                         <div>
                             <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3"><span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">A</span> 優化目標與流程</h4>
                             <ul class="space-y-3 text-slate-600 font-light mt-2 mb-6">
-                                <li class="flex items-start"><span class="mr-3 text-slate-300">▪</span> 觀察規律：「移動 ➔ 右轉」組合在正方形中出現了幾次？</li>
+                                <li class="lesson-question" data-question-label="觀察題">「移動 ➔ 右轉」組合在正方形中出現了幾次？</li>
                                 <li class="flex items-start"><span class="mr-3 text-slate-300">▪</span> 迴圈裡只要寫一次「移動、右轉」。</li>
                             </ul>
                             
@@ -197,7 +197,7 @@
                         <div>
                             <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3"><span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 程式 Pseudo Code (填充挑戰)</h4>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-6">
-                                <p class="text-xs font-semibold text-slate-400 mb-4 uppercase tracking-wider">💡 請動腦想一想，並填入數值：</p>
+                                <p class="lesson-question lesson-question--spaced" data-question-label="填充題">要畫出正方形，應重複幾次？每次右轉幾度？</p>
                                 <div class="font-mono text-sm text-slate-600 leading-relaxed bg-white border border-slate-100 p-5 rounded-lg mb-4 shadow-inner">
                                     <span class="text-slate-400 italic">// 任務：精簡畫出正方形的控制指令</span><br>
                                     <span class="text-orange-500 font-bold">重複執行</span> 
@@ -239,7 +239,7 @@
                                         <button onclick="setPolygonPreset(4)" class="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-300 rounded hover:bg-slate-200 transition text-xs font-bold shadow-sm">固定示範</button>
                                     </div>
 
-                                    <h5 class="text-sm font-bold text-slate-700 mb-3">2. 填寫探測車積木指令</h5>
+                                    <p id="poly-question" class="lesson-question lesson-question--spaced" data-question-label="預測題">選定邊數後，想想每次要右轉幾度，才能讓圖形閉合？</p>
                                     
                                     <!-- 仿 巢狀積木群 -->
                                     <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-start font-bold text-sm shadow-inner">
@@ -290,7 +290,7 @@
                         <!-- 最終公式揭曉 -->
                         <div id="poly-formula-reveal" class="hidden mt-8 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 p-6 md:p-8 rounded-2xl shadow-md slide-up-fade relative overflow-hidden">
                             <div class="absolute -right-10 -bottom-10 text-9xl opacity-10">💡</div>
-                            <h4 class="text-xl md:text-2xl font-bold text-amber-800 mb-3">畫正多邊形時，每次要轉幾度？</h4>
+                            <h4 class="lesson-question lesson-question--spaced" data-question-label="複習題">畫正多邊形時，每次要轉幾度？</h4>
                             <p class="text-base text-slate-700 leading-relaxed mb-6">
                                 無論是畫哪一種正多邊形，探測車只要繞著邊緣轉完一圈回到原本的方向，它總共就轉了 <strong>360 度</strong>。<br>
                                 這就是數學上著名的「外角和定理」！用一圈的角度除以邊數，就能算出每次的轉角。
@@ -716,6 +716,9 @@
 
         function setPolygonPreset(sides) {
             if (polyInterval) clearInterval(polyInterval);
+            document.getElementById('poly-question').textContent = sides
+                ? `要畫正 ${sides} 邊形，每次要右轉幾度才能閉合？`
+                : '選定邊數後，想想每次要右轉幾度，才能讓圖形閉合？';
             const nInput = document.getElementById('poly-n');
             const angleInput = document.getElementById('poly-angle');
             if (sides !== polygonChallenge) polygonChallenge = null;

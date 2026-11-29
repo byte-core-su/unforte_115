@@ -64,6 +64,10 @@
       video.pause();
       status.hidden = true;
       prompt.textContent = takeaway;
+      const asksAQuestion = /[？?]/.test(takeaway);
+      prompt.classList.toggle('lesson-question', asksAQuestion);
+      if (asksAQuestion) prompt.setAttribute('data-question-label', '影片思考題');
+      else prompt.removeAttribute('data-question-label');
       video.setAttribute('aria-label', `${title}｜一分鐘認識`);
       video.poster = `${oneMinute}posters/${id}.jpg`;
       video.src = source;

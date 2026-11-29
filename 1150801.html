@@ -81,7 +81,7 @@
     <main id="app-container" class="max-w-6xl mx-auto px-4 lg:px-8 py-12 relative min-h-[50vh]"></main>
 
     <details id="route-lesson-objectives" class="lesson-reference">
-        <summary>清單和索引是什麼？</summary>
+            <summary class="lesson-question lesson-question--compact" data-question-label="思考題">清單和索引是什麼？</summary>
         <div class="bg-indigo-50 text-indigo-900 p-5 rounded-2xl border border-indigo-100/50 leading-relaxed font-medium">
             一個變數一次存一個值，清單可以依序存放多筆資料。每個項目的位置叫「索引」，例如清單最上面是第 1 項。
         </div>
@@ -291,7 +291,7 @@
                     <h2 ref={titleRef} tabIndex="-1" className="text-2xl font-black text-slate-800 mb-3">{titles[stage]}</h2>
                     {stage === 0 ? <ListDemo onComplete={setPassed} /> : (
                         <>
-                            <p className="mb-3">刪除第 2 項後，新的第 2 項是什麼？清單剩幾項？</p>
+                            <p className="lesson-question lesson-question--spaced" data-question-label="預測題">刪除第 2 項後，新的第 2 項是什麼？清單剩幾項？</p>
                             <div className="list-demo__compare">
                                 <MissionList title="操作前" items={base} />
                             </div>
@@ -332,7 +332,7 @@
             return (
                 <aside className="list-goal" aria-labelledby="list-goal-title">
                     <h2 id="list-goal-title" ref={heading} tabIndex="-1">第 2 題：做出目標清單</h2>
-                    <p>用情境按鈕或積木整理裝備，讓每一項和目標清單相同。</p>
+                    <p className="lesson-question lesson-question--compact lesson-question--spaced" data-question-label="操作題">用情境按鈕或積木整理裝備，讓每一項和目標清單相同。</p>
                     <div className="list-demo__compare">
                         <MissionList title="目前清單" items={list} />
                         <MissionList title="目標清單" items={target} />

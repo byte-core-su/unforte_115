@@ -181,6 +181,7 @@ for (const scenario of [CourseScenarios.active, campus]) {
     const get = loadLab('1150805.html', CourseScenarios.active, random);
     const passed = () => get.sorting['data-lesson-activity'] === '';
     const state = get('#g8-sort-state');
+    const question = get('#g8-sort-question');
     const choice = get('#g8-shuffle-choice');
     const original = parseCards(get('#g8-shuffle-prompt').textContent);
     decks.add(original.join(','));
@@ -196,12 +197,12 @@ for (const scenario of [CourseScenarios.active, campus]) {
     assert.match(get('#g8-shuffle-state').textContent, /總張數相同.*少了一張/);
     assert.equal(get.sorting.hidden, undefined);
     assert.equal(get.sorting['data-route-locked'], '');
-    assert.match(state.textContent, /比較 \d+ 和 \d+/);
+    assert.match(question.textContent, /比較 \d+ 和 \d+/);
     assert.equal(get.section['data-lesson-activity'], undefined);
     assert.equal(passed(), false);
     assert.equal(get.section['data-lesson-activity'], undefined, 'sorting is initialized after reload without completing shuffle again');
     for (let comparison = 0; comparison < 2; comparison++) {
-      const [, left, right] = state.textContent.match(/比較 (\d+) 和 (\d+)/);
+      const [, left, right] = question.textContent.match(/比較 (\d+) 和 (\d+)/);
       const swap = Number(left) > Number(right);
       get(swap ? '#g8-sort-keep' : '#g8-sort-swap').click();
       assert.match(state.textContent, /再試一次/);
@@ -223,7 +224,7 @@ for (const scenario of [CourseScenarios.active, campus]) {
     assert.equal(get('#g8-sort-report').value, '');
     assert.equal(get('#g8-sort-stop').disabled, false);
     assert.equal(get('#g8-sort-actions').hidden, false);
-    assert.match(state.textContent, /比較 \d+ 和 \d+/);
+    assert.match(question.textContent, /比較 \d+ 和 \d+/);
 
     choice.value = 'valid';
     get('#g8-shuffle-check').click();
@@ -282,7 +283,7 @@ for (const [page, quizType, count] of [['1150701.html', 'g7-safety', 3], ['11508
     const get = loadLab(page, CourseScenarios.active, () => 0.4, quiz);
     const label = suffix => quiz.querySelector('[data-quiz-' + suffix + ']');
     for (let attempt = 0; attempt < 2; attempt++) {
-      assert.match(markup, /<legend>1 \/ [23]/);
+      assert.match(markup, /<legend class="lesson-question" data-question-label="第 1 題 \/ 共 [23] 題">/);
       assert.equal(label('retry').hidden, true);
       assert.equal(get.section['data-lesson-activity'], undefined);
       for (let i = 0; i < count; i++) {

@@ -73,9 +73,10 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
                 <!-- 左側：危機診斷與任務目標說明 -->
                 <div class="lg:col-span-6 relative z-10 flex flex-col justify-center">
-                    <span class="text-xs font-bold bg-rose-500/20 text-rose-400 px-3 py-1 rounded-full uppercase tracking-wider block w-max mb-4 animate-pulse">先看範例：程式在哪裡停下來？</span>
-                    <h2 id="defense-briefing-title" class="text-2xl md:text-3xl font-black mb-4 flex items-center text-orange-400">
+                    <span class="text-xs font-bold bg-rose-500/20 text-rose-400 px-3 py-1 rounded-full uppercase tracking-wider block w-max mb-4 animate-pulse">先看範例</span>
+                    <h2 id="defense-briefing-title" class="lesson-question lesson-question--spaced" data-question-label="觀察題">
                         <span class="text-2xl mr-2">💥</span> <span data-scenario-text="defense.simulation.briefingTitle">防禦網為什麼還沒啟動？</span>
+                        <span class="block">範例中，程式在哪裡停下來？</span>
                     </h2>
                     
                     <p class="text-slate-300 font-light text-sm leading-relaxed mb-6">
@@ -129,11 +130,11 @@
                     <ul class="space-y-3 text-sm text-slate-600">
                         <li class="flex items-start">
                             <svg class="w-5 h-5 text-rose-500 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            <span>如何把舊程式的「詢問與等待」拿掉？</span>
+                            <span class="lesson-question lesson-question--compact" data-question-label="思考題">如何把舊程式的「詢問與等待」拿掉？</span>
                         </li>
                         <li class="flex items-start">
                             <svg class="w-5 h-5 text-emerald-500 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            <span>怎麼在程式一開始就設定邊數和圖形數量，讓防禦網可以直接啟動？</span>
+                            <span class="lesson-question lesson-question--compact" data-question-label="思考題">怎麼在程式一開始就設定邊數和圖形數量，讓防禦網可以直接啟動？</span>
                         </li>
                     </ul>
                 </div>
@@ -198,7 +199,8 @@
                         </div>
                         <div class="space-y-4 mb-8 text-sm text-slate-300 font-light leading-relaxed max-w-3xl">
                             <p><strong class="text-orange-300">怎麼測：</strong>改邊數或圖形數量，再按「啟動防禦網」。記下隕石有沒有穿過。比較兩組設定時，可以一次只改一個數值。</p>
-                            <p><strong class="text-orange-300">防禦網強度測試：</strong>想一想：「如果防禦網太薄，會發生什麼情況？」請在下方測試不同的強度，並將「筆跡寬度」參數加大，體會強度對防禦效果的關鍵影響。</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="預測題">如果防禦網太薄，會發生什麼情況？</p>
+                                <p>請在下方測試不同的強度，並將「筆跡寬度」參數加大，體會強度對防禦效果的關鍵影響。</p>
                         </div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
@@ -292,7 +294,8 @@
                                 <div class="mt-6 flex flex-col sm:flex-row items-center justify-between bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-md">
                                     <div class="text-sm text-slate-300 font-medium mb-4 sm:mb-0">
                                         <span class="text-orange-400 font-bold block mb-1">📝 任務紀錄：</span>
-                                        測試出「無死角且強度足夠」的參數了嗎？請記錄數值、結果與修正理由，依教師指定方式繳交；不要上傳含同學個資的截圖。
+                                        <p class="lesson-question lesson-question--compact lesson-question--spaced" data-question-label="反思題">測試出「無死角且強度足夠」的參數了嗎？</p>
+                                        請記錄數值、結果與修正理由，依教師指定方式繳交；不要上傳含同學個資的截圖。
                                     </div>
                                 </div>
                             </div>
@@ -326,8 +329,7 @@
                     </h4>
                     <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
                         <div class="bg-white p-5 rounded-xl border border-emerald-100 shadow-sm">
-                            <strong class="text-emerald-600 block mb-2 text-base">🤔 指揮官的靈魂拷問：</strong>
-                            「如果設定畫 100 個圖形，防禦網絕對最密最安全，但程式運作會變慢。如果筆跡無限加粗，雖然絕對貫不穿，但系統能量負荷極大。身為工程師，你的責任是<strong>找出能過關的最少資源</strong>，還是不計代價開到最大？」
+                            <p class="lesson-question lesson-question--spaced" data-question-label="討論題">「如果設定畫 100 個圖形，防禦網絕對最密最安全，但程式運作會變慢。如果筆跡無限加粗，雖然絕對貫不穿，但系統能量負荷極大。身為工程師，你的責任是<strong>找出能過關的最少資源</strong>，還是不計代價開到最大？」</p>
                         </div>
                         <p class="font-medium pt-2">
                             <strong class="text-slate-800 flex items-center gap-1"><span class="text-lg">🎯</span> 最佳化挑戰：</strong> 
@@ -351,7 +353,7 @@
                                     <span class="text-2xl mr-3">📶</span>
                                     <div>
                                         <strong class="text-indigo-700 block mb-0.5">基地台訊號無死角覆蓋網</strong>
-                                        如何用最少的幾何排列（如蜂巢狀六邊形），達成訊號不漏接的全面覆蓋？
+                                        <p class="lesson-question lesson-question--compact" data-question-label="延伸題">如何用最少的幾何排列（如蜂巢狀六邊形），達成訊號不漏接的全面覆蓋？</p>
                                     </div>
                                 </li>
                                 <li class="flex items-start bg-white p-3.5 rounded-xl border border-indigo-100 shadow-sm transition hover:shadow-md">
@@ -373,7 +375,8 @@
                     <h5 class="text-slate-800 font-bold mb-2 flex items-center gap-2">
                         <span class="text-xl">💬</span> 課堂反思：工程師的抉擇
                     </h5>
-                    <p class="text-sm text-slate-600 leading-relaxed">請用紙本、作品說明或教師指定的班級平台回答：在「絕對安全」與「節省系統資源」之間，你如何根據測試資料找到平衡點？不要公開同學個資。</p>
+                    <p class="lesson-question lesson-question--spaced" data-question-label="反思題">在「絕對安全」與「節省系統資源」之間，你如何根據測試資料找到平衡點？</p>
+                    <p class="text-sm text-slate-600 leading-relaxed">請用紙本、作品說明或教師指定的班級平台回答。不要公開同學個資。</p>
                 </div>
             </div>
         </div>

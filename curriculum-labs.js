@@ -14,23 +14,23 @@
     '1150706.html': {
       title: escapeHtml(defense.labTitle),
       intro: `使用匿名範例資料，先搜尋指定測試、比較${escapeHtml(defense.labResult)}，再計算平均資源消耗；將結論用於改良${escapeHtml(defense.project)}。`,
-      html: `<div class="curriculum-lab__controls"><label>搜尋測試編號 <select id="g7-data-query"></select></label><label>先預測有效且最省資源的編號 <select id="g7-data-prediction"><option value="">先選答案</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label><button type="button" id="g7-data-run">核對預測並分析</button><button type="button" id="g7-data-new" class="curriculum-lab__secondary">再產生一題</button><button type="button" id="g7-data-demo" class="curriculum-lab__secondary">固定示範</button></div><div id="g7-data-result" class="curriculum-lab__result" aria-live="polite"></div><p class="curriculum-lab__task">積木程式測試提示：在自己的作品試不同的邊數、圖形數量和筆跡寬度。把參數及是否${escapeHtml(defense.outcome)}的結果填進本課紀錄表，再比較通過測試的組合。</p>`
+      html: `<label for="g7-data-prediction" class="lesson-question lesson-question--spaced" data-question-label="預測題">哪一組有效，而且消耗資源最少？</label><div class="curriculum-lab__controls"><label>搜尋測試編號 <select id="g7-data-query"></select></label><select id="g7-data-prediction"><option value="">先選答案</option><option>A</option><option>B</option><option>C</option><option>D</option></select><button type="button" id="g7-data-run">核對預測並分析</button><button type="button" id="g7-data-new" class="curriculum-lab__secondary">再產生一題</button><button type="button" id="g7-data-demo" class="curriculum-lab__secondary">固定示範</button></div><div id="g7-data-result" class="curriculum-lab__result" aria-live="polite"></div><p class="curriculum-lab__task">積木程式測試提示：在自己的作品試不同的邊數、圖形數量和筆跡寬度。把參數及是否${escapeHtml(defense.outcome)}的結果填進本課紀錄表，再比較通過測試的組合。</p>`
     },
     '1150801.html': {
       title: '循序搜尋：逐項檢查清單',
       intro: '看完示範後，先預測比對範圍，再接手一個還沒查完的搜尋。',
       html: `
         <h3 id="g8-search-title" tabindex="-1"></h3>
-        <p id="g8-search-prompt"></p>
+        <p id="g8-search-prompt" class="lesson-question lesson-question--spaced" data-question-label="搜尋任務"></p>
         <div class="curriculum-lab__result">
           <ol id="g8-search-trace" aria-label="清單與已比對項目"></ol>
           <p id="g8-search-state" role="status"></p>
         </div>
         <div class="curriculum-lab__controls">
-          <label id="g8-search-prediction-label" hidden>從第 1 項比到第幾項？
+          <label id="g8-search-prediction-label" hidden><span class="lesson-question lesson-question--compact" data-question-label="預測題">從第 1 項比到第幾項？</span>
             <select id="g8-search-prediction"></select>
           </label>
-          <label id="g8-search-reason-label" hidden>為什麼可以回報找不到？
+          <label id="g8-search-reason-label" hidden><span class="lesson-question lesson-question--compact" data-question-label="題目">為什麼可以回報找不到？</span>
             <select id="g8-search-reason">
               <option value="">先選理由</option>
             </select>
@@ -60,7 +60,7 @@
           </div>
         </details>
         <h3>找出正確的洗牌結果</h3>
-        <p id="g8-shuffle-prompt"></p>
+        <p id="g8-shuffle-prompt" class="lesson-question lesson-question--spaced" data-question-label="題目"></p>
         <div class="curriculum-lab__controls">
           <label>洗牌結果 <select id="g8-shuffle-choice">
             <option value="">請選一個結果</option>
@@ -72,8 +72,8 @@
         </div>`,
       sortingHtml: `
           <h2 id="g8-sort-title">比較相鄰兩項</h2>
-          <p id="g8-sort-state" class="curriculum-lab__result" role="status"></p>
           <div id="g8-sort-actions">
+            <p id="g8-sort-question" class="lesson-question lesson-question--spaced" data-question-label="判斷題" aria-live="polite"></p>
             <div class="curriculum-lab__controls">
               <button type="button" id="g8-sort-swap">交換</button>
               <button type="button" id="g8-sort-keep">不交換</button>
@@ -81,13 +81,15 @@
           </div>
           <div id="g8-sort-stop-task" hidden>
             <div id="g8-sort-trace" class="curriculum-lab__result"></div>
+            <label for="g8-sort-stop" class="lesson-question lesson-question--spaced" data-question-label="題目">哪個情況可以提早停止？</label>
             <div class="curriculum-lab__controls">
-              <label>哪個情況可以提早停止？ <select id="g8-sort-stop">
+              <select id="g8-sort-stop">
                 <option value="">請選停止條件</option>
-              </select></label>
+              </select>
               <button type="button" id="g8-sort-check">檢查停止條件</button>
             </div>
           </div>
+          <p id="g8-sort-state" class="curriculum-lab__result" role="status"></p>
           <div id="g8-sort-evidence" class="curriculum-lab__result" hidden>
             <button type="button" id="g8-sort-copy">複製洗牌與排序紀錄</button>
             <button type="button" id="g8-sort-retry" class="curriculum-lab__secondary">重做相鄰比較</button>
@@ -98,7 +100,7 @@
     '1150806.html': {
       title: `用自訂積木分工完成${escapeHtml(duel.activity)}`,
       intro: '把一大段程式拆成具名的自訂積木。先決定呼叫順序，再到 積木程式建立並測試各段功能。',
-      html: `<div class="curriculum-lab__controls" id="g8-module-options"></div><div id="g8-module-state" class="curriculum-lab__result" aria-live="polite"></div><button type="button" id="g8-module-reset" class="curriculum-lab__secondary">重排呼叫順序</button><p class="curriculum-lab__task">積木程式實作提示：建立${duel.modules.map(name => `「${escapeHtml(name)}」`).join('')}四個自訂積木，分別測試。改變${escapeHtml(duel.item)}數量，看看裝備不足時程式怎麼處理。</p>`
+      html: `<p class="lesson-question lesson-question--spaced" data-question-label="排序題">點綠旗後，應依什麼順序呼叫這四個自訂積木？</p><div class="curriculum-lab__controls" id="g8-module-options"></div><div id="g8-module-state" class="curriculum-lab__result" aria-live="polite"></div><button type="button" id="g8-module-reset" class="curriculum-lab__secondary">重排呼叫順序</button><p class="curriculum-lab__task">積木程式實作提示：建立${duel.modules.map(name => `「${escapeHtml(name)}」`).join('')}四個自訂積木，分別測試。改變${escapeHtml(duel.item)}數量，看看裝備不足時程式怎麼處理。</p>`
     }
   };
 
@@ -108,7 +110,9 @@
   section.id = 'curriculum-lab';
   section.className = 'curriculum-lab';
   section.setAttribute('aria-labelledby', 'curriculum-lab-title');
-  section.innerHTML = `<div class="curriculum-lab__card"><h2 id="curriculum-lab-title">${lab.title}</h2><p>${lab.intro}</p>${lab.html}</div>`;
+  const intro = /[？?]/.test(lab.intro)
+    ? `<p class="lesson-question lesson-question--spaced" data-question-label="思考題">${lab.intro}</p>` : `<p>${lab.intro}</p>`;
+  section.innerHTML = `<div class="curriculum-lab__card"><h2 id="curriculum-lab-title">${lab.title}</h2>${intro}${lab.html}</div>`;
   // Dynamic lessons replace app-container contents; keep the lab outside that render root.
   if (main.id === 'app-container') main.insertAdjacentElement('afterend', section);
   else main.appendChild(section);
@@ -145,7 +149,7 @@
       const [question, options, seal, encodedFeedback] = questions[questionIndex];
       const choices = shuffle(options.map((label, slot) => ({ label, slot })));
       quizRoot.innerHTML = `<fieldset>
-        <legend>${questionIndex + 1} / ${questions.length}　${question}</legend>
+        <legend class="lesson-question" data-question-label="第 ${questionIndex + 1} 題 / 共 ${questions.length} 題">${question}</legend>
         ${choices.map(({ label }, position) => `<label><input type="radio" name="lab-q-${questionIndex}" value="${position}"> ${label}</label>`).join('')}
       </fieldset>
       <div class="curriculum-lab__controls">
@@ -434,7 +438,8 @@
     }
 
     function askComparison(message = '') {
-      get('sort-state').textContent = `${message}目前順序 ${asList(values)}。比較 ${values[index]} 和 ${values[index + 1]}，要交換嗎？`;
+      get('sort-state').textContent = message;
+      get('sort-question').textContent = `目前順序 ${asList(values)}。比較 ${values[index]} 和 ${values[index + 1]}，要交換嗎？`;
     }
 
     const shuffleChoice = get('shuffle-choice');

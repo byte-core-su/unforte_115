@@ -218,7 +218,7 @@
       </div>
     </div>
     <fieldset class="adaptive-practice__exercise">
-      <legend class="adaptive-practice__question">
+      <legend class="adaptive-practice__question lesson-question">
         <span class="adaptive-practice__question-label">題目</span>
         <span class="adaptive-practice__prompt"></span>
       </legend>

@@ -528,18 +528,32 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
 .adaptive-practice__focus-notice { color: var(--grade-primary); font-weight: 700; }
 .adaptive-practice input:focus-visible { outline: 2px solid var(--grade-primary); outline-offset: 3px; }
 .adaptive-practice__exercise { min-width: 0; margin: 0; padding: 0; border: 0; }
-.adaptive-practice__question {
+/* Student prompts across guided activities, quizzes and written responses. */
+.lesson-question {
+  display: block;
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   padding: clamp(.9rem, 2.4vw, 1.4rem);
   border: 1px solid var(--grade-border);
   border-inline-start: 4px solid var(--grade-primary);
   border-radius: .85rem;
   background: var(--grade-soft);
   color: var(--site-text);
+  font-size: clamp(1.1rem, 1rem + .65vw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
+.lesson-question[hidden] { display: none; }
+summary.lesson-question { display: list-item; }
+.lesson-question[data-question-label]::before { content: attr(data-question-label); }
+.lesson-question[data-question-label]::before,
 .adaptive-practice__question-label { display: block; margin-bottom: .3rem; font-size: .875rem; font-weight: 800; }
+.lesson-question--compact { padding: .7rem .85rem; font-size: 1rem; }
+.lesson-question--spaced { margin-block: .7rem; }
+.curriculum-lab__questions .lesson-question { padding: .75rem .9rem; }
 .adaptive-practice__prompt {
   display: block;
   font-size: clamp(1.3rem, 1.1rem + 1vw, 1.85rem);

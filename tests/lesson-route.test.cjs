@@ -243,6 +243,7 @@ for (const page of pages) {
       showModal() { this.open = true; },
       close() { this.open = false; listeners.close?.(); },
       action: (name, data = {}) => listeners.click({ target: { closest: selector => selector === '[data-action]' ? { dataset: { action: name, ...data } } : null } }),
+      input: value => listeners.input({ target: { matches: selector => selector === '[data-response]', value } }),
       node: index => listeners.click({ target: { closest: () => ({ dataset: { node: String(index) } }) } }),
       compareDocumentPosition: () => 0,
       button
@@ -317,7 +318,8 @@ for (const page of pages) {
     { title: '再做一題' },
     { title: '積木程式實作', period: 2, anchors: ['#block-program'], activity: { selector: '#practice-passed', pending: '先比對積木。' } },
     { title: '選做', optional: true },
-    { title: '交件' }
+    { title: '交件', checks: ['試跑並記錄結果'], response: '你改了哪一個條件或次數？', submission: true,
+      questions: { before: '先猜結果會怎麼變？', during: '哪一輪開始不同？', after: '變化的原因是什麼？' } }
   ] };
   window.LessonRoute.start(config);
   const [panel, completion, progress] = created;
@@ -391,6 +393,12 @@ for (const page of pages) {
   completion.action('done');
   completion.action('skip');
   assert.match(panel.innerHTML, /交件/);
+  assert.match(completion.innerHTML, /怎樣算達標[\s\S]*<label for="lesson-route-response" class="lesson-question" data-question-label="離堂題目">你改了哪一個條件或次數？<\/label>\s*<textarea id="lesson-route-response" data-response/);
+  for (const label of ['操作前先猜', '操作中觀察', '做完後說明']) {
+    assert.ok(panel.innerHTML.includes(`class="lesson-question" data-question-label="${label}"`));
+  }
+  assert.equal(completion.button.disabled, true);
+  completion.input('我增加了重複次數。');
   completion.action('done');
   const finished = savedRoute;
   progress.node(1);
@@ -402,6 +410,7 @@ for (const page of pages) {
   assert.doesNotMatch(completion.innerHTML, /回看：選做/);
   completion.action('review-next');
   assert.equal(hidden(practice), true);
+  assert.match(panel.innerHTML, /class="lesson-question" data-question-label="題目">你改了哪一個條件或次數？[\s\S]*我的紀錄/);
   assert.match(completion.innerHTML, /回到終點/);
   completion.action('resume');
   assert.match(panel.innerHTML, /本課學習路線已完成/);
@@ -452,6 +461,7 @@ for (const page of pages) {
   preview.onComplete();
   beginSecond();
   assert.match(secondPanel.innerHTML, /流程圖排序複習/);
+  assert.match(secondPanel.innerHTML, /class="lesson-question" data-question-label="排序題"/);
   assert.match(secondProgress.innerHTML, /目前：流程圖排序複習/);
   assert.ok(hidden(guide) && hidden(first) && hidden(practice));
   assert.equal(secondCompletion.hidden, true);
@@ -492,6 +502,7 @@ for (const page of pages) {
   lookup.set('#practice-passed', practice);
   secondCompletion.action('done');
   secondCompletion.action('skip');
+  secondCompletion.input('我增加了重複次數。');
   secondCompletion.action('done');
   assert.match(secondPanel.innerHTML, /本課第二節已完成/);
   const restoredOffset = created.length;

@@ -9,6 +9,8 @@
   'use strict';
 
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const questionBox = (text, label = '題目', focusable = false) =>
+    `<p class="lesson-question" data-question-label="${escapeHtml(label)}"${focusable ? ' tabindex="-1"' : ''}>${escapeHtml(text)}</p>`;
   const isProgram = step => Boolean(step?.anchors?.some(anchor => /^#(?:[\w-]+-)?block-program$/.test(anchor)));
   const teacher = window.TeacherDemo;
   const demo = teacher.isOn();
@@ -390,7 +392,7 @@
         question.className = 'lesson-route__checks lesson-route__entry';
         const latest = entry.items.at(-1);
         const targetPosition = entry.correct + 1;
-        question.innerHTML = `<legend>同一筆資料，變數和清單怎麼記？</legend>
+        question.innerHTML = `<legend class="lesson-question" data-question-label="題目">同一筆資料，變數和清單怎麼記？</legend>
           <div class="lesson-route__entry-variable">
             <span>變數「最後登記」</span><strong data-entry-value>${escapeHtml(entry.items.at(-2))}</strong>
           </div>
@@ -399,7 +401,7 @@
             `<li${i === entry.items.length - 1 ? ' hidden' : ''}>
               <button type="button" data-entry-position="${i}" disabled>${escapeHtml(item)}</button>
             </li>`).join('')}</ol>
-          <p data-entry-prompt>登記一筆新資料，觀察原來的清單。</p>
+          <p class="lesson-question lesson-question--compact" data-question-label="找一找" data-entry-prompt>登記一筆新資料，觀察原來的清單。</p>
           <button class="lesson-route__entry-add" type="button" data-entry-add>登記：${escapeHtml(latest)}</button>`;
         const append = question.querySelector('[data-entry-add]');
         const choices = [...question.querySelectorAll('[data-entry-position]')];
@@ -562,14 +564,16 @@
         </div>
         ${demo ? `<div class="lesson-route__demo"><span>教師示範模式，可直接選取上方步驟。</span><button type="button" data-action="show-all">${showAll ? '恢復逐步路線' : '全部展開'}</button><button type="button" data-action="end-demo">結束示範</button></div>` : ''}
         <div class="lesson-route__body">
-          ${before ? `<p class="lesson-route__todo"><b>操作前先猜</b>${escapeHtml(before)}</p>` : ''}
+          ${before ? questionBox(before, '操作前先猜') : ''}
           <p class="lesson-route__todo"><b>要做什麼</b>${escapeHtml(todo || '')}</p>
           ${step.evidence?.length ? `<ul class="evidence-list" role="list">${step.evidence.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
+          ${viewing !== null && step.response && !continuesPart ? questionBox(step.response) : ''}
           ${viewing !== null && answers[step.index] ? `<p class="lesson-route__todo"><b>我的紀錄</b>${escapeHtml(answers[step.index])}</p>` : ''}
-          ${during ? `<p class="lesson-route__todo"><b>操作中觀察</b>${escapeHtml(during)}</p>` : ''}
-          ${after ? `<p class="lesson-route__todo"><b>做完後說明</b>${escapeHtml(after)}</p>` : ''}
+          ${during ? questionBox(during, '操作中觀察') : ''}
+          ${after ? questionBox(after, '做完後說明') : ''}
           ${step.link ? `<p class="lesson-route__link"><a href="${escapeHtml(step.link.href)}" target="_blank" rel="noopener">${escapeHtml(step.link.label)}</a></p>` : ''}
-          ${hints.length ? `<div class="lesson-route__hints">${hints.slice(0, hintsShown).map((hint, i) => `<p tabindex="-1"><b>提示 ${i + 1}</b>${escapeHtml(hint)}</p>`).join('')}${hintsShown < hints.length ? `<button type="button" data-action="hint">卡住了？看提示 ${hintsShown + 1}／${hints.length}</button>` : ''}</div>` : ''}
+          ${hints.length ? `<div class="lesson-route__hints">${hints.slice(0, hintsShown).map((hint, i) => /[？?]/.test(hint)
+            ? questionBox(hint, `提示 ${i + 1}`, true) : `<p tabindex="-1"><b>提示 ${i + 1}</b>${escapeHtml(hint)}</p>`).join('')}${hintsShown < hints.length ? `<button type="button" data-action="hint">卡住了？看提示 ${hintsShown + 1}／${hints.length}</button>` : ''}</div>` : ''}
         </div>`;
       if (viewing !== null) {
         const { primary, shortcut } = reviewActions();
@@ -585,7 +589,10 @@
       completion.innerHTML = `
         <div class="lesson-route__body">
           ${checks.length ? `<p class="lesson-route__todo"><b>怎樣算達標</b></p><ul class="evidence-list" role="list">${checks.map(check => `<li>${escapeHtml(check)}</li>`).join('')}</ul>` : ''}
-          ${step.response && !continuesPart ? `<label class="lesson-route__response">${escapeHtml(step.response)}<textarea data-response rows="2" maxlength="300" placeholder="寫下一句具體的觀察或說明">${escapeHtml(answer)}</textarea></label>` : ''}
+          ${step.response && !continuesPart ? `<div class="lesson-route__response">
+            <label for="lesson-route-response" class="lesson-question" data-question-label="${step.submission ? '離堂題目' : '題目'}">${escapeHtml(step.response)}</label>
+            <textarea id="lesson-route-response" data-response rows="2" maxlength="300" placeholder="寫下一句具體的觀察或說明">${escapeHtml(answer)}</textarea>
+          </div>` : ''}
           ${step.submission ? `<label class="lesson-route__submit"><input type="checkbox" data-check="0" ${ticked[0] ? 'checked' : ''}> 已到班級平台繳交</label>` : ''}
           <p class="lesson-route__msg" role="status"></p>
           <div class="lesson-route__actions">
@@ -608,7 +615,7 @@
           <h2 class="lesson-route__title" tabindex="-1">第二節｜流程圖排序複習</h2>
         </div>
         <div class="lesson-route__body">
-          <p>依執行順序點選步驟。要調整時，點右側已排好的步驟放回待排區。</p>
+          ${questionBox('依執行順序點選步驟。要調整時，點右側已排好的步驟放回待排區。', '排序題')}
           <div class="lesson-flow-review">
             <section>
               <h3>待排步驟</h3>
