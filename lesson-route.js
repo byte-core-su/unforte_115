@@ -162,11 +162,15 @@
           <button type="submit" autofocus>關閉</button>
         </form>
         ${merging ? `
-          <p>選擇同一課、同一位學生的兩張原始證明 PNG，第一節和第二節各一張。</p>
+          <p>選擇同一課的兩張原始證明 PNG。第一節和第二節各一張，班級、座號和姓名須一致。</p>
           <label>第一份證明<input type="file" data-proof-file accept="image/png,.png"></label>
           <label>第二份證明<input type="file" data-proof-file accept="image/png,.png"></label>` : `
           <div class="lesson-proof-dialog__record"><strong>${escapeHtml(title)}</strong><span>${proofs.periods[kind]}</span></div>
-          <label>班級座號或姓名 <input type="text" data-proof-learner maxlength="48" placeholder="例如 801 班 05 號"></label>
+          <fieldset class="lesson-proof-dialog__identity" aria-label="學生資料">
+            <label>班級<input type="text" data-proof-class maxlength="16" autocomplete="off" placeholder="例如 801" required></label>
+            <label>座號<input type="text" data-proof-seat maxlength="4" autocomplete="off" inputmode="numeric" placeholder="例如 05" required></label>
+            <label>姓名<input type="text" data-proof-name maxlength="32" autocomplete="off" required></label>
+          </fieldset>
           ${kind === 'course' ? '' : '<p>兩節證明請填相同資料。保留下載的原始 PNG，才能在其他裝置合併。</p>'}`}
         <p data-proof-status role="status" class="lesson-proof-dialog__status"></p>
         <div class="lesson-proof-dialog__actions">
@@ -176,7 +180,9 @@
         <p class="lesson-proof-dialog__note">由瀏覽器開立的課程學習紀錄，供教師核對。</p>`;
       const status = proofDialog.querySelector('[data-proof-status]');
       const download = proofDialog.querySelector('[data-proof-download]');
-      const learner = proofDialog.querySelector('[data-proof-learner]');
+      const classField = proofDialog.querySelector('[data-proof-class]');
+      const seatField = proofDialog.querySelector('[data-proof-seat]');
+      const nameField = proofDialog.querySelector('[data-proof-name]');
       if (merging) {
         const fields = [...proofDialog.querySelectorAll('[data-proof-file]')];
         const check = proofDialog.querySelector('[data-proof-check]');
@@ -192,7 +198,7 @@
           try {
             record = await proofs.combineFiles(fields.flatMap(field => Array.from(field.files)));
             title = window.LessonAssessments?.[record.lesson]?.title || record.lesson;
-            status.textContent = `核對完成｜${title}｜${record.learner}。`;
+            status.textContent = `核對完成｜${title}｜${proofs.describeLearner(record)}。`;
             download.disabled = false;
           } catch (error) {
             status.textContent = error.message;
@@ -206,12 +212,14 @@
         if (merging && !record) return;
         download.disabled = true;
         try {
-          const output = merging ? record : proofs.createRecord(lesson.id, kind, learner.value);
+          const output = merging ? record : proofs.createRecord(lesson.id, kind, {
+            className: classField.value, seatNumber: seatField.value, name: nameField.value
+          });
           await proofs.download(output, title);
           status.textContent = '已產生 PNG。請保留下載的原始檔案。';
         } catch (error) {
           status.textContent = error.message;
-          if (!merging && !learner.value.trim()) learner.focus();
+          if (!merging) [classField, seatField, nameField].find(field => !field.value.trim())?.focus();
         } finally {
           download.disabled = merging && !record;
         }

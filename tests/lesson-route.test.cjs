@@ -532,6 +532,9 @@ for (const page of pages) {
   const proofDialog = created.at(-1);
   assert.ok(proofDialog.open);
   assert.match(proofDialog.innerHTML, /第二節完成證明[\s\S]*程式三大結構/);
+  for (const [label, field] of [['班級', 'class'], ['座號', 'seat'], ['姓名', 'name']]) {
+    assert.match(proofDialog.innerHTML, new RegExp(`<label>${label}<input[^>]*data-proof-${field}[^>]*required`));
+  }
   proofDialog.close();
   restoredPanel.action('combine-proofs');
   assert.ok(proofDialog.open);

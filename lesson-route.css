@@ -48,6 +48,9 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-proof-dialog__record { display: grid; gap: .3rem; margin-block: 1rem; padding: .8rem 1rem; border-radius: .7rem; background: #eef6f8; }
 .lesson-proof-dialog__record strong { font-size: 1.16rem; }
 .lesson-proof-dialog > label { display: grid; gap: .35rem; margin-block: .8rem; font-weight: 700; }
+.lesson-proof-dialog__identity { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; min-width: 0; margin-block: .8rem; }
+.lesson-proof-dialog__identity label { display: grid; gap: .35rem; font-weight: 700; }
+.lesson-proof-dialog__identity label:last-child { grid-column: 1 / -1; }
 .lesson-proof-dialog input { box-sizing: border-box; min-width: 0; padding: .5rem .65rem; border: 1px solid #94a3b8; border-radius: .5rem; font: inherit; font-weight: 400; }
 .lesson-proof-dialog__actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: .8rem; }
 .lesson-proof-dialog button { padding: .4rem .8rem; border: 1px solid #0e6677; border-radius: .55rem; color: #0e6677; font-weight: 700; }
