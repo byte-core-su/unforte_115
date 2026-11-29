@@ -44,7 +44,7 @@
     anchors: ['#block-program'],
     activity: activity('#block-program[data-program-passed]', '排好積木後按「比對檢查」，所有預設測試通過就能繼續。'),
     ...step,
-    hints: [...(step.hints || []), '做到一半卡住，可以點上方已完成的節點回看參考積木，或舉手請老師幫忙。']
+    hints: [...(step.hints || []), '做到一半卡住，可以按實作區下方的「流程圖提示」，確認程式的步驟。']
   });
   const practice = (optional = true) => ({
     title: '換題練習',

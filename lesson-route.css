@@ -393,8 +393,22 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-flow-hint__node.is-condition { background: #fffbeb; border-color: #fcd34d; font-weight: 750; }
 .lesson-flow-hint__arrow { display: block; color: #475569; line-height: 1; text-align: center; }
 .lesson-flow-hint__branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+.lesson-flow-hint__card { display: grid; justify-items: center; gap: .15rem; }
 .lesson-flow-hint__loop { display: grid; gap: .15rem; padding: .3rem; border: 1px solid #fcd34d; border-radius: .45rem; background: #fffbeb; text-align: center; }
 #lesson-flow-hint-timing { margin: .6rem 0 0; color: #475569; font-size: .8rem; }
+
+.lesson-flow-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.lesson-flow-review section { min-width: 0; padding: clamp(.4rem, 1vw, .8rem); border: 1px solid #cbd5e1; border-radius: .65rem; background: #f8fafc; }
+.lesson-flow-review h3 { margin: 0 0 .5rem; font-weight: 800; }
+.lesson-flow-review__cards { display: grid; gap: .35rem; justify-items: stretch; font-size: .92rem; }
+.lesson-flow-review__cards button { display: grid; min-width: 0; min-height: 2.65rem; padding: .3rem; border: 1px solid #94a3b8; border-radius: .5rem; background: #fff; }
+.lesson-flow-review__cards button:enabled { cursor: pointer; }
+.lesson-flow-review__cards button:enabled:hover { border-color: var(--route-color); box-shadow: 0 0 0 1px var(--route-color); }
+.lesson-flow-review__cards button:focus-visible { outline: 2px solid var(--route-color); outline-offset: 2px; }
+.lesson-flow-review__cards button .lesson-flow-hint__node.is-step { border-color: transparent; background: none; }
+.lesson-flow-review__cards > .is-terminal { justify-self: center; }
+.lesson-flow-review__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lesson-route [data-action="review-flow-check"]:disabled { border-color: #cbd5e1; background: #e2e8f0; color: #475569; cursor: default; }
 
 .lesson-route button,
 .lesson-route a { font: inherit; }

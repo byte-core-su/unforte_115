@@ -38,6 +38,34 @@
     return region;
   }
 
+  const flowNode = (label, kind = 'step') => `<span class="lesson-flow-hint__node is-${kind}">${escapeHtml(label)}</span>`;
+  const flowArrow = '<span class="lesson-flow-hint__arrow" aria-hidden="true">↓</span>';
+
+  function flowCard(card) {
+    if (typeof card === 'string') return flowNode(card);
+    if (card.branches) {
+      return `<span class="lesson-flow-hint__card">${flowNode(card.label, 'condition')}
+        ${flowArrow}<span class="lesson-flow-hint__branches">${card.branches.map(label => flowNode(label)).join('')}</span></span>`;
+    }
+    return `<span class="lesson-flow-hint__loop"><strong>${escapeHtml(card.label)}</strong>
+      ${card.loop.map(label => flowNode(label)).join(flowArrow)}</span>`;
+  }
+
+  function flowChart(flow) {
+    const nodes = [flowNode('開始', 'terminal'), ...flow.map(flowCard), flowNode('結束', 'terminal')];
+    return `<div class="lesson-flow-hint__chart">${nodes.join(flowArrow)}</div>`;
+  }
+
+  function mixedOrder(length) {
+    const order = Array.from({ length }, (_, i) => i);
+    for (let i = length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    if (order.every((id, index) => id === index)) order.push(order.shift());
+    return order;
+  }
+
   function start(config) {
     let showAll = demo && teacher.showAll();
     const steps = config.steps.map((step, index) => ({
@@ -64,6 +92,11 @@
     const resume = route?.version === version && Number.isInteger(route.current) &&
       route.current > 0 && route.current < steps.length;
     const secondStart = steps.findIndex(step => step.period === 2);
+    const programs = { 'block-program': config.program, ...config.extraPrograms };
+    function programFlow(step) {
+      const anchor = step?.anchors?.find(value => typeof value === 'string' && value.startsWith('#') && Object.hasOwn(programs, value.slice(1)));
+      return anchor ? programs[anchor.slice(1)]?.flow : undefined;
+    }
     let startAt = resume && secondStart > 1 && route.startAt === secondStart && route.current >= secondStart ? secondStart : 1;
     let previewReady = demo || resume || saved.previewSeen === true || !config.program;
     let entryReady = demo || resume || !steps[0].entry?.items;
@@ -72,6 +105,7 @@
     let viewing = null;
     let currentPart = 0;
     let reviewPart = 0;
+    let flowReview = null;
     let finished = false;
     let hintsShown = 0;
     let ticked = [];
@@ -170,12 +204,12 @@
       });
     }
 
-    const viewedRegions = () => viewedPart()?.regions || viewedStep().regions;
+    const viewedRegions = () => flowReview ? [] : viewedPart()?.regions || viewedStep().regions;
     let hiddenBranches = new Set();
 
     function apply() {
       const visible = showAll ? steps.flatMap(step => step.regions) : atEnd() ? [] : viewedRegions();
-      const opening = showAll || (!atEnd() && viewedStep().index === 0);
+      const opening = showAll || (!flowReview && !atEnd() && viewedStep().index === 0);
       preview?.setVisible(opening);
       guideHeading?.toggleAttribute('data-route-locked', !opening);
       const conceptVideo = !opening && missionCard?.querySelector('.learning-guide__video[open]');
@@ -236,7 +270,6 @@
     const main = document.querySelector('main');
     main.classList.add('lesson-activity');
     if (window.BlockProgram) {
-      const programs = { 'block-program': config.program, ...config.extraPrograms };
       for (const [id, task] of Object.entries(programs)) {
         if (!task) continue;
         const simulator = document.createElement('section');
@@ -283,6 +316,10 @@
     };
 
     function placeControls() {
+      if (flowReview) {
+        if (progress.nextElementSibling !== panel) progress.after(panel);
+        return;
+      }
       const unique = [...new Set(viewedRegions().map(region => main.contains(region) ? main : region))];
       const regions = unique.filter(region => !unique.some(other => other !== region && other.contains(region)))
         .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
@@ -326,7 +363,7 @@
     }
 
     function beginLesson(index, button) {
-      if (button.disabled || !previewReady) return;
+      if (button.disabled || !previewReady || flowReview) return;
       if (current > 0 || finished) { showStep(); return; }
       const first = steps[index];
       if (!first.optional && first.missing && !first.regions.length) {
@@ -334,6 +371,13 @@
         return;
       }
       if (status) status.textContent = '';
+      const flow = !demo && index === secondStart ? programFlow(first.parts?.[0] || first) : undefined;
+      if (flow?.length > 1) {
+        flowReview = { flow, order: mixedOrder(flow.length), selected: [], feedback: '', passed: false };
+        updateView();
+        focusStep();
+        return;
+      }
       guide.querySelector('.lesson-route__entry')?.setAttribute('disabled', '');
       startAt = index;
       enter(index);
@@ -456,15 +500,15 @@
           index < reached ? 'done' : index === reached ? 'current' : 'locked';
         const mark = { unrecorded: '–', skipped: '–', done: '✓' }[state] || (endpoint ? '●' : index);
         const status = { done: '已完成', unrecorded: '第一節未儲存在本站', skipped: '已略過', locked: '尚未開啟', current: '目前進度' }[state];
-        const enabled = index === destination ? finished : demo || state === 'done' || state === 'current';
-        return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${index === displayed ? 'aria-current="step"' : ''} aria-label="${endpoint ? `${endpoint}，` : ''}${escapeHtml(title)}${optional ? '（選做）' : ''}，${status}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button></li>`;
+        const enabled = !flowReview && (index === destination ? finished : demo || state === 'done' || state === 'current');
+        return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${!flowReview && index === displayed ? 'aria-current="step"' : ''} aria-label="${endpoint ? `${endpoint}，` : ''}${escapeHtml(title)}${optional ? '（選做）' : ''}，${status}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button></li>`;
       }).join('');
       progress.style.setProperty('--route-nodes', destination + 1);
       progress.innerHTML = `
         <ol class="lesson-route__nodes" role="list">${nodes}</ol>
         <div class="lesson-route__position">
-          ${!atEnd() && viewedStep().period ? `<span class="lesson-route__period">第 ${viewedStep().period} 節</span>` : ''}
-          <p role="status">${atEnd() ? (startAt > 1 ? '已到終點，第二節完成' : '已到終點，本課完成') : viewing !== null ? `回看：${escapeHtml(viewedStep().title)}` : `目前：${escapeHtml(viewedStep().title)}`}</p>
+          ${flowReview ? '<span class="lesson-route__period">第 2 節</span>' : !atEnd() && viewedStep().period ? `<span class="lesson-route__period">第 ${viewedStep().period} 節</span>` : ''}
+          <p role="status">${flowReview ? '目前：流程圖排序複習' : atEnd() ? (startAt > 1 ? '已到終點，第二節完成' : '已到終點，本課完成') : viewing !== null ? `回看：${escapeHtml(viewedStep().title)}` : `目前：${escapeHtml(viewedStep().title)}`}</p>
           ${viewing !== null ? `<button type="button" data-action="resume">${finished ? '回到終點' : '回到目前步驟'}</button>` : ''}
         </div>
         ${startAt > 1 ? '<p class="lesson-route__session-note">從第二節開始。第一節成果請依班級平台的紀錄核對。</p>' : ''}
@@ -476,6 +520,12 @@
     }
 
     function render() {
+      if (flowReview) {
+        panel.hidden = false;
+        completion.hidden = true;
+        renderFlowReview();
+        return;
+      }
       panel.hidden = Boolean(startButton && !demo && viewedStep().index === 0);
       completion.hidden = panel.hidden || atEnd();
       if (atEnd()) {
@@ -496,7 +546,7 @@
       }
       const step = viewedStep();
       const part = viewedPart();
-      const backControl = part?.flowHint
+      const backControl = part?.flowHint || programFlow(part || step)
         ? '<button type="button" data-action="flow-hint" aria-haspopup="dialog">流程圖提示</button>'
         : part && partIndex() > 0 ? previousPartButton : '';
       const choice = part && step.optional;
@@ -548,6 +598,73 @@
       updateCompletion();
     }
 
+    function renderFlowReview() {
+      const { flow, order, selected, feedback, passed } = flowReview;
+      const remaining = order.filter(id => !selected.includes(id));
+      const cardButton = (id, placed) => `<button type="button" data-action="review-flow-card" data-card="${id}" ${passed ? 'disabled' : ''}>
+        <span class="lesson-flow-review__sr-only">${placed ? '放回待排區：' : '加入流程圖：'}</span>${flowCard(flow[id])}</button>`;
+      panel.innerHTML = `
+        <div class="lesson-route__bar">
+          <h2 class="lesson-route__title" tabindex="-1">第二節｜流程圖排序複習</h2>
+        </div>
+        <div class="lesson-route__body">
+          <p>依執行順序點選步驟。要調整時，點右側已排好的步驟放回待排區。</p>
+          <div class="lesson-flow-review">
+            <section>
+              <h3>待排步驟</h3>
+              <div class="lesson-flow-review__cards">${remaining.map(id => cardButton(id, false)).join('')}</div>
+            </section>
+            <section>
+              <h3>你的流程圖</h3>
+              <div class="lesson-flow-review__cards">
+                ${flowNode('開始', 'terminal')}${flowArrow}
+                ${selected.map(id => cardButton(id, true) + flowArrow).join('')}${flowNode('結束', 'terminal')}
+              </div>
+            </section>
+          </div>
+          <p class="lesson-route__msg" role="status">${escapeHtml(feedback)}</p>
+          <div class="lesson-route__actions">
+            <button type="button" data-action="review-flow-back">返回課程開頭</button>
+            ${passed
+              ? '<button type="button" class="lesson-route__primary" data-action="review-flow-start">開始積木實作</button>'
+              : `<button type="button" class="lesson-route__primary" data-action="review-flow-check" ${remaining.length ? 'disabled' : ''}>檢查順序</button>`}
+          </div>
+        </div>`;
+    }
+
+    function handleFlowReview({ action, card }) {
+      const { selected, order, passed } = flowReview;
+      if (action === 'review-flow-back' || (action === 'review-flow-start' && passed)) {
+        flowReview = null;
+        if (action === 'review-flow-start') {
+          startAt = secondStart;
+          enter(secondStart);
+        } else {
+          updateView();
+          focusStep();
+        }
+        return;
+      }
+      if (passed) return;
+      let focus;
+      if (action === 'review-flow-card' && order.includes(Number(card))) {
+        const id = Number(card);
+        const index = selected.indexOf(id);
+        if (index < 0) selected.push(id);
+        else selected.splice(index, 1);
+        flowReview.feedback = '';
+        const next = order.find(value => !selected.includes(value));
+        focus = next === undefined ? '[data-action="review-flow-check"]' : `[data-card="${index < 0 ? next : id}"]`;
+      } else if (action === 'review-flow-check' && selected.length === order.length) {
+        const firstError = selected.findIndex((id, index) => id !== index);
+        flowReview.passed = firstError === -1;
+        flowReview.feedback = flowReview.passed ? '順序正確。可以開始積木實作了。' : `請再想想第 ${firstError + 1} 個步驟。`;
+        focus = flowReview.passed ? '[data-action="review-flow-start"]' : `[data-card="${selected[firstError]}"]`;
+      } else return;
+      renderFlowReview();
+      panel.querySelector(focus)?.focus({ preventScroll: true });
+    }
+
     function updateCompletion() {
       if (completion.hidden || viewing !== null) return false;
       const button = completion.querySelector('[data-action="done"]');
@@ -573,15 +690,17 @@
 
     function handleClick(event) {
       const node = event.target.closest('[data-node]');
-      if (node && !node.disabled) {
+      if (!flowReview && node && !node.disabled) {
         const index = Number(node.dataset.node);
         if (index === steps.length || (!finished && index === current)) showStep();
         else if (demo) { finished = false; enter(index); }
         else showStep(index);
         return;
       }
-      const action = event.target.closest('[data-action]')?.dataset.action;
+      const control = event.target.closest('[data-action]');
+      const action = control?.dataset.action;
       if (!action) return;
+      if (flowReview) { handleFlowReview(control.dataset); return; }
       if (action === 'restart' && !demo) {
         if (!window.confirm('重新開始本課？這會刪除這個瀏覽器上的本課進度、答案和積木草稿。')) return;
         try { localStorage.removeItem(key); } catch { return; }
@@ -598,7 +717,9 @@
       if (action === 'show-all') { showAll = !showAll; apply(); render(); window.dispatchEvent(new Event('resize')); return; }
       if (action === 'end-demo') { teacher.end(); return; }
       if (action === 'flow-hint') {
-        const content = viewedPart()?.flowHint?.();
+        const part = viewedPart();
+        const flow = programFlow(part || viewedStep());
+        const content = part?.flowHint?.() || (flow && flowChart(flow));
         if (content) showFlowHint(content);
         return;
       }

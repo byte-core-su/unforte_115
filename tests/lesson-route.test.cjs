@@ -51,9 +51,11 @@ for (const page of pages) {
   }
   assert.deepEqual(Array.from(steps.slice(-2), step => step.title), ['換題練習', '離堂任務'], `${page} should end with practice and the exit task`);
   assert.ok(program?.cases.length && steps.some(step => step.anchors.includes('#block-program')), `${page} should include the simulator step`);
+  assert.ok(program.flow?.length >= 3, `${page}: the simulator has a flowchart`);
   assert.ok(steps.slice(1).some(step => step.period === 1 && !step.optional), `${page}: first period has required work`);
   const secondPeriod = steps.findIndex(step => step.period === 2);
   assert.ok(secondPeriod > 1 && steps.slice(secondPeriod).every(step => step.period === 2), `${page}: clear second period boundary`);
+  assert.equal(steps[secondPeriod].anchors.includes('#block-program'), !['1150701.html', '1150803.html'].includes(page));
   const firstOptional = steps.findIndex(step => step.optional);
   if (firstOptional >= 0) assert.ok(steps.slice(firstOptional, -1).every(step => step.optional), `${page}: extensions follow required activities`);
   if (page === '1150702.html') {
@@ -94,6 +96,7 @@ for (const page of pages) {
   if (page === '1150805.html') {
     const shuffle = steps[1];
     assert.equal(shuffle.parts[1].anchors[0], '#shuffle-block-program');
+    assert.ok(extraPrograms['shuffle-block-program'].flow?.length >= 3);
     assert.equal(shuffle.parts[1].activity.selector, '#shuffle-block-program[data-program-passed]');
     assert.equal(shuffle.parts[2].anchors[0], '#sorting-lab');
     assert.equal(shuffle.parts[2].resume, true);
@@ -237,7 +240,7 @@ for (const page of pages) {
       addEventListener: (name, callback) => { listeners[name] = callback; },
       showModal() { this.open = true; },
       close() { this.open = false; listeners.close?.(); },
-      action: name => listeners.click({ target: { closest: selector => selector === '[data-action]' ? { dataset: { action: name } } : null } }),
+      action: (name, data = {}) => listeners.click({ target: { closest: selector => selector === '[data-action]' ? { dataset: { action: name, ...data } } : null } }),
       node: index => listeners.click({ target: { closest: () => ({ dataset: { node: String(index) } }) } }),
       compareDocumentPosition: () => 0,
       button
@@ -299,7 +302,7 @@ for (const page of pages) {
       return 0;
     }, performance: { now: () => now }, clearTimeout: callback => flowTimers.delete(callback), requestAnimationFrame() {}, Event: class {}, Node: {}
   });
-  const config = { program: {}, steps: [
+  const config = { program: { flow: ['輸入資料', { label: '資料有符合條件嗎？', branches: ['有 → 納入結果', '沒有 → 跳過'] }, '顯示結果'] }, steps: [
     { title: '看任務', anchors: ['#learning-guide'] },
     { title: '完成兩項操作', anchors: ['#first'], review: reviewing => reviewed.push(reviewing),
       parts: [
@@ -446,10 +449,42 @@ for (const page of pages) {
   assert.equal(startSecond.disabled, true);
   preview.onComplete();
   beginSecond();
+  assert.match(secondPanel.innerHTML, /流程圖排序複習/);
+  assert.match(secondProgress.innerHTML, /目前：流程圖排序複習/);
+  assert.ok(hidden(guide) && hidden(first) && hidden(practice));
+  assert.equal(secondCompletion.hidden, true);
+  const deck = Array.from(secondPanel.innerHTML.matchAll(/data-card="(\d)"/g), match => Number(match[1]));
+  assert.notDeepEqual(deck, [0, 1, 2]);
+  secondPanel.action('review-flow-back');
+  assert.ok(!hidden(guide) && hidden(practice));
+  assert.equal(startSecond.disabled, false);
+  beginSecond();
+  secondPanel.action('review-flow-check');
+  secondPanel.action('review-flow-start');
+  secondProgress.node(3);
+  assert.ok(hidden(practice));
+  assert.equal(JSON.parse(savedRoute).route, undefined, 'the warmup must not save entry to practice');
+  const choose = (...ids) => ids.forEach(id => secondPanel.action('review-flow-card', { card: String(id) }));
+  choose(1, 0, 2);
+  secondPanel.action('review-flow-check');
+  assert.match(secondPanel.innerHTML, /請再想想第 1 個步驟/);
+  assert.doesNotMatch(secondPanel.innerHTML, /review-flow-start/);
+  choose(1, 2, 1, 2);
+  secondPanel.action('review-flow-check');
+  assert.match(secondPanel.innerHTML, /順序正確/);
+  assert.ok(hidden(practice));
+  secondPanel.action('review-flow-start');
   assert.equal(hidden(practice), false);
   assert.match(secondPanel.innerHTML, /積木程式實作/);
   assert.match(secondProgress.innerHTML, /is-unrecorded[^>]*><button[^>]*data-node="1" disabled/);
   assert.equal(JSON.parse(savedRoute).route.startAt, 3);
+  assert.match(secondCompletion.innerHTML, /流程圖提示/);
+  secondCompletion.action('flow-hint');
+  const practiceHint = created.at(-1);
+  assert.equal(practiceHint.open, true);
+  assert.match(practiceHint.querySelector('[data-flow-hint-content]').innerHTML, /輸入資料.*資料有符合條件嗎？[\s\S]*沒有 → 跳過[\s\S]*顯示結果/s);
+  assert.equal(practiceHint.querySelector('[data-flow-hint-seconds]').textContent, '5');
+  practiceHint.close();
   secondCompletion.action('done');
   assert.equal(hidden(practice), false, 'entering period two must still require its first activity');
   lookup.set('#practice-passed', practice);
