@@ -45,6 +45,23 @@ function loadLesson(filename) {
   return { context, get, finishDrawing };
 }
 
+test('block diagnostic highlights key phrases in every question but keeps options unmarked', () => {
+  const { context, get } = loadLesson('1150701.html');
+  const questions = vm.runInNewContext('[...basicPool, ...advancedPool]', context);
+  for (const { q } of questions) {
+    const markup = context.questionMarkup(q);
+    const marks = markup.match(/<mark class="quiz-keyword">[^<]+<\/mark>/g) || [];
+    assert.ok(marks.length >= 1 && marks.length <= 2, q);
+    assert.equal(markup.replace(/<\/?mark[^>]*>/g, ''), CourseScenarios.escapeHtml(q.replace(/\[\[|\]\]/g, '')));
+  }
+  const options = [];
+  get('quiz-options-container').appendChild = button => options.push(button.innerHTML);
+  context.startQuiz();
+  assert.match(get('quiz-question-text').innerHTML, /<mark class="quiz-keyword">/);
+  assert.equal(options.length, 4);
+  assert.ok(options.every(html => !html.includes('quiz-keyword')));
+});
+
 {
   const { context, get } = loadLesson('1150702.html');
   for (const [kind, ids] of [
