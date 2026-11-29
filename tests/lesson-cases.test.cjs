@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const test = require('node:test');
+const { webcrypto } = require('node:crypto');
 const CourseScenarios = require('../course-scenarios.js');
 
 function loadLesson(filename) {
@@ -21,7 +22,7 @@ function loadLesson(filename) {
     getAttribute(name) { return this.hasAttribute(name) ? this[name] : null; },
     toggleAttribute(name, enabled) { if (enabled) this.setAttribute(name, ''); else this.removeAttribute(name); },
     addEventListener(name, callback) { this.listeners[name] = callback; },
-    appendChild() {}, focus() {}, select() {}, cloneNode() { return node(); },
+    appendChild() {}, append() {}, focus() {}, select() {}, cloneNode() { return node(); },
     classList: { add() {}, remove() {}, replace() {} }
   });
   const get = id => {
@@ -31,10 +32,12 @@ function loadLesson(filename) {
   const context = {
     document: { getElementById: get, addEventListener() {}, createElement: () => node(), createElementNS: () => node() },
     window: { CourseScenarios, addEventListener() {} }, Math,
+    crypto: webcrypto, TextEncoder, TextDecoder, atob, lucide: { createIcons() {} },
     setInterval(callback) { timers.add(callback); return callback; },
     clearInterval(callback) { timers.delete(callback); },
     setTimeout(callback) { callback(); }
   };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../quiz-verification.js'), 'utf8'), context);
   scripts.forEach(script => vm.runInNewContext(script, context, { filename }));
   const finishDrawing = () => {
     for (let step = 0; timers.size && step < 200; step++) {
@@ -45,21 +48,31 @@ function loadLesson(filename) {
   return { context, get, finishDrawing };
 }
 
-test('block diagnostic highlights key phrases in every question but keeps options unmarked', () => {
+test('block diagnostic highlights questions, seals every solution, and still scores attempts', async () => {
   const { context, get } = loadLesson('1150701.html');
   const questions = vm.runInNewContext('[...basicPool, ...advancedPool]', context);
-  for (const { q } of questions) {
+  const verifier = context.window.QuizVerification;
+  for (const { q, seal, options, ...data } of questions) {
     const markup = context.questionMarkup(q);
     const marks = markup.match(/<mark class="quiz-keyword">[^<]+<\/mark>/g) || [];
     assert.ok(marks.length >= 1 && marks.length <= 2, q);
     assert.equal(markup.replace(/<\/?mark[^>]*>/g, ''), CourseScenarios.escapeHtml(q.replace(/\[\[|\]\]/g, '')));
+    assert.equal('ans' in data, false);
+    const matching = await Promise.all(options.map((_, i) => verifier.verify(seal, i)));
+    assert.equal(matching.filter(Boolean).length, 1);
   }
   const options = [];
-  get('quiz-options-container').appendChild = button => options.push(button.innerHTML);
+  const container = get('quiz-options-container');
+  container.appendChild = button => options.push(button);
+  container.querySelectorAll = () => options.slice(-4);
   context.startQuiz();
   assert.match(get('quiz-question-text').innerHTML, /<mark class="quiz-keyword">/);
   assert.equal(options.length, 4);
-  assert.ok(options.every(html => !html.includes('quiz-keyword')));
+  assert.ok(options.every(button => !button.innerHTML.includes('quiz-keyword')));
+  const current = vm.runInNewContext('currentQuizQuestions[0]', context);
+  const valid = await Promise.all(current.options.map(({ slot }) => verifier.verify(current.seal, slot)));
+  await Promise.all([context.selectAnswer(valid.indexOf(true)), context.selectAnswer(valid.indexOf(true))]);
+  assert.equal(get('quiz-score').textContent, 10);
 });
 
 {
@@ -80,38 +93,36 @@ test('block diagnostic highlights key phrases in every question but keeps option
   assert.equal(get('iter-n').value, 10);
 }
 
-{
-  const html = fs.readFileSync(path.join(__dirname, '..', '1150702.html'), 'utf8');
+const ipoHtml = fs.readFileSync(path.join(__dirname, '..', '1150702.html'), 'utf8');
+const choicesIn = (html, field) => {
+  const select = html.match(new RegExp(`<select id="${field}"[^>]*>([\\s\\S]*?)<\\/select>`))[1];
+  return Array.from(select.matchAll(/<option value="([0-9a-f]{8})">([^<]+)<\/option>/g), ([, value, label]) => ({ value, label }));
+};
+const ipoFields = kind => ['input', 'proc', 'out'].map(role => `sel-${kind}-${role}`);
+const ipoLabels = [/^提供/, /^(將|加權|計數)/, /^(顯示|在畫面顯示)/];
+test('IPO choices use opaque values and only the matching input, processing and output pass', async () => {
   const { context, get } = loadLesson('1150702.html');
-  const expected = ['in', 'proc', 'out'];
-  const positions = new Set();
   for (const [kind, verify] of [['seq', context.checkSeqIPO], ['sel', context.checkSelIPO], ['rep', context.checkRepIPO]]) {
-    assert.ok(html.includes(`body:has(#${kind}-ipo-msg[data-lesson-activity]) #${kind}-ipo-followup`));
-    assert.ok(html.includes(`id="${kind}-ipo-followup" class="ipo-followup`));
-    const fields = ['input', 'proc', 'out'].map(role => `sel-${kind}-${role}`);
+    assert.ok(ipoHtml.includes(`body:has(#${kind}-ipo-msg[data-lesson-activity]) #${kind}-ipo-followup`));
+    assert.ok(ipoHtml.includes(`id="${kind}-ipo-followup" class="ipo-followup`));
+    const fields = ipoFields(kind);
     if (kind === 'sel') {
       get('sel-out').setAttribute('data-lesson-activity', 'both');
       context.showSelectionTrialProgress();
     }
-    const orders = fields.map(id => {
-      const select = html.match(new RegExp(`<select id="${id}"[^>]*>([\\s\\S]*?)<\\/select>`))[1];
-      const choices = Array.from(select.matchAll(/<option value="(in|proc|out)">/g), match => match[1]);
-      assert.deepEqual([...choices].sort(), [...expected].sort());
-      return choices;
-    });
-    positions.add(orders.map((choices, index) => choices.indexOf(expected[index])).join(','));
-    fields.forEach((id, index) => { get(id).value = orders[index][index]; });
-    verify();
+    const choices = fields.map(id => choicesIn(ipoHtml, id));
+    choices.forEach(list => assert.equal(new Set(list.map(choice => choice.value)).size, 3));
+    fields.forEach((id, index) => { get(id).value = choices[index].find(choice => !ipoLabels[index].test(choice.label)).value; });
+    await verify();
     const message = get(`${kind}-ipo-msg`);
-    assert.equal(message['data-lesson-activity'], undefined, `${kind}: choosing positions 1, 2, 3 must fail`);
-    fields.forEach((id, index) => { get(id).value = expected[index]; });
-    verify();
+    assert.equal(message['data-lesson-activity'], undefined, `${kind}: wrong labels must fail`);
+    fields.forEach((id, index) => { get(id).value = choices[index].find(choice => ipoLabels[index].test(choice.label)).value; });
+    await verify();
     assert.equal(message['data-lesson-activity'], '', `${kind}: correct IPO categories must pass`);
   }
-  assert.equal(positions.size, 3, 'each activity needs a different answer-position pattern');
-}
+});
 
-test('selection trials guide students to both outcomes before unlocking IPO', () => {
+test('selection trials guide students to both outcomes before unlocking IPO', async () => {
   const fields = ['sel-hw', 'sel-test', 'sel-daily'];
   for (const [score, first, firstLabel, secondLabel] of [[60, 'pass', '及格', '不及格'], [59, 'fail', '不及格', '及格']]) {
     const { context, get } = loadLesson('1150702.html');
@@ -124,8 +135,8 @@ test('selection trials guide students to both outcomes before unlocking IPO', ()
     assert.equal(ipo.hidden, true);
     context.runSelCalc();
     assert.equal(marker(), null, 'blank grades must not count as a failing test');
-    ['in', 'proc', 'out'].forEach((answer, index) => { get(`sel-sel-${['input', 'proc', 'out'][index]}`).value = answer; });
-    context.checkSelIPO();
+    ipoFields('sel').forEach((id, index) => { get(id).value = choicesIn(ipoHtml, id).find(choice => ipoLabels[index].test(choice.label)).value; });
+    await context.checkSelIPO();
     assert.equal(get('sel-ipo-msg').hasAttribute('data-lesson-activity'), false);
     fields.forEach(id => { get(id).value = score; });
     context.runSelCalc();
@@ -141,7 +152,7 @@ test('selection trials guide students to both outcomes before unlocking IPO', ()
     assert.equal(marker(), 'both');
     assert.match(progress.textContent, /2／2.*判斷 IPO/);
     assert.equal(ipo.hidden, false);
-    context.checkSelIPO();
+    await context.checkSelIPO();
     assert.equal(get('sel-ipo-msg').hasAttribute('data-lesson-activity'), true);
     context.runSelCalc();
     assert.equal(marker(), 'both');
@@ -337,20 +348,69 @@ test('draw deletion checks current position even when it differs from the seat',
   assert.equal(vm.runInNewContext('classList.length', context), 3);
 });
 
-test('draw block questions keep choices available and withhold answers', () => {
+test('draw block questions keep choices available and withhold answers', async () => {
   const { context, get } = loadLesson('1150804.html');
   context.initScratchPuzzle2();
   const task = get('scratch-puzzle-container');
   for (let id = 0; id < 7; id++) {
-    assert.equal(Array.from(task.innerHTML.matchAll(/clickScratchPoolItem\(\d\)/g)).length, 7);
-    const explanation = vm.runInNewContext(`Q_FLOW[${id}].explanation`, context);
+    const items = Array.from(task.innerHTML.matchAll(/clickScratchPoolItem\((\d+)\)/g), match => Number(match[1]));
+    assert.equal(items.length, 7);
+    const { seal, feedback } = vm.runInNewContext(`Q_FLOW[${id}]`, context);
+    const { verify, decodeFeedback } = context.window.QuizVerification;
+    const explanation = decodeFeedback(feedback);
     assert.ok(!task.innerHTML.includes(explanation));
-    context.window.clickScratchPoolItem((id + 1) % 7);
+    const matching = await Promise.all(items.map(item => verify(seal, item)));
+    assert.equal(matching.filter(Boolean).length, 1);
+    await context.window.clickScratchPoolItem(items[matching.indexOf(false)]);
     assert.match(get('sp-feedback').textContent, /再試一次/);
-    context.window.clickScratchPoolItem(id);
+    await context.window.clickScratchPoolItem(items[matching.indexOf(true)]);
     assert.ok(task.innerHTML.includes(explanation));
   }
   assert.equal(task['data-lesson-activity'], '');
+});
+
+test('accumulator warmup accepts only the complete matching combination', async () => {
+  const { context, get } = loadLesson('1150803.html');
+  const html = fs.readFileSync(path.join(__dirname, '../1150803.html'), 'utf8');
+  const fields = Array.from({ length: 5 }, (_, index) => `q-blank-${index + 1}`);
+  const words = ['序號', '改變', '累加值', '累加值', '序號'];
+  const choices = fields.map(id => choicesIn(html, id));
+  fields.forEach((id, index) => { get(id).value = choices[index].find(choice => choice.label === words[index]).value; });
+  const firstVal = get(fields[0]).value;
+  get(fields[0]).value = choices[0].find(choice => choice.value !== firstVal).value;
+  await context.checkWarmupAnswers();
+  assert.match(get('warmup-quiz-feedback').innerHTML, /邏輯不對/);
+  context.crypto = undefined;
+  get(fields[0]).value = firstVal;
+  await context.checkWarmupAnswers();
+  assert.match(get('warmup-quiz-feedback').textContent, /目前無法檢查/);
+  assert.ok(fields.every(id => !get(id).disabled));
+  context.crypto = webcrypto;
+  await context.checkWarmupAnswers();
+  assert.match(get('warmup-quiz-feedback').innerHTML, /五個空格都選對/);
+  assert.ok(fields.every(id => get(id).disabled));
+});
+
+test('duel quiz samples three questions and checks their shuffled choices', async () => {
+  const { context, get } = loadLesson('1150806.html');
+  context.initQuiz();
+  const round = vm.runInNewContext('activeQuiz', context);
+  const { verify } = context.window.QuizVerification;
+  assert.equal(round.length, 3);
+  assert.equal(new Set(round.map(question => question.q)).size, 3);
+  const pick = await Promise.all(round.map(async question => {
+    const matches = await Promise.all(question.choices.map(({ slot }) => verify(question.seal, slot)));
+    assert.equal(matches.filter(Boolean).length, 1);
+    return matches.indexOf(true);
+  }));
+  const feedback = get('quiz-feedback');
+  context.document.querySelector = () => null;
+  await context.checkSecretQuiz();
+  assert.match(feedback.innerHTML, /未填寫完整/);
+  context.document.querySelector = selector => ({ value: String(pick[Number(selector.match(/quiz-(\d)/)[1])]) });
+  await context.checkSecretQuiz();
+  assert.match(feedback.innerHTML, /答對了/);
+  assert.ok(get('secret-content-screen').hasAttribute('data-lesson-activity'));
 });
 
 console.log('lesson numeric cases passed');

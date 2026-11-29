@@ -17,7 +17,12 @@
     const unique = [...new Set(options.map(String))];
     if (unique.length !== 4 || !unique.includes(String(answer))) throw new Error(`Invalid practice question: ${prompt}`);
     const choices = shuffle(unique, random);
-    return { prompt, choices, answer: choices.indexOf(String(answer)), hints, explanation, key: `${prompt}|${unique.join('|')}` };
+    const solution = String(answer);
+    return {
+      prompt, choices, hints, key: `${prompt}|${unique.join('|')}`,
+      matchesChoice: index => choices[index] === solution,
+      feedback: showSolution => showSolution ? `${explanation} 正確答案是「${solution}」。` : explanation
+    };
   };
   const numeric = (prompt, answer, mistakes, hints, explanation, random) => {
     const plausible = [...new Set(mistakes)].filter(value => value >= 0 && value !== answer);
@@ -276,11 +281,11 @@
     if (state.resolved) return;
     const selected = choices.querySelector('input:checked');
     if (!selected) { feedback.textContent = '請先選一個答案，再說出理由。'; return; }
-    const correct = Number(selected.value) === current.answer;
+    const correct = current.matchesChoice(Number(selected.value));
     if (correct) section.setAttribute('data-lesson-activity', '');
     const nextState = gradeAttempt(state, correct);
-    if (correct) feedback.textContent = `${state.attempts ? '修正後答對。' : '首次答對。'}${current.explanation} ${nextState.level > state.level ? '已提高難度。' : '換一題，用同樣的規則再試一次。'}`;
-    else if (nextState.resolved) feedback.textContent = `先看這一題怎麼做。${current.hints[1]} ${current.explanation} 正確答案是「${current.choices[current.answer]}」。下一題改用較基礎的資料；請重新預測。`;
+    if (correct) feedback.textContent = `${state.attempts ? '修正後答對。' : '首次答對。'}${current.feedback()} ${nextState.level > state.level ? '已提高難度。' : '換一題，用同樣的規則再試一次。'}`;
+    else if (nextState.resolved) feedback.textContent = `先看這一題怎麼做。${current.hints[1]} ${current.feedback(true)}下一題改用較基礎的資料；請重新預測。`;
     else feedback.textContent = `先不要看答案：${current.hints[0]}可修改選擇後再檢查一次。`;
     state = nextState;
     if (state.resolved) { check.disabled = true; next.textContent = '練習下一題'; }

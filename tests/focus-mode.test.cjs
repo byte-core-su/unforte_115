@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const CourseScenarios = require('../course-scenarios.js');
 const { createFocusMode, createQuestion } = require('../adaptive-practice.js');
+const matchingIndex = item => item.choices.findIndex((_, index) => item.matchesChoice(index));
 const source = fs.readFileSync(path.join(__dirname, '../adaptive-practice.js'), 'utf8');
 
 test('focus mode measures absence, defaults off, and replaces once at 3 seconds', () => {
@@ -71,7 +72,7 @@ function mount(page) {
 test('a correct submitted answer keeps its explanation and promotion after focus returns', () => {
   const ui = mount('1150703.html'), el = ui.element;
   ui.enable(true);
-  el('.adaptive-practice__choices').selected = { value: String(createQuestion('1150703.html', 1, () => 0).answer) };
+  el('.adaptive-practice__choices').selected = { value: String(matchingIndex(createQuestion('1150703.html', 1, () => 0))) };
   el('.adaptive-practice__check').listeners.click();
   const before = el('.adaptive-practice__prompt').textContent;
   const explanation = el('.adaptive-practice__feedback').textContent;
@@ -93,7 +94,7 @@ for (const grade of [7, 8]) for (let lesson = 1; lesson <= 6; lesson++) {
     ui.blur(); ui.advance(4000); ui.focus();
     assert.equal(el('.adaptive-practice__prompt').textContent, before);
     // Earn one first-attempt success, then preserve it when focus replaces the next question.
-    el('.adaptive-practice__choices').selected = { value: String(createQuestion(page, 1, () => 0).answer) };
+    el('.adaptive-practice__choices').selected = { value: String(matchingIndex(createQuestion(page, 1, () => 0))) };
     el('.adaptive-practice__check').listeners.click();
     ui.setRandom(0.5); el('.adaptive-practice__next').listeners.click();
     const status = el('.adaptive-practice__status').textContent;

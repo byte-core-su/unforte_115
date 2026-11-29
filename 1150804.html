@@ -14,6 +14,7 @@
     <script src="lesson-routes.js" defer></script>
     <meta charset="UTF-8">
     <script src="course-scenarios.js"></script>
+    <script src="quiz-verification.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>不重複的隨機抽取｜資訊科技課程</title>
     <!-- 引入 Tailwind CSS -->
@@ -327,44 +328,44 @@
         
         // 定義所有積木碎片的完整 HTML (含精美樣式與凹槽)
         const P_HTML = {
-            0: `<span class="bg-[#59C059] text-white px-3 py-1 rounded-full border-b-2 border-[#389438] shadow-sm font-bold inline-flex items-center gap-1 leading-none text-sm w-max">隨機取數 <span class="bg-white text-slate-800 px-2 py-0.5 rounded-full shadow-inner text-sm mx-0.5 border border-black/10">1</span> 到 <span class="bg-[#FF661A] text-white px-2 py-0.5 rounded-full border-b-2 border-[#CC5214] shadow-sm text-sm inline-flex items-center"><span class="bg-black/10 px-1 rounded shadow-inner mr-1 text-[11px]">全班同學 ▼</span>的長度</span></span>`,
-            1: `<span class="bg-[#FF661A] text-white px-3 py-1.5 rounded-full border-b-2 border-[#CC5214] shadow-sm font-bold inline-flex items-center gap-1 leading-none text-sm w-max"><span class="bg-black/10 px-1.5 py-0.5 rounded shadow-inner text-[11px] mr-0.5 inline-flex items-center">全班同學 ▼</span> 的第 __INNER__ 項</span>`,
-            2: `<div class="bg-[#FF8C1A] text-white px-4 py-2.5 rounded-lg border-b-4 border-r-2 border-[#DB6E00] shadow-sm font-bold flex items-center gap-2 w-max text-sm relative">${notchTop}變數 <span class="bg-black/15 px-2 py-1 rounded shadow-inner text-[11px] leading-none inline-flex items-center">抽出座號 ▼</span> 設為 __INNER__${notchBottom}</div>`,
-            3: `<span class="bg-[#FF661A] text-white px-3 py-1.5 rounded-full border-b-2 border-[#CC5214] shadow-sm font-bold inline-flex items-center gap-1 leading-none text-sm w-max"><span class="bg-[#FF8C1A] text-white px-2 py-0.5 rounded-full shadow-sm border-b-2 border-[#DB6E00] text-sm mr-0.5">抽出座號</span> 在 <span class="bg-black/10 px-1.5 py-0.5 rounded shadow-inner text-[11px] mx-0.5 inline-flex items-center">全班同學 ▼</span> 裡的項目編號</span>`,
-            4: `<div class="bg-[#FF661A] text-white px-4 py-2.5 rounded-lg border-b-4 border-r-2 border-[#CC5214] shadow-sm font-bold flex items-center gap-2 w-max text-sm relative">${notchTop}刪除 第 __INNER__ 項 <span class="bg-black/10 px-1.5 py-0.5 rounded shadow-inner text-[11px] leading-none inline-flex items-center">全班同學 ▼</span>${notchBottom}</div>`,
-            5: `<div class="bg-[#FFBF00] text-slate-800 px-4 py-2.5 rounded-lg border-b-4 border-r-2 border-[#CC9900] shadow-sm font-bold flex items-center gap-2 w-max text-sm relative">${notchTop}廣播訊息 <span class="bg-black/10 text-white px-2 py-1 rounded shadow-inner text-[11px] leading-none inline-flex items-center">抽獎 ▼</span>${notchBottom}</div>`,
-            6: `<div class="bg-[#9966FF] text-white px-4 py-2.5 rounded-lg border-b-4 border-r-2 border-[#774DCC] shadow-sm font-bold flex items-center gap-2 w-max text-sm relative">${notchTop}說出 <span class="bg-[#FF8C1A] text-white px-3 py-1 rounded-full shadow-sm border-b-2 border-[#DB6E00] text-sm leading-none mx-0.5">抽出座號</span> 持續 <span class="bg-white text-slate-800 px-3 py-1 rounded-full shadow-inner border border-black/10 font-normal text-sm leading-none mx-0.5">2</span> 秒${notchBottom}</div>`
+            255741: `<span class="bg-[#59C059] text-white px-3 py-1 rounded-full border-b-2 border-[#389438] shadow-sm font-bold inline-flex items-center gap-1 leading-none text-sm w-max">隨機取數 <span class="bg-white text-slate-800 px-2 py-0.5 rounded-full shadow-inner text-sm mx-0.5 border border-black/10">1</span> 到 <span class="bg-[#FF661A] text-white px-2 py-0.5 rounded-full border-b-2 border-[#CC5214] shadow-sm text-sm inline-flex items-center"><span class="bg-black/10 px-1 rounded shadow-inner mr-1 text-[11px]">全班同學 ▼</span>的長度</span></span>`,
+            949292: `<span class="bg-[#FF661A] text-white px-3 py-1.5 rounded-full border-b-2 border-[#CC5214] shadow-sm font-bold inline-flex items-center gap-1 leading-none text-sm w-max"><span class="bg-black/10 px-1.5 py-0.5 rounded shadow-inner text-[11px] mr-0.5 inline-flex items-center">全班同學 ▼</span> 的第 __INNER__ 項</span>`,
+            247675: `<div class="bg-[#FF8C1A] text-white px-4 py-2.5 rounded-lg border-b-4 border-r-2 border-[#DB6E00] shadow-sm font-bold flex items-center gap-2 w-max text-sm relative">${notchTop}變數 <span class="bg-black/15 px-2 py-1 rounded shadow-inner text-[11px] leading-none inline-flex items-center">抽出座號 ▼</span> 設為 __INNER__${notchBottom}</div>`,
+            683428: `<span class="bg-[#FF661A] text-white px-3 py-1.5 rounded-full border-b-2 border-[#CC5214] shadow-sm font-bold inline-flex items-center gap-1 leading-none text-sm w-max"><span class="bg-[#FF8C1A] text-white px-2 py-0.5 rounded-full shadow-sm border-b-2 border-[#DB6E00] text-sm mr-0.5">抽出座號</span> 在 <span class="bg-black/10 px-1.5 py-0.5 rounded shadow-inner text-[11px] mx-0.5 inline-flex items-center">全班同學 ▼</span> 裡的項目編號</span>`,
+            547344: `<div class="bg-[#FF661A] text-white px-4 py-2.5 rounded-lg border-b-4 border-r-2 border-[#CC5214] shadow-sm font-bold flex items-center gap-2 w-max text-sm relative">${notchTop}刪除 第 __INNER__ 項 <span class="bg-black/10 px-1.5 py-0.5 rounded shadow-inner text-[11px] leading-none inline-flex items-center">全班同學 ▼</span>${notchBottom}</div>`,
+            472792: `<div class="bg-[#FFBF00] text-slate-800 px-4 py-2.5 rounded-lg border-b-4 border-r-2 border-[#CC9900] shadow-sm font-bold flex items-center gap-2 w-max text-sm relative">${notchTop}廣播訊息 <span class="bg-black/10 text-white px-2 py-1 rounded shadow-inner text-[11px] leading-none inline-flex items-center">抽獎 ▼</span>${notchBottom}</div>`,
+            631921: `<div class="bg-[#9966FF] text-white px-4 py-2.5 rounded-lg border-b-4 border-r-2 border-[#774DCC] shadow-sm font-bold flex items-center gap-2 w-max text-sm relative">${notchTop}說出 <span class="bg-[#FF8C1A] text-white px-3 py-1 rounded-full shadow-sm border-b-2 border-[#DB6E00] text-sm leading-none mx-0.5">抽出座號</span> 持續 <span class="bg-white text-slate-800 px-3 py-1 rounded-full shadow-inner border border-black/10 font-normal text-sm leading-none mx-0.5">2</span> 秒${notchBottom}</div>`
         };
 
         // 為零件池準備帶有「空槽視覺」的 HTML
         const P_POOL_HTML = {
             ...P_HTML,
-            1: P_HTML[1].replace('__INNER__', `<span class="inline-block w-8 h-4 bg-black/20 rounded shadow-inner"></span>`),
-            2: P_HTML[2].replace('__INNER__', `<span class="inline-block w-12 h-6 bg-black/20 rounded-full shadow-inner z-10 relative"></span>`),
-            4: P_HTML[4].replace('__INNER__', `<span class="inline-block w-10 h-6 bg-black/20 rounded-full shadow-inner z-10 relative"></span>`)
+            949292: P_HTML[949292].replace('__INNER__', `<span class="inline-block w-8 h-4 bg-black/20 rounded shadow-inner"></span>`),
+            247675: P_HTML[247675].replace('__INNER__', `<span class="inline-block w-12 h-6 bg-black/20 rounded-full shadow-inner z-10 relative"></span>`),
+            547344: P_HTML[547344].replace('__INNER__', `<span class="inline-block w-10 h-6 bg-black/20 rounded-full shadow-inner z-10 relative"></span>`)
         };
 
         // 定義 Q&A 流程與邏輯
         const Q_FLOW = [
             {
                 title: "抽籤前，怎麼讓清單中的每一個位置都有機會被選到？",
-                explanation: "從 1 到籤筒（全班同學清單）的總長度中，閉著眼睛隨機挑一個數字！",
+                feedback: "5b6eIDEg5Yiw57Gk562S77yI5YWo54+t5ZCM5a245riF5Zau77yJ55qE57i96ZW35bqm5Lit77yM6ZaJ6JGX55y8552b6Zqo5qmf5oyR5LiA5YCL5pW45a2X77yB",
                 hint: "清單每抽完一次就會變短。想想抽籤範圍的上限要跟著什麼改變。",
-                expectedPieceId: 0,
+                seal: "552a6db0520f6c95e1316df9.a67f63cef28000ba0be341c2bfce44a11cf8b234c79f4bdcd1a3a9491931ea1f",
                 action: (html) => { spStaging = html; }
             },
             {
                 title: "手上只有位置。哪個積木能取得這個位置的座號？",
-                explanation: "把籤筒（全班同學）裡「剛剛決定好的那個位置」的籤拿出來看！",
+                feedback: "5oqK57Gk562S77yI5YWo54+t5ZCM5a2477yJ6KOh44CM5Ymb5Ymb5rG65a6a5aW955qE6YKj5YCL5L2N572u44CN55qE57Gk5ou/5Ye65L6G55yL77yB",
                 hint: "位置是第幾項，座號是那一項的內容。",
-                expectedPieceId: 1,
+                seal: "9987abdae87dec9dfc8b5e22.d28dee1097b12fa10e5e3816a24193de0a1ab8300453fd2e630d4ce50f3ecc7b",
                 action: (html) => { spStaging = html.replace('__INNER__', spStaging); }
             },
             {
                 title: "接下來還會用到這個座號。怎麼把它保留到後面的步驟？",
-                explanation: "把變數 [抽出座號] 的值，設定為剛剛拿出來的那支籤的號碼。",
+                feedback: "5oqK6K6K5pW4IFvmir3lh7rluqfomZ9dIOeahOWAvO+8jOioreWumueCuuWJm+WJm+aLv+WHuuS+hueahOmCo+aUr+expOeahOiZn+eivOOAgg==",
                 hint: "待會要找人、公布結果，兩次都要用同一個座號。",
-                expectedPieceId: 2,
+                seal: "e6bfad5ae27e4714c9a431d2.a15c1162a22806f1104bed702e9500a48d0d22da600016cd2156695bc263e133",
                 action: (html) => { 
                     spLines[0] = html.replace('__INNER__', spStaging); 
                     spStaging = null; 
@@ -372,16 +373,16 @@
             },
             {
                 title: "變數只存了座號。怎麼知道要移除清單哪一項？",
-                explanation: "找出 [抽出座號] 在全班同學清單裡的「項目編號」（也就是第幾個位置）。",
+                feedback: "5om+5Ye6IFvmir3lh7rluqfomZ9dIOWcqOWFqOePreWQjOWtuOa4heWWruijoeeahOOAjOmgheebrue3qOiZn+OAje+8iOS5n+WwseaYr+esrOW5vuWAi+S9jee9ru+8ieOAgg==",
                 hint: "刪掉前面的候選後，後面的座號可能和項次不同。",
-                expectedPieceId: 3,
+                seal: "78dde5cf5ab22da0bbd6062b.e306950fc5a1b009fbffd5c68fe4bca1a1144ba3836d0223517c84a745fa5fbd",
                 action: (html) => { spStaging = html; }
             },
             {
                 title: "位置查到了。要怎麼讓這個人下一輪不會再被抽中？",
-                explanation: "刪除籤筒（全班同學）裡的第 [剛才找出的那個位置] 項。",
+                feedback: "5Yiq6Zmk57Gk562S77yI5YWo54+t5ZCM5a2477yJ6KOh55qE56ysIFvliZvmiY3mib7lh7rnmoTpgqPlgIvkvY3nva5dIOmgheOAgg==",
                 hint: "下一輪仍從候選清單抽。想一想候選清單應該少掉什麼。",
-                expectedPieceId: 4,
+                seal: "ccca44ae39608790d632bf88.6b9daf9cd2f59bd14545311af306d7bae7b3c20b2c8b0c284c0db70a932a97bd",
                 action: (html) => {
                     spLines[1] = html.replace('__INNER__', spStaging);
                     spStaging = null;
@@ -389,16 +390,16 @@
             },
             {
                 title: "其他角色也要在開獎時放煙火。怎麼通知它們？",
-                explanation: "發送廣播訊息 [抽獎]，讓其他舞台角色開始放煙火。",
+                feedback: "55m86YCB5buj5pKt6KiK5oGvIFvmir3njY5d77yM6K6T5YW25LuW6Iie5Y+w6KeS6Imy6ZaL5aeL5pS+54WZ54Gr44CC",
                 hint: "主角知道結果時，其他角色還在等收到通知。",
-                expectedPieceId: 5,
+                seal: "dc68be9a1ea43d7b0fed1aac.f5d63548c15d4726f82844ca58c606cad99ef0efde1d55ec7be438fdcb506a57",
                 action: (html) => { spLines[2] = html; }
             },
             {
                 title: "最後，怎麼讓主角在畫面上公布抽到的座號？",
-                explanation: "讓電腦說出黑板上 [抽出座號] 的號碼。",
+                feedback: "6K6T6Zu76IWm6Kqq5Ye66buR5p2/5LiKIFvmir3lh7rluqfomZ9dIOeahOiZn+eivOOAgg==",
                 hint: "要顯示的是每輪變數裡的值。",
-                expectedPieceId: 6,
+                seal: "0bffa1de80de2392362887e1.a35fba7761b02273e722524a75def8342ba4af060e175d6196ebae1196e97432",
                 action: (html) => { spLines[3] = html; }
             }
         ];
@@ -413,21 +414,24 @@
             spStaging = null;
             spLines = [null, null, null, null];
             // 隨機打亂所有積木碎片
-            const pieces = Q_FLOW.map(question => question.expectedPieceId);
-            spPool = [];
-            while (pieces.length) {
-                const index = Math.floor(Math.random() * pieces.length);
-                spPool.push(pieces.splice(index, 1)[0]);
-            }
+            spPool = window.QuizVerification.shuffle(Object.keys(P_HTML).map(Number));
             renderScratchPuzzle2();
         }
 
-        window.clickScratchPoolItem = function(pieceId) {
-            if(spStep >= Q_FLOW.length) return;
+        window.clickScratchPoolItem = async function(pieceId) {
+            if(spStep >= Q_FLOW.length || !Object.hasOwn(P_HTML, pieceId)) return;
             const currentQ = Q_FLOW[spStep];
+            const shownPool = spPool;
             const fb = document.getElementById('sp-feedback');
-            
-            if (pieceId !== currentQ.expectedPieceId) {
+            let valid;
+            try {
+                valid = await window.QuizVerification.verify(currentQ.seal, pieceId);
+            } catch {
+                if (shownPool === spPool && currentQ === Q_FLOW[spStep]) fb.textContent = window.QuizVerification.unavailable;
+                return;
+            }
+            if (shownPool !== spPool || currentQ !== Q_FLOW[spStep]) return;
+            if (!valid) {
                 fb.textContent = `再試一次。${currentQ.hint}`;
                 return;
             }
@@ -449,7 +453,7 @@
                             <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500 rounded-full mix-blend-screen filter blur-[50px] opacity-20 pointer-events-none"></div>
                             <i data-lucide="party-popper" class="w-12 h-12 text-emerald-400 mx-auto mb-3 animate-bounce"></i>
                             <h4 id="sp-question" tabindex="-1" class="text-emerald-400 font-bold text-2xl mb-2">抽籤步驟排好了</h4>
-                            <p class="text-emerald-200 text-sm">${Q_FLOW.at(-1).explanation}</p>
+                            <p class="text-emerald-200 text-sm">${window.QuizVerification.decodeFeedback(Q_FLOW.at(-1).feedback)}</p>
                         </div>
                         <div class="text-slate-400 text-xs font-bold mb-2 flex items-center gap-1.5"><i data-lucide="code-2" class="w-4 h-4"></i> 完整程式積木：</div>
                         <div class="bg-[#F9F9F9] p-6 rounded-xl border border-slate-200 shadow-inner overflow-x-auto custom-scrollbar w-full">
@@ -483,7 +487,7 @@
                             <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-500 rounded-full mix-blend-screen filter blur-[40px] opacity-20 pointer-events-none"></div>
                             <div class="text-indigo-300 font-bold mb-2 tracking-widest text-[10px] uppercase bg-indigo-900/80 inline-block px-2 py-0.5 rounded border border-indigo-700">Step ${spStep + 1} / 7</div>
                             <h5 id="sp-question" tabindex="-1" class="text-white font-bold text-lg relative z-10 leading-snug">${currentQ.title}</h5>
-                            ${spStep ? `<p class="text-emerald-300 text-sm mt-3">上一題：${Q_FLOW[spStep - 1].explanation}</p>` : ''}
+                            ${spStep ? `<p class="text-emerald-300 text-sm mt-3">上一題：${window.QuizVerification.decodeFeedback(Q_FLOW[spStep - 1].feedback)}</p>` : ''}
                         </div>
                     </div>
 

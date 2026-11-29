@@ -2,6 +2,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
+const { test } = require('node:test');
+const { webcrypto } = require('node:crypto');
 const CourseScenarios = require('../course-scenarios.js');
 const campus = require('./fixtures/campus-scenario.cjs');
 
@@ -39,7 +41,10 @@ function loadLab(page, scenario = CourseScenarios.active, random = Math.random, 
   };
   const window = { CourseScenarios: { ...CourseScenarios, active: scenario }, location: { pathname: `/${page}` } };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../lesson-labels.js'), 'utf8'), { window });
-  vm.runInNewContext(source, { document, window, Math: Object.assign(Object.create(Math), { random }) });
+  const context = { document, window, Math: Object.assign(Object.create(Math), { random }),
+    crypto: webcrypto, TextEncoder, TextDecoder, atob };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../quiz-verification.js'), 'utf8'), context);
+  vm.runInNewContext(source, context);
   return Object.assign(element, { section: sections[0], sorting: sections[1] });
 }
 
@@ -255,39 +260,48 @@ for (const scenario of [CourseScenarios.active, campus]) {
   assert.match(get('#g8-module-state').textContent, /建立數字卡庫 → 洗牌數字卡 → 分配數字卡 → 逐項比較。順序正確/);
 }
 
-for (const [page, quizType, answers] of [['1150701.html', 'g7-safety', [1, 0, 2]], ['1150802.html', 'g8-ethics', [1, 0]]]) {
-  let controls, choice, markup;
-  const quiz = {
-    dataset: { quiz: quizType },
-    set innerHTML(text) {
-      markup = text;
-      choice = undefined;
-      const button = (hidden = false) => ({
-        hidden, disabled: false, addEventListener(_type, callback) { this.press = callback; }
-      });
-      controls = new Map([
-        ['fieldset', { querySelector: () => choice }], ['[role="status"]', {}],
-        ['[data-quiz-check]', button()], ['[data-quiz-next]', button(true)],
-        ['[data-quiz-retry]', button(true)], ['input', { focus() {} }]
-      ]);
-    },
-    querySelector: selector => controls.get(selector)
-  };
-  const get = loadLab(page, CourseScenarios.active, () => 0.4, quiz);
-  const label = suffix => quiz.querySelector('[data-quiz-' + suffix + ']');
-  for (let attempt = 0; attempt < 2; attempt++) {
-    assert.match(markup, /<legend>1 \/ [23]/);
-    assert.equal(label('retry').hidden, true);
-    assert.equal(get.section['data-lesson-activity'], undefined);
-    answers.forEach((answer, i) => {
-      choice = { value: String(answer) };
-      label('check').press();
-      if (i + 1 < answers.length) label('next').press();
-    });
-    assert.equal(get.section['data-lesson-activity'], '');
-    assert.equal(label('retry').hidden, false);
-    label('retry').press();
-  }
+for (const [page, quizType, count] of [['1150701.html', 'g7-safety', 3], ['1150802.html', 'g8-ethics', 2]]) {
+  test(`${quizType}: shuffled questions retain grading and can be restarted`, async () => {
+    let controls, choice, markup;
+    const quiz = {
+      dataset: { quiz: quizType },
+      set innerHTML(text) {
+        markup = text;
+        choice = undefined;
+        const button = (hidden = false) => ({
+          hidden, disabled: false, addEventListener(_type, callback) { this.press = callback; }
+        });
+        controls = new Map([
+          ['fieldset', { querySelector: () => choice }], ['[role="status"]', {}],
+          ['[data-quiz-check]', button()], ['[data-quiz-next]', button(true)],
+          ['[data-quiz-retry]', button(true)], ['input', { focus() {} }]
+        ]);
+      },
+      querySelector: selector => controls.get(selector)
+    };
+    const get = loadLab(page, CourseScenarios.active, () => 0.4, quiz);
+    const label = suffix => quiz.querySelector('[data-quiz-' + suffix + ']');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      assert.match(markup, /<legend>1 \/ [23]/);
+      assert.equal(label('retry').hidden, true);
+      assert.equal(get.section['data-lesson-activity'], undefined);
+      for (let i = 0; i < count; i++) {
+        const options = Array.from(markup.matchAll(/value="(\d)"> ([^<]+)<\/label>/g));
+        const appropriate = option => /^(用角色代號|確認授權並|不要輸入|自己錄製|先確認授權及)/.test(option[2]);
+        choice = { value: options.find(option => !appropriate(option))[1] };
+        await label('check').press();
+        assert.match(quiz.querySelector('[role="status"]').textContent, /再想想/);
+        assert.equal(label('next').hidden, true);
+        choice = { value: options.find(appropriate)[1] };
+        await label('check').press();
+        assert.match(quiz.querySelector('[role="status"]').textContent, /正確/);
+        if (i + 1 < count) label('next').press();
+      }
+      assert.equal(get.section['data-lesson-activity'], '');
+      assert.equal(label('retry').hidden, false);
+      label('retry').press();
+    }
+  });
 }
 
 console.log('curriculum-labs challenges passed');

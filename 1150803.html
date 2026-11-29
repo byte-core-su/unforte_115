@@ -14,6 +14,7 @@
     <script src="lesson-routes.js" defer></script>
     <meta charset="UTF-8">
     <script src="course-scenarios.js"></script>
+    <script src="quiz-verification.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>清單統計：總和與平均｜資訊科技課程</title>
     <!-- 引入 Tailwind CSS -->
@@ -87,15 +88,21 @@
         const WARM_MAX_LOOPS = 5;
         let warmFinished = false;
 
-        function checkWarmupAnswers() {
-            const b1 = document.getElementById('q-blank-1').value;
-            const b2 = document.getElementById('q-blank-2').value;
-            const b3 = document.getElementById('q-blank-3').value;
-            const b4 = document.getElementById('q-blank-4').value;
-            const b5 = document.getElementById('q-blank-5').value;
-
-            if (b1 === "序號" && b2 === "改變" && b3 === "累加值" && b4 === "累加值" && b5 === "序號") {
-                document.getElementById('warmup-quiz-feedback').innerHTML = "<div class='text-emerald-400 font-bold bg-emerald-950/50 p-2 rounded mt-2 border border-emerald-800'>✅ 五個空格都選對了。執行迴圈，看看每一輪加了哪個數字。</div>";
+        const warmupSeal = "dadc12b603373f875819245e.aac4511de76a0cfc57eecc5e158708db2903f2bb9d64138923a3e57791e2da89";
+        async function checkWarmupAnswers() {
+            const fields = Array.from({ length: 5 }, (_, index) => document.getElementById(`q-blank-${index + 1}`));
+            const values = fields.map(field => field.value);
+            const feedback = document.getElementById('warmup-quiz-feedback');
+            let valid = false;
+            try {
+                valid = values.every(Boolean) && await window.QuizVerification.verify(warmupSeal, values.join(':'));
+            } catch {
+                feedback.textContent = window.QuizVerification.unavailable;
+                return;
+            }
+            if (fields.some((field, index) => field.value !== values[index] || field.disabled)) return;
+            if (valid) {
+                feedback.innerHTML = "<div class='text-emerald-400 font-bold bg-emerald-950/50 p-2 rounded mt-2 border border-emerald-800'>✅ 五個空格都選對了。執行迴圈，看看每一輪加了哪個數字。</div>";
                 document.getElementById('warm-math-text').innerText = "等待啟動...";
                 document.getElementById('warm-math-text').className = "h-6 mt-1 text-sm font-bold text-pink-400 shrink-0";
                 
@@ -112,9 +119,9 @@
                 btnNext.classList.remove('hidden');
                 btnNext.classList.add('flex');
                 
-                for(let i=1; i<=5; i++) document.getElementById(`q-blank-${i}`).disabled = true;
+                fields.forEach(field => { field.disabled = true; });
             } else {
-                document.getElementById('warmup-quiz-feedback').innerHTML = "<div class='text-rose-400 font-bold bg-rose-950/50 p-2 rounded mt-2 border border-rose-800'>❌ 邏輯不對喔！請檢查誰該遞增？誰該負責儲存總和？</div>";
+                feedback.innerHTML = "<div class='text-rose-400 font-bold bg-rose-950/50 p-2 rounded mt-2 border border-rose-800'>❌ 邏輯不對喔！請檢查誰該遞增？誰該負責儲存總和？</div>";
             }
         }
 
@@ -242,29 +249,29 @@
                                 <div class="flex items-center gap-2 flex-wrap font-bold">
                                     <span class="text-pink-400">變數</span>
                                     <select id="q-blank-1" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
-                                        <option value="">(請選擇)</option><option value="序號">序號</option><option value="累加值">累加值</option>
+                                        <option value="">(請選擇)</option><option value="7bf98945">序號</option><option value="28f424e9">累加值</option>
                                     </select>
                                     <select id="q-blank-2" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
-                                        <option value="">(請選擇)</option><option value="改變">改變</option><option value="設為">設為</option>
+                                        <option value="">(請選擇)</option><option value="ebef80ed">改變</option><option value="fe56283b">設為</option>
                                     </select>
                                     <span class="font-bold text-white bg-slate-950 px-2 py-1 rounded border border-slate-600">1</span>
                                 </div>
                                 <div class="flex items-center gap-2 flex-wrap font-bold mt-1">
                                     <span class="text-pink-400">變數</span>
                                     <select id="q-blank-3" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
-                                        <option value="">(請選擇)</option><option value="序號">序號</option><option value="累加值">累加值</option>
+                                        <option value="">(請選擇)</option><option value="703e4788">序號</option><option value="78b348a2">累加值</option>
                                     </select>
                                     <span class="text-slate-300 text-xs">=</span>
                                     <select id="q-blank-4" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
-                                        <option value="">(請選擇)</option><option value="序號">序號</option><option value="累加值">累加值</option>
+                                        <option value="">(請選擇)</option><option value="ff8f4415">序號</option><option value="136f9f6b">累加值</option>
                                     </select>
                                     <span class="text-slate-300 text-xs">+</span>
                                     <select id="q-blank-5" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
-                                        <option value="">(請選擇)</option><option value="序號">序號</option><option value="累加值">累加值</option>
+                                        <option value="">(請選擇)</option><option value="73c96b0c">序號</option><option value="8c715176">累加值</option>
                                     </select>
                                 </div>
                             </div>
-                            <div id="warmup-quiz-feedback" class="text-center"></div>
+                            <div id="warmup-quiz-feedback" role="status" class="text-center"></div>
                         </div>
                         <div class="flex gap-3 mt-auto pt-2">
                             <button id="btn-warm-verify" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2">

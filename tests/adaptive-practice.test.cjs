@@ -4,6 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const CourseScenarios = require('../course-scenarios.js');
 const { createQuestion, gradeAttempt } = require('../adaptive-practice.js');
+const matchingIndex = item => item.choices.findIndex((_, index) => item.matchesChoice(index));
 
 const root = path.resolve(__dirname, '..');
 for (const grade of [7, 8]) {
@@ -17,9 +18,10 @@ for (const grade of [7, 8]) {
         assert.ok(item.prompt.length > 15, `${page} should have a meaningful prompt`);
         assert.equal(item.choices.length, 4, `${page} level ${level} should have four choices`);
         assert.equal(new Set(item.choices).size, 4, `${page} level ${level} should not duplicate answers`);
-        assert.ok(item.answer >= 0 && item.answer < 4);
+        assert.equal(item.choices.filter((_, index) => item.matchesChoice(index)).length, 1);
+        assert.equal(Object.hasOwn(item, 'answer'), false);
         assert.equal(item.hints.length, 2);
-        assert.ok(item.explanation.length > 5);
+        assert.ok(item.feedback().length > 5);
       }
       let seed = 17;
       const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
@@ -29,7 +31,7 @@ for (const grade of [7, 8]) {
         const values = item.choices.map(Number);
         if (values.every(Number.isFinite)) {
           assert.ok(values.every(value => value >= 0));
-          numericRanks.add(values.filter(value => value < values[item.answer]).length);
+          numericRanks.add(values.filter(value => value < values[matchingIndex(item)]).length);
         }
       }
       if (numericRanks.size) assert.ok(numericRanks.size >= 3, `${page} level ${level}: numeric answer must vary by value rank`);
@@ -85,19 +87,19 @@ vm.runInNewContext(source, { document, window, Math: predictableMath });
 assert.ok(inserted, 'practice card should be inserted beside the lesson main');
 assert.match(element('.adaptive-practice__prompt').textContent, /正 .*邊形/);
 let item = createQuestion('1150703.html', 1, () => 0);
-element('.adaptive-practice__choices').selected = { value: String(item.answer) };
+element('.adaptive-practice__choices').selected = { value: String(matchingIndex(item)) };
 element('.adaptive-practice__check').listeners.click();
 assert.match(element('.adaptive-practice__feedback').textContent, /首次答對/);
 predictableMath.random = () => 0.5;
 element('.adaptive-practice__next').listeners.click();
 item = createQuestion('1150703.html', 1, () => 0.5);
-element('.adaptive-practice__choices').selected = { value: String(item.answer) };
+element('.adaptive-practice__choices').selected = { value: String(matchingIndex(item)) };
 element('.adaptive-practice__check').listeners.click();
 assert.match(element('.adaptive-practice__status').textContent, /標準/);
 predictableMath.random = () => 0;
 element('.adaptive-practice__levels').listeners.click({ target: { dataset: { level: '3' } } });
 item = createQuestion('1150703.html', 3, () => 0);
-element('.adaptive-practice__choices').selected = { value: String((item.answer + 1) % 4) };
+element('.adaptive-practice__choices').selected = { value: String((matchingIndex(item) + 1) % 4) };
 element('.adaptive-practice__check').listeners.click();
 assert.match(element('.adaptive-practice__feedback').textContent, /可修改選擇後再檢查/);
 element('.adaptive-practice__check').listeners.click();

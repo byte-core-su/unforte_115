@@ -15,6 +15,7 @@
     <script src="lesson-routes.js" defer></script>
     <meta charset="UTF-8">
     <script src="course-scenarios.js"></script>
+    <script src="quiz-verification.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>自訂積木與清單專題｜資訊科技課程</title>
     <!-- 引入 Tailwind CSS -->
@@ -503,19 +504,22 @@
         // 隱藏密技 Quiz 控制邏輯
         // ==========================================
         const quizPool = [
-            { q: "為什麼我們要在「洗牌」之前，先建立一個包含 1 到 24 的初始裝備庫清單？", opts: ["讓畫面看起來比較好看", `對應 中 24 個${escapeDuelText(duelScenario.costumeLabel)}的造型編號`, "用來隨機選擇武器名稱"], ans: 1 },
-            { q: "當我們從「裝備分配」清單提取裝備給小隊時，為什麼取出「第 1 項」後要立刻將它「刪除」？", opts: ["為了避免敵人拿到重複的裝備", "因為系統規定小隊只能有 6 個裝備", "為了節省電腦記憶體空間"], ans: 0 },
-            { q: "在陣列走訪進行「火力對決」時，我們用了哪個變數來同步讀取我方與敵方的清單？", opts: ["對決回合", "戰鬥力", "戰鬥紀錄"], ans: 0 },
-            { q: "在 中，如果要將一個原本整齊的陣列完全打散，我們最常使用哪種方法？", opts: ["將所有數字按照大小重新排序", "將數字隨機加減乘除", "隨機抽取項目後轉移到另一個新清單"], ans: 2 },
-            { q: "刪除清單的第 1 項後，原本的第 2 項會移到哪裡？", opts: ["往前移，變成第 1 項", "留在第 2 項", "移到清單最後一項"], ans: 0 }
+            { q: "為什麼我們要在「洗牌」之前，先建立一個包含 1 到 24 的初始裝備庫清單？", opts: ["讓畫面看起來比較好看", `對應 中 24 個${escapeDuelText(duelScenario.costumeLabel)}的造型編號`, "用來隨機選擇武器名稱"], seal: "00831f3562230db6f156408a.36ae1db556ab6ca23d9d6573f292f00f84a48bb1f101ba0a98dcfab3f9256556" },
+            { q: "當我們從「裝備分配」清單提取裝備給小隊時，為什麼取出「第 1 項」後要立刻將它「刪除」？", opts: ["為了避免敵人拿到重複的裝備", "因為系統規定小隊只能有 6 個裝備", "為了節省電腦記憶體空間"], seal: "a2ad679e4774ea38342f78d7.8e2ea892d13c072c548c7e7cfa4f428aee08db4f10c4fe7e9ea486646b03a3ae" },
+            { q: "在陣列走訪進行「火力對決」時，我們用了哪個變數來同步讀取我方與敵方的清單？", opts: ["對決回合", "戰鬥力", "戰鬥紀錄"], seal: "a406f31f4a72f49365aad00c.cd269fc22333ef5aa62db5dad01c3e9ac35c8bbaade35c82785be4ee7af569db" },
+            { q: "在 中，如果要將一個原本整齊的陣列完全打散，我們最常使用哪種方法？", opts: ["將所有數字按照大小重新排序", "將數字隨機加減乘除", "隨機抽取項目後轉移到另一個新清單"], seal: "5a7f3e3a839a520c9ad1f059.5365789dfac1df1dc57185d55d9cd12ce897503b9d3549c5e57602594f77da97" },
+            { q: "刪除清單的第 1 項後，原本的第 2 項會移到哪裡？", opts: ["往前移，變成第 1 項", "留在第 2 項", "移到清單最後一項"], seal: "66b2f40b4bd05aa968c9a2c3.5f117c987f58db7952726dec230eef82f4b86c4079c21073971db295c5854b06" }
         ];
 
-        let activeQuizIndices = [];
+        let activeQuiz = [];
+        let checkingQuiz = false;
 
         function initQuiz() {
             // 隨機挑選 3 題
-            const shuffledIndices = [0, 1, 2, 3, 4].sort(() => 0.5 - Math.random());
-            activeQuizIndices = shuffledIndices.slice(0, 3);
+            const { shuffle } = window.QuizVerification;
+            activeQuiz = shuffle(quizPool).slice(0, 3).map(quiz => ({
+                ...quiz, choices: shuffle(quiz.opts.map((label, slot) => ({ label, slot })))
+            }));
             renderQuiz();
         }
 
@@ -523,16 +527,15 @@
             const container = document.getElementById('quiz-questions-container');
             if(!container) return;
             
-            container.innerHTML = activeQuizIndices.map((quizIdx, i) => {
-                const quiz = quizPool[quizIdx];
+            container.innerHTML = activeQuiz.map((quiz, i) => {
                 return `
                     <div class="mb-4 bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-inner">
                         <p class="font-bold text-slate-200 mb-3 text-sm leading-relaxed"><span class="text-indigo-400 mr-1">Q${i+1}:</span> ${quiz.q}</p>
                         <div class="flex flex-col gap-2">
-                            ${quiz.opts.map((opt, optIdx) => `
+                            ${quiz.choices.map(({ label }, position) => `
                                 <label class="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 cursor-pointer bg-slate-900/50 hover:bg-slate-700 p-2.5 rounded-lg border border-slate-800 transition-colors">
-                                    <input type="radio" name="quiz-${i}" value="${optIdx}" class="accent-indigo-500 w-4 h-4">
-                                    <span>${opt}</span>
+                                    <input type="radio" name="quiz-${i}" value="${position}" class="accent-indigo-500 w-4 h-4">
+                                    <span>${label}</span>
                                 </label>
                             `).join('')}
                         </div>
@@ -541,22 +544,31 @@
             }).join('');
         }
 
-        function checkSecretQuiz() {
-            let allCorrect = true;
-            for(let i = 0; i < 3; i++) {
-                const selected = document.querySelector(`input[name="quiz-${i}"]:checked`);
-                if(!selected || parseInt(selected.value) !== quizPool[activeQuizIndices[i]].ans) {
-                    allCorrect = false;
-                    break;
-                }
-            }
-
+        async function checkSecretQuiz() {
+            if (checkingQuiz || !activeQuiz.length) return;
+            const shown = activeQuiz;
+            const selections = () => shown.map((_, i) => document.querySelector(`input[name="quiz-${i}"]:checked`)?.value);
+            const picked = selections();
             const feedback = document.getElementById('quiz-feedback');
+            const { verify, unavailable } = window.QuizVerification;
+            checkingQuiz = true;
+            let allCorrect;
+            try {
+                allCorrect = picked.every(value => value !== undefined) && (await Promise.all(shown.map((quiz, index) =>
+                    verify(quiz.seal, quiz.choices[Number(picked[index])]?.slot)))).every(Boolean);
+            } catch {
+                feedback.textContent = unavailable;
+                return;
+            } finally {
+                checkingQuiz = false;
+            }
+            if (activeQuiz !== shown || selections().some((value, index) => value !== picked[index])) return;
             if(allCorrect) {
                 feedback.innerHTML = '<span class="text-emerald-400 font-bold"><i data-lucide="unlock" class="w-4 h-4 inline mr-1"></i> ✅ 答對了。下方可以看防止重複抽取的程式。</span>';
                 lucide.createIcons();
                 
                 setTimeout(() => {
+                    if (activeQuiz !== shown || selections().some((value, index) => value !== picked[index])) return;
                     document.getElementById('secret-lock-screen').classList.add('hidden');
                     const secretContent = document.getElementById('secret-content-screen');
                     secretContent.classList.remove('hidden');
@@ -838,7 +850,7 @@
                                                 <button onclick="checkSecretQuiz()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-8 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 text-base">
                                                     <i data-lucide="unlock" class="w-5 h-5"></i> 檢查答案
                                                 </button>
-                                                <div id="quiz-feedback" class="text-sm text-center h-5 mt-1"></div>
+                                                <div id="quiz-feedback" role="status" class="text-sm text-center min-h-5 mt-1"></div>
                                             </div>
                                         </div>
                                     </div>

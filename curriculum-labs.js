@@ -127,24 +127,26 @@
     `<option value="${value}">${label}</option>`).join('');
 
   const safety = [
-    ['準備分享 積木程式時，哪種做法較合適？', ['在作品說明寫出全班真實姓名', '用角色代號，分享前檢查個資', '公開同學的帳號密碼'], 1, '公開作品不應包含可辨識同學的個人資料。'],
-    ['想使用網路上的圖片或音樂，應先做什麼？', ['確認授權並標示來源或改用可使用素材', '只要能下載就直接使用', '刪掉作者名稱再上傳'], 0, '素材的合理使用與授權需要先確認。'],
-    ['收到要求輸入 積木程式密碼的陌生連結，應如何處理？', ['立即輸入，避免帳號失效', '轉傳全班', '不要輸入，向教師確認並使用官方網站'], 2, '不明連結可能是釣魚頁面；不要洩露密碼。']
+    ['準備分享 積木程式時，哪種做法較合適？', ['在作品說明寫出全班真實姓名', '用角色代號，分享前檢查個資', '公開同學的帳號密碼'], '5c109d84ddf02b5fe7b24165.1f1f27ba8c365b4797dc38220ca317f2d41d228a976d57844f033f01931c5fd6', '5YWs6ZaL5L2c5ZOB5LiN5oeJ5YyF5ZCr5Y+v6L6o6K2Y5ZCM5a2455qE5YCL5Lq66LOH5paZ44CC'],
+    ['想使用網路上的圖片或音樂，應先做什麼？', ['確認授權並標示來源或改用可使用素材', '只要能下載就直接使用', '刪掉作者名稱再上傳'], '8e914be9ebcb65cf141fe7ee.8f034b70656bd228508885bbd0c41d931fa0849ef1bebde7007e647eccf4c9df', '57Sg5p2Q55qE5ZCI55CG5L2/55So6IiH5o6I5qyK6ZyA6KaB5YWI56K66KqN44CC'],
+    ['收到要求輸入 積木程式密碼的陌生連結，應如何處理？', ['立即輸入，避免帳號失效', '轉傳全班', '不要輸入，向教師確認並使用官方網站'], 'c248bcfcf6bce448c8b8f84b.8f549dc92052e658cdb34676b1359fe3d65cc2fa0058448cd18742c1c879923f', '5LiN5piO6YCj57WQ5Y+v6IO95piv6Yej6a2a6aCB6Z2i77yb5LiN6KaB5rSp6Zyy5a+G56K844CC']
   ];
   const ethics = [
-    ['要用錄音做旋律比對，哪一種資料最適合？', ['包含其他同學談話的錄音', '自己錄製且不含他人個資的短音檔', '未經同意的班級錄影'], 1, '採用自己的短錄音，避免收進他人聲音與個資。'],
-    ['打算公開分享改編旋律時，應如何處理來源？', ['先確認授權及可使用範圍', '只要標題不同就不用理會授權', '由系統自動比對就代表可以公開'], 0, '比對功能不會授予作品或錄音的使用權。']
+    ['要用錄音做旋律比對，哪一種資料最適合？', ['包含其他同學談話的錄音', '自己錄製且不含他人個資的短音檔', '未經同意的班級錄影'], '2f7c83812e61243a8c22c648.f81d56fac70283cf2677c9e274721b432f7e9e1517e5c326e17a0caf3bba72ee', '5o6h55So6Ieq5bex55qE55+t6YyE6Z+z77yM6YG/5YWN5pS26YCy5LuW5Lq66IGy6Z+z6IiH5YCL6LOH44CC'],
+    ['打算公開分享改編旋律時，應如何處理來源？', ['先確認授權及可使用範圍', '只要標題不同就不用理會授權', '由系統自動比對就代表可以公開'], 'a2fbb9abbfa6a310dc5d2589.c33121e1e04642c10143ca03febaf8379984ef5f1cc6e1f8cdaf15646307f699', '5q+U5bCN5Yqf6IO95LiN5pyD5o6I5LqI5L2c5ZOB5oiW6YyE6Z+z55qE5L2/55So5qyK44CC']
   ];
   const quizRoot = section.querySelector('[data-quiz]');
   if (quizRoot) {
-    const questions = quizRoot.dataset.quiz === 'g7-safety' ? safety : ethics;
+    const { verify, decodeFeedback, unavailable } = window.QuizVerification;
+    const bank = quizRoot.dataset.quiz === 'g7-safety' ? safety : ethics;
+    let questions = shuffle(bank);
     let questionIndex = 0;
     function showQuestion() {
-      const [question, options, answer, explanation] = questions[questionIndex];
-      const choices = shuffle(options.map((label, value) => ({ label, value })));
+      const [question, options, seal, encodedFeedback] = questions[questionIndex];
+      const choices = shuffle(options.map((label, slot) => ({ label, slot })));
       quizRoot.innerHTML = `<fieldset>
         <legend>${questionIndex + 1} / ${questions.length}　${question}</legend>
-        ${choices.map(({ label, value }) => `<label><input type="radio" name="lab-q-${questionIndex}" value="${value}"> ${label}</label>`).join('')}
+        ${choices.map(({ label }, position) => `<label><input type="radio" name="lab-q-${questionIndex}" value="${position}"> ${label}</label>`).join('')}
       </fieldset>
       <div class="curriculum-lab__controls">
         <button type="button" data-quiz-check>${window.LessonLabels.checkJudgment}</button>
@@ -157,12 +159,20 @@
       const next = quizRoot.querySelector('[data-quiz-next]');
       const retry = quizRoot.querySelector('[data-quiz-retry]');
       const result = quizRoot.querySelector('[role="status"]');
-      check.addEventListener('click', () => {
+      check.addEventListener('click', async () => {
+        if (check.disabled) return;
         const selected = fieldset.querySelector('input:checked');
-        const correct = selected && Number(selected.value) === answer;
-        result.textContent = !selected ? '請先選擇。' : `${correct ? '正確。' : '再想想。'}${explanation}`;
-        if (!correct) return;
-        fieldset.disabled = check.disabled = true;
+        if (!selected) { result.textContent = '請先選擇。'; return; }
+        check.disabled = fieldset.disabled = true;
+        let correct;
+        try {
+          correct = await verify(seal, choices[Number(selected.value)]?.slot);
+          result.textContent = `${correct ? '正確。' : '再想想。'}${decodeFeedback(encodedFeedback)}`;
+        } catch {
+          correct = false;
+          result.textContent = unavailable;
+        }
+        if (!correct) { check.disabled = fieldset.disabled = false; return; }
         if (questionIndex + 1 === questions.length) {
           retry.hidden = false;
           section.setAttribute('data-lesson-activity', '');
@@ -177,6 +187,7 @@
       });
       retry.addEventListener('click', () => {
         questionIndex = 0;
+        questions = shuffle(bank);
         section.removeAttribute('data-lesson-activity');
         showQuestion();
         quizRoot.querySelector('input').focus();

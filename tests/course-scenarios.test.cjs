@@ -109,7 +109,8 @@ test('alternate scenarios preserve correct answer positions across all lessons a
     for (let sample = 0; sample < 25; sample++) {
       const space = createQuestion(page, level, spaceRandom, active);
       const changed = createQuestion(page, level, campusRandom, campus);
-      assert.equal(changed.answer, space.answer, `${page} level ${level}: different rule result`);
+      assert.deepEqual(changed.choices.map((_, index) => changed.matchesChoice(index)),
+        space.choices.map((_, index) => space.matchesChoice(index)), `${page} level ${level}: different rule result`);
       assert.equal(new Set(changed.choices).size, 4);
     }
   }
