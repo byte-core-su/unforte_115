@@ -252,7 +252,7 @@
     }]
   };
 
-  function mount(page, host) {
+  function mount(page, host, { required = false, onComplete } = {}) {
     const task = window.BlockProgramTasks?.[page];
     const config = previews[page];
     if (!task || !config || !window.BlockProgram) return null;
@@ -288,7 +288,7 @@
         </div>
       </header>
       ${chapters.length ? `<div class="lesson-preview__chapters" role="group" aria-label="示範段落">${chapters.map(chapter =>
-        `<button type="button" data-preview-chapter="${text(chapter)}" aria-label="從${text(chapter)}開始播放">${text(chapter)}</button>`).join('')}</div>` : ''}
+        `<button type="button" data-preview-chapter="${text(chapter)}" aria-label="從${text(chapter)}開始播放"${required ? ' disabled' : ''}>${text(chapter)}</button>`).join('')}</div>` : ''}
       <figure>
         <div class="lesson-preview__stage" data-preview-stage>${frames.map(({ visual }) =>
           `<div class="lesson-preview__frame" data-preview-frame aria-hidden="true">${visual}</div>`).join('')}</div>
@@ -305,6 +305,8 @@
     const progress = root.querySelector('[data-preview-progress]');
     const last = frames.length - 1;
     let request = null;
+    let pausedAt = null;
+    let completed = !required;
     let active = -1;
     let started;
     let reducedMotion;
@@ -388,6 +390,7 @@
     function finish() {
       if (request !== null) cancelAnimationFrame(request);
       request = null;
+      pausedAt = null;
       root.classList.remove('is-playing');
       if (document.activeElement === finishButton) play.focus();
       finishButton.disabled = true;
@@ -397,8 +400,16 @@
     }
 
     function tick(now) {
-      const elapsed = now - started;
-      if (elapsed >= duration) { finish(); return; }
+      const elapsed = Math.max(0, now - started);
+      if (elapsed >= duration) {
+        finish();
+        if (!completed) {
+          completed = true;
+          chapterButtons.forEach(button => { button.disabled = false; });
+          onComplete?.();
+        }
+        return;
+      }
       let index = active;
       while (index < last && elapsed >= boundaries[index + 1]) index++;
       if (index !== active) {
@@ -418,24 +429,36 @@
       reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       root.classList.add('is-playing');
       play.textContent = '從頭播放';
-      finishButton.disabled = false;
+      finishButton.disabled = !completed;
       show(index, true);
       draw(0);
       setProgress(boundaries[index] / duration);
       started = performance.now() - boundaries[index];
-      request = requestAnimationFrame(tick);
+      pausedAt = document.hidden ? performance.now() : null;
+      request = pausedAt === null ? requestAnimationFrame(tick) : null;
     }
 
     play.addEventListener('click', () => startPlayback(0));
     chapterButtons.forEach(button => button.addEventListener('click', () => {
-      startPlayback(frames.findIndex(frame => frame.chapter === button.dataset.previewChapter));
+      if (completed) startPlayback(frames.findIndex(frame => frame.chapter === button.dataset.previewChapter));
     }));
-    finishButton.addEventListener('click', finish);
+    finishButton.addEventListener('click', () => { if (completed) finish(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && request !== null) {
+        cancelAnimationFrame(request);
+        request = null;
+        pausedAt = performance.now();
+      } else if (!document.hidden && pausedAt !== null) {
+        started += performance.now() - pausedAt;
+        pausedAt = null;
+        request = requestAnimationFrame(tick);
+      }
+    });
     host.append(root);
     show(last);
     return {
       setVisible(visible) {
-        if (!visible && request !== null) finish();
+        if (!visible && (request !== null || pausedAt !== null)) finish();
         root.hidden = !visible;
       }
     };

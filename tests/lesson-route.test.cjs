@@ -143,6 +143,75 @@ for (const page of pages) {
   assert.equal(teacherFinish.href, `1150${page[4]}00.html`);
 }
 
+// Exercise the preview playback clock and its skip controls without waiting in real time.
+{
+  let now = 0;
+  let frameId = 0;
+  const frames = new Map();
+  function advance(milliseconds) {
+    now += milliseconds;
+    const ready = [...frames.values()];
+    frames.clear();
+    ready.forEach(callback => callback(now));
+  }
+  function node() {
+    const handlers = new Map();
+    return {
+      dataset: {}, style: {}, classList: { add() {}, remove() {} },
+      setAttribute() {}, removeAttribute() {}, toggleAttribute() {}, querySelectorAll: () => [],
+      addEventListener: (type, callback) => handlers.set(type, callback), click: () => handlers.get('click')?.()
+    };
+  }
+  const document = {
+    hidden: false, addEventListener(_name, callback) { this.visibility = callback; },
+    createElement() {
+      const root = node();
+      const buttons = new Map(['play', 'finish', 'progress'].map(name => [`[data-preview-${name}]`, node()]));
+      root.querySelector = selector => buttons.get(selector);
+      root.querySelectorAll = selector => [...root.innerHTML.matchAll(new RegExp(`<\\w+\\b[^>]*\\s${selector.slice(1, -1)}(?:="([^"]+)")?(?=\\s|>)[^>]*>`, 'g'))]
+        .map(match => Object.assign(node(), { disabled: /\sdisabled(?=\s|>)/.test(match[0]), dataset: { previewChapter: match[1] } }));
+      return root;
+    }
+  };
+  const window = { CourseScenarios, matchMedia: () => ({ matches: false }) };
+  const runtime = { window, document, performance: { now: () => now },
+    requestAnimationFrame(callback) { frames.set(++frameId, callback); return frameId; },
+    cancelAnimationFrame: id => frames.delete(id) };
+  for (const file of ['block-program-tasks.js', 'block-program.js', 'lesson-preview.js']) vm.runInNewContext(read(file), runtime);
+  const host = { append(root) { this.preview = root; } };
+  for (const page of pages) assert.ok(window.LessonPreview.mount(page, host), `${page}: the required preview must load`);
+  let completions = 0;
+  const preview = window.LessonPreview.mount('1150702.html', host, { required: true, onComplete: () => completions++ });
+  const chapter = host.preview.querySelectorAll('[data-preview-chapter]').at(-1);
+  const play = host.preview.querySelector('[data-preview-play]');
+  const finish = host.preview.querySelector('[data-preview-finish]');
+  assert.equal(chapter.disabled, true);
+  chapter.click();
+  assert.equal(frames.size, 0);
+  play.click();
+  assert.equal(finish.disabled, true);
+  finish.click();
+  advance(500);
+  assert.equal(completions, 0);
+  document.hidden = true;
+  document.visibility();
+  advance(120000);
+  document.hidden = false;
+  document.visibility();
+  advance(500);
+  assert.equal(completions, 0);
+  preview.setVisible(false);
+  assert.equal(completions, 0);
+  preview.setVisible(true);
+  play.click();
+  advance(60000);
+  assert.equal(completions, 1);
+  play.click();
+  assert.equal(finish.disabled, false);
+  finish.click();
+  assert.equal(completions, 1);
+}
+
 // Exercise the student view across a task with two interactive panels.
 {
   function element(parent) {
@@ -178,6 +247,8 @@ for (const page of pages) {
   }
   const body = element();
   const intro = element(body);
+  const missionCard = element(intro);
+  intro.querySelector = selector => selector === '.learning-guide__card' ? missionCard : undefined;
   const guide = element(body);
   const main = element(body);
   const firstFrame = element(main);
@@ -188,10 +259,14 @@ for (const page of pages) {
   const practice = element(body);
   const legacy = element(main);
   const start = element(guide);
+  const startSecond = element(guide);
   let advanceOpening;
+  let beginSecond;
+  let preview;
   start.addEventListener = (_, callback) => { advanceOpening = callback; };
+  startSecond.addEventListener = (_, callback) => { beginSecond = callback; };
   const lookup = new Map([['main', main], ['#learning-guide', guide], ['[data-lesson-start]', start], ['#first', first],
-    ['#flow-controls', flowControls], ['#second', second], ['#block-program', practice]]);
+    ['[data-lesson-second]', startSecond], ['#flow-controls', flowControls], ['#second', second], ['#block-program', practice]]);
   const created = [];
   const document = {
     body, querySelector: selector => lookup.get(selector),
@@ -210,7 +285,10 @@ for (const page of pages) {
     callback();
   }
   const reviewed = [];
-  const window = { TeacherDemo: { isOn: () => false }, dispatchEvent() {} };
+  const window = {
+    TeacherDemo: { isOn: () => false }, dispatchEvent() {},
+    LessonPreview: { mount(_page, _host, options) { preview = options; return { setVisible() {} }; } }
+  };
   vm.runInNewContext(read('lesson-route.js'), {
     window, document, location: { pathname: '/test.html' },
     localStorage: { getItem: () => savedRoute, setItem: (_, value) => { savedRoute = value; } },
@@ -221,7 +299,7 @@ for (const page of pages) {
       return 0;
     }, performance: { now: () => now }, clearTimeout: callback => flowTimers.delete(callback), requestAnimationFrame() {}, Event: class {}, Node: {}
   });
-  const config = { steps: [
+  const config = { program: {}, steps: [
     { title: '看任務', anchors: ['#learning-guide'] },
     { title: '完成兩項操作', anchors: ['#first'], review: reviewing => reviewed.push(reviewing),
       parts: [
@@ -232,7 +310,7 @@ for (const page of pages) {
       ],
       activity: { selector: '#both-passed', pending: '先完成兩項。' } },
     { title: '再做一題' },
-    { title: '積木程式實作', anchors: ['#block-program'], activity: { selector: '#practice-passed', pending: '先比對積木。' } },
+    { title: '積木程式實作', period: 2, anchors: ['#block-program'], activity: { selector: '#practice-passed', pending: '先比對積木。' } },
     { title: '選做', optional: true },
     { title: '交件' }
   ] };
@@ -242,6 +320,16 @@ for (const page of pages) {
     Boolean(item.parentElement && hidden(item.parentElement));
   assert.equal(hidden(intro), false);
   assert.ok(hidden(first) && hidden(second));
+  assert.equal(preview.required, true);
+  assert.equal(start.disabled, true);
+  assert.equal(startSecond.disabled, true);
+  advanceOpening();
+  beginSecond();
+  assert.equal(savedRoute, undefined);
+  assert.ok(hidden(first) && hidden(practice));
+  preview.onComplete();
+  assert.equal(start.disabled, false);
+  assert.equal(startSecond.disabled, false);
   advanceOpening();
   assert.ok(hidden(intro) && hidden(guide) && hidden(second) && hidden(legacy));
   assert.equal(hidden(first), false);
@@ -349,6 +437,30 @@ for (const page of pages) {
   assert.ok(hidden(first) && !hidden(second));
   assert.equal(resumedCompletion.button.disabled, true);
   assert.equal(savedRoute, paused);
+
+  savedRoute = undefined;
+  const lessonOffset = created.length;
+  lookup.delete('#practice-passed');
+  window.LessonRoute.start(config);
+  const [secondPanel, secondCompletion, secondProgress] = created.slice(lessonOffset);
+  assert.equal(startSecond.disabled, true);
+  preview.onComplete();
+  beginSecond();
+  assert.equal(hidden(practice), false);
+  assert.match(secondPanel.innerHTML, /積木程式實作/);
+  assert.match(secondProgress.innerHTML, /is-unrecorded[^>]*><button[^>]*data-node="1" disabled/);
+  assert.equal(JSON.parse(savedRoute).route.startAt, 3);
+  secondCompletion.action('done');
+  assert.equal(hidden(practice), false, 'entering period two must still require its first activity');
+  lookup.set('#practice-passed', practice);
+  secondCompletion.action('done');
+  secondCompletion.action('skip');
+  secondCompletion.action('done');
+  assert.match(secondPanel.innerHTML, /本課第二節已完成/);
+  const restoredOffset = created.length;
+  window.LessonRoute.start(config);
+  assert.equal(preview.required, false);
+  assert.match(created[restoredOffset].innerHTML, /本課第二節已完成/);
 }
 
 // CodeGame keeps its own guided route. Python Lab offers independent units.

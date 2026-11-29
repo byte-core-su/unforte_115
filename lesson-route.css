@@ -24,6 +24,12 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   font-size: .8rem;
   font-weight: 650;
 }
+.lesson-route__session-note { margin: .4rem 0 0; color: #475569; font-size: .85rem; }
+.learning-guide__item .learning-guide__start--second {
+  border-color: #94a3b8;
+  background: #fff;
+  color: #1e3a5f;
+}
 .lesson-preview {
   margin-block: 1.1rem .4rem;
   border: 1px solid #d8e2ef;
@@ -560,7 +566,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 }
 
 .lesson-route__nodes .is-done .lesson-route__dot { border-color: #a7dcc0; background: #e5f6eb; color: #166534; }
-.lesson-route__nodes .is-skipped .lesson-route__dot { border-style: dashed; }
+.lesson-route__nodes :is(.is-skipped, .is-unrecorded) .lesson-route__dot { border-style: dashed; }
 .lesson-route__nodes .is-current button { color: var(--route-color); }
 .lesson-route__nodes .is-current .lesson-route__dot { border-color: var(--route-color); background: var(--route-color); color: #fff; }
 .lesson-route__nodes [aria-current="step"] .lesson-route__dot { outline: 2px solid var(--route-color); outline-offset: 2px; }

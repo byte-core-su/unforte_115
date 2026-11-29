@@ -183,7 +183,11 @@
   section.innerHTML = `
     <div class="learning-guide__card">
       <div class="learning-guide__grid">
-        <div class="learning-guide__item"><strong>從哪裡開始</strong>${guide.missionGoal ? `<div>${escapeHtml(guide.action)}</div>` : ''}<button type="button" class="learning-guide__start" data-lesson-start disabled>載入活動中…</button><p class="learning-guide__status" role="status"></p></div>
+        <div class="learning-guide__item"><strong>從哪裡開始</strong>${guide.missionGoal ? `<div>${escapeHtml(guide.action)}</div>` : ''}
+          <button type="button" class="learning-guide__start" data-lesson-start disabled>載入活動中…</button>
+          <button type="button" class="learning-guide__start learning-guide__start--second" data-lesson-second disabled>開始第二節</button>
+          <p class="learning-guide__status" role="status"></p>
+        </div>
         <div class="learning-guide__item"><strong>最後交什麼</strong>
           ${guide.evidence?.length ? `<ul class="evidence-list" role="list">${guide.evidence.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '<p>依老師在班級平台公布的作業要求繳交。</p>'}
         </div>

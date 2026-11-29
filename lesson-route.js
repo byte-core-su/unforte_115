@@ -63,6 +63,10 @@
     const route = saved.route;
     const resume = route?.version === version && Number.isInteger(route.current) &&
       route.current > 0 && route.current < steps.length;
+    const secondStart = steps.findIndex(step => step.period === 2);
+    let startAt = resume && secondStart > 1 && route.startAt === secondStart && route.current >= secondStart ? secondStart : 1;
+    let previewReady = demo || resume || saved.previewSeen === true || !config.program;
+    let entryReady = demo || resume || !steps[0].entry?.items;
     let storageAvailable = false;
     let current = 0;
     let viewing = null;
@@ -140,7 +144,7 @@
 
     function saveRoute() {
       const part = steps[current].parts?.[currentPart]?.resume ? currentPart : undefined;
-      storageAvailable = save({ route: { version, current, part, finished, skipped: [...skipped], answers, submitted: Boolean(ticked[0]) } });
+      storageAvailable = save({ route: { version, current, part, startAt, finished, skipped: [...skipped], answers, submitted: Boolean(ticked[0]) } });
     }
 
     function resolve() {
@@ -248,10 +252,19 @@
     }
     main.after(panel, completion);
     const startButton = document.querySelector('[data-lesson-start]');
+    const secondButton = document.querySelector('[data-lesson-second]');
+    const status = document.querySelector('.learning-guide__status');
     const guide = document.querySelector('#learning-guide');
     const guideHeading = document.getElementById('learning-guide-heading');
     const missionCard = guideHeading?.querySelector('.learning-guide__card');
-    const preview = missionCard && window.LessonPreview?.mount(window.LearningGuide?.page, missionCard);
+    const preview = missionCard && window.LessonPreview?.mount(window.LearningGuide?.page, missionCard, {
+      required: !previewReady,
+      onComplete() {
+        previewReady = true;
+        save({ previewSeen: true });
+        updateStartControls();
+      }
+    });
     const referenceNodes = (config.references || []).map(findAnchor).filter(Boolean);
     if (missionCard && referenceNodes.length) {
       const references = document.createElement('div');
@@ -298,9 +311,35 @@
       }
     }
 
+    function updateStartControls() {
+      if (!startButton) return;
+      startButton.disabled = !previewReady || (current === 0 && !entryReady);
+      if (secondButton) {
+        secondButton.toggleAttribute('data-route-locked', current > 0 || secondStart < 2);
+        secondButton.disabled = !previewReady || current > 0 || secondStart < 2;
+      }
+      const question = guide?.querySelector('.lesson-route__entry');
+      if (question) question.disabled = !previewReady || entryReady || current > 0;
+      if (status && current === 0) status.textContent = previewReady ? '' : preview
+        ? '請先看完「先看程式怎麼做」，再開始上課。'
+        : '示範未能載入。請重新整理頁面。';
+    }
+
+    function beginLesson(index, button) {
+      if (button.disabled || !previewReady) return;
+      if (current > 0 || finished) { showStep(); return; }
+      const first = steps[index];
+      if (!first.optional && first.missing && !first.regions.length) {
+        if (status) status.textContent = '活動未能載入。請確認網路後重新整理。';
+        return;
+      }
+      if (status) status.textContent = '';
+      guide.querySelector('.lesson-route__entry')?.setAttribute('disabled', '');
+      startAt = index;
+      enter(index);
+    }
+
     if (startButton) {
-      const first = steps[1];
-      const status = document.querySelector('.learning-guide__status');
       const entry = steps[0].entry;
       if (entry?.items && !demo) {
         const question = document.createElement('fieldset');
@@ -334,13 +373,14 @@
         });
         question.addEventListener('click', event => {
           const button = event.target.closest('[data-entry-position]');
-          if (!button || current !== 0) return;
+          if (!button || current !== 0 || !previewReady || entryReady) return;
           const position = Number(button.dataset.entryPosition);
           if (position !== entry.correct) {
             status.textContent = `這是清單的第 ${position + 1} 筆。從最左邊的第 1 筆數過去。`;
             return;
           }
-          startButton.disabled = false;
+          entryReady = true;
+          updateStartControls();
           button.setAttribute('data-correct', '');
           startButton.focus({ preventScroll: true });
           question.disabled = true;
@@ -352,20 +392,11 @@
           question.querySelector('[data-entry-prompt]').textContent = `變數更新為最新一筆，清單仍能按位置找回第 ${targetPosition} 筆。`;
         }
         startButton.before(question);
-        startButton.disabled = true;
-      } else startButton.disabled = false;
-      startButton.textContent = `開始：${first.title}`;
-      startButton.addEventListener('click', () => {
-        if (current === 0 && !finished) {
-          if (!first.optional && first.missing && !first.regions.length) {
-            if (status) status.textContent = '活動未能載入。請確認網路後重新整理。';
-            return;
-          }
-          if (status) status.textContent = '';
-          guide.querySelector('.lesson-route__entry')?.setAttribute('disabled', '');
-          enter(first.index);
-        } else showStep();
-      });
+      }
+      startButton.textContent = `開始第一節：${steps[1].title}`;
+      startButton.addEventListener('click', () => beginLesson(1, startButton));
+      secondButton?.addEventListener('click', () => beginLesson(secondStart, secondButton));
+      updateStartControls();
     }
 
     function showStep(index = null, part = 0) {
@@ -407,6 +438,7 @@
       answer = answers[index] || '';
       const step = steps[current];
       if (index > 0) saveRoute();
+      updateStartControls();
       updateView();
       if (typeof step.enter === 'function') { try { step.enter(); } catch (error) { console.warn('lesson-route enter', error); } }
       if (focus) focusStep();
@@ -420,9 +452,10 @@
       const nodes = [...steps, { index: destination, title: '完成本課' }].map(step => {
         const { index, title, optional } = step;
         const endpoint = index === 0 ? '起點' : index === destination ? '終點' : '';
-        const state = skipped.has(index) ? 'skipped' : index < reached ? 'done' : index === reached ? 'current' : 'locked';
-        const mark = { skipped: '–', done: '✓' }[state] || (endpoint ? '●' : index);
-        const status = { done: '已完成', skipped: '已略過', locked: '尚未開啟', current: '目前進度' }[state];
+        const state = index > 0 && index < startAt ? 'unrecorded' : skipped.has(index) ? 'skipped' :
+          index < reached ? 'done' : index === reached ? 'current' : 'locked';
+        const mark = { unrecorded: '–', skipped: '–', done: '✓' }[state] || (endpoint ? '●' : index);
+        const status = { done: '已完成', unrecorded: '第一節未儲存在本站', skipped: '已略過', locked: '尚未開啟', current: '目前進度' }[state];
         const enabled = index === destination ? finished : demo || state === 'done' || state === 'current';
         return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${index === displayed ? 'aria-current="step"' : ''} aria-label="${endpoint ? `${endpoint}，` : ''}${escapeHtml(title)}${optional ? '（選做）' : ''}，${status}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button></li>`;
       }).join('');
@@ -431,9 +464,10 @@
         <ol class="lesson-route__nodes" role="list">${nodes}</ol>
         <div class="lesson-route__position">
           ${!atEnd() && viewedStep().period ? `<span class="lesson-route__period">第 ${viewedStep().period} 節</span>` : ''}
-          <p role="status">${atEnd() ? '已到終點，本課完成' : viewing !== null ? `回看：${escapeHtml(viewedStep().title)}` : `目前：${escapeHtml(viewedStep().title)}`}</p>
+          <p role="status">${atEnd() ? (startAt > 1 ? '已到終點，第二節完成' : '已到終點，本課完成') : viewing !== null ? `回看：${escapeHtml(viewedStep().title)}` : `目前：${escapeHtml(viewedStep().title)}`}</p>
           ${viewing !== null ? `<button type="button" data-action="resume">${finished ? '回到終點' : '回到目前步驟'}</button>` : ''}
         </div>
+        ${startAt > 1 ? '<p class="lesson-route__session-note">從第二節開始。第一節成果請依班級平台的紀錄核對。</p>' : ''}
         ${!demo && current > 0 && storageAvailable ? `<details class="lesson-route__saved">
           <summary>本機進度</summary>
           <p>同一瀏覽器可接續步驟、文字答案和積木草稿。進行中的網頁活動重新開啟後可能要再做一次。</p>
@@ -450,7 +484,7 @@
         panel.innerHTML = `
           <div class="lesson-route__bar">
             <span class="lesson-route__count">本課結束</span>
-            <h2 class="lesson-route__title" tabindex="-1">${escapeHtml(config.finishTitle || '本課學習路線已完成')}</h2>
+            <h2 class="lesson-route__title" tabindex="-1">${escapeHtml(startAt > 1 ? '本課第二節已完成' : config.finishTitle || '本課學習路線已完成')}</h2>
             <div class="lesson-route__actions">
               ${next ? `<a class="lesson-route__primary" data-course-direction="next" href="${escapeHtml(next.href)}">${escapeHtml(next.label || '前往下一單元')} →</a>` : ''}
             </div>
@@ -651,8 +685,6 @@
         });
       }
       finished = route.current === steps.length - 1 && route.finished === true;
-      guide?.querySelector('.lesson-route__entry')?.setAttribute('disabled', '');
-      if (startButton) startButton.disabled = false;
     }
     const savedPart = resume && steps[route.current].parts?.[route.part]?.resume ? route.part : 0;
     enter(resume ? route.current : 0, { focus: false, submitted: resume && route.submitted === true, part: savedPart });

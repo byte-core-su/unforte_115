@@ -107,6 +107,7 @@ for (const grade of [7, 8]) {
     assert.ok(prep.includes(`href="${module.resources.records}"`), `${id}: teachers can reach the record template`);
     assert.match(section.innerHTML, /從哪裡開始[\s\S]*最後交什麼/);
     assert.match(section.innerHTML, /data-lesson-start/);
+  assert.match(section.innerHTML, /data-lesson-second disabled>開始第二節/);
     assert.doesNotMatch(section.innerHTML, /怎樣算達標|離堂檢核/);
     const teacherResources = /href="[^"]*(?:lesson-plan-grade|student-record|teacher-resources)\b|教師備課：本課教案/;
     assert.doesNotMatch(section.innerHTML, teacherResources, `${page}: start guide only shows student materials`);
