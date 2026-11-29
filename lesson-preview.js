@@ -22,26 +22,30 @@
   const frame = (visual, caption, seconds, chapter) => ({ visual, caption, seconds, chapter });
 
   function structurePreview([run]) {
-    const { a, b, n } = run.input;
+    const { n } = run.input;
+    const sequenceTask = window.BlockProgramPractice['seq-block-program'];
+    const { a, b } = sequenceTask.cases[0].values;
+    const { mean } = window.BlockProgram.execute(sequenceTask, sequenceTask.goal, { a, b }, sequenceTask.variables);
     const calculate = [
       ['輸入', `${a}、${b}`], ['相加', `${a} ＋ ${b} ＝ ${a + b}`],
-      ['除以 2 並輸出', `平均 ${run.mean}`]
+      ['除以 2 並輸出', `平均 ${mean}`]
     ];
     const sequence = (active, caption) => frame(
       `<ol class="lesson-preview__flow">${calculate.map(([label, value], i) =>
         `<li${i === active ? ' aria-current="step"' : ''}>${metric(label, i <= active ? value : '…')}</li>`).join('')}</ol>`,
       caption, 2.4, '循序');
-    const grades = [[50, 70, 60], [40, 60, 30]];
+    const selectionTask = window.BlockProgramPractice['sel-block-program'];
+    const grades = selectionTask.cases.map(({ values }) => window.BlockProgram.execute(
+      selectionTask, selectionTask.goal, values, selectionTask.variables, selectionTask.branch.solution));
     const selection = (input, check, caption) => {
-      const [homework, test, behavior] = input;
-      const score = (homework * 4 + test * 4 + behavior * 2) / 10;
+      const { input: { hw, test, daily }, score, outcome } = input;
       return frame(
         metric('作業 40％ ＋ 測驗 40％ ＋ 表現 20％',
-          `${homework} × 0.4 ＋ ${test} × 0.4 ＋ ${behavior} × 0.2 ＝ ${score}`) +
+          `${hw} × 0.4 ＋ ${test} × 0.4 ＋ ${daily} × 0.2 ＝ ${score}`) +
         `<div class="lesson-preview__decision">
           <strong>學期成績 ≥ 60？</strong><div>
-          <span${check && score >= 60 ? ' class="is-taken"' : ''}>是 → 及格</span>
-          <span${check && score < 60 ? ' class="is-taken"' : ''}>否 → 不及格</span>
+          <span${check && outcome === '及格' ? ' class="is-taken"' : ''}>是 → 及格</span>
+          <span${check && outcome === '未及格' ? ' class="is-taken"' : ''}>否 → 未及格</span>
         </div></div>`, caption, 3, '選擇');
     };
     const loop = (count, caption) => frame(
@@ -51,17 +55,17 @@
     return [
       sequence(0, '循序｜先讀入兩個數。'),
       sequence(1, `循序｜把兩個數加起來，得到 ${a + b}。`),
-      sequence(2, `循序｜用剛算出的總和除以 2，輸出平均 ${run.mean}。`),
+      sequence(2, `循序｜用剛算出的總和除以 2，輸出平均 ${mean}。`),
       selection(grades[0], false, '選擇｜先用三項比重算出學期成績，再拿成績跟 60 比。'),
       selection(grades[0], true, '選擇｜剛好 60 分也符合條件，走「是」，顯示及格。'),
-      selection(grades[1], true, '選擇｜換一組輸入得到 46 分，走「否」，顯示不及格。'),
+      selection(grades[1], true, `選擇｜換一組輸入得到 ${grades[1].score} 分，走「否」，顯示未及格。`),
       loop(0, `重複｜總和從 0 開始，目標是從 1 加到 ${n}。`),
       ...run.rows.map(([value, total], i) => loop(i + 1,
         `重複｜加上 ${value}，總和變成 ${total}。${value === n ? '已到達 N，停止。' : '還沒到 N，再做一輪。'}`)),
-      frame(metric('循序｜依步驟計算', `平均 ${run.mean}`) +
-        metric('選擇｜依條件走一條路', '60 → 及格，46 → 不及格') +
-        metric('重複｜做到指定次數', `${run.rows.map(([value]) => value).join(' ＋ ')} ＝ ${run.total}`),
-      '循序決定先做什麼，選擇決定走哪條路，重複決定同一件事做到何時。', 3.6)
+      frame(metric('重複｜累加 1 到 N', `${run.rows.map(([value]) => value).join(' ＋ ')} ＝ ${run.total}`) +
+        metric('循序｜累加完才求平均', `${run.total} ÷ ${n} ＝ ${run.mean}`) +
+        metric('選擇｜平均達到 3 嗎？', run.branch),
+      '綜合實作｜把 1 到 N 的總和除以 N，再比較平均有沒有達到 3。', 3.6, '綜合實作')
     ];
   }
 
@@ -237,7 +241,7 @@
       const teamWins = run.rows.filter(row => row[3] === '小隊得分').length;
       return [
         frame(metric('倉庫有', `${run.input.stock} 件`) + metric('兩隊需要', `${run.input.count} × 2 ＝ ${need} 件`),
-          '先算裝備夠不夠。夠用的話，就把裝備庫洗牌。', 2.8),
+          '先建立裝備庫並洗牌。分配前，再檢查裝備夠不夠兩隊使用。', 2.8),
         frame(tiles('小隊', run.team) + tiles('對手', run.enemy), '從同一個牌堆分給兩隊，每件裝備只會分到一隊。', 3),
         ...run.rows.map(([round, team, enemy, point], i) => frame(
           tiles('小隊', run.team, i) + tiles('對手', run.enemy, i) + metric(`第 ${round} 回合｜${team} 對 ${enemy}`, point),

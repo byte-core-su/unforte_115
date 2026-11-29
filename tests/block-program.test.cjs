@@ -10,7 +10,7 @@ for (const file of ['block-program-tasks.js', 'block-program.js']) {
 const execute = (task, program, input) => window.BlockProgram.execute(task, program, input, task.variables, task.branch?.solution);
 const compare = (task, program) => window.BlockProgram.compare(task, program, task.variables, task.branch?.solution);
 const keys = {
-  '1150701.html': ['flag','move'], '1150702.html': ['calculate','branch','loop','report'],
+  '1150701.html': ['flag','move'], '1150702.html': ['reset','loop','calculate','branch','report'],
   '1150703.html': ['pen','draw'], '1150704.html': ['start','update','draw'],
   '1150705.html': ['pen','draw'], '1150706.html': ['configure','draw','report'],
   '1150801.html': ['start','compare','report'], '1150802.html': ['notes','play'],
@@ -86,7 +86,9 @@ test('comparison reports every case, missing blocks, and valid alternative order
 });
 
 test('both grade seven conditional programs evaluate the result blocks placed by the learner', () => {
-  for (const task of [window.BlockProgramPractice['sel-block-program'], window.BlockProgramTasks['1150702.html']]) {
+  const selection = window.BlockProgramPractice['sel-block-program'];
+  const combined = window.BlockProgramTasks['1150702.html'];
+  for (const [task, swappedOutcomes] of [[selection, ['未及格', '及格']], [combined, ['達標', '未達標']]]) {
     const check = choices => window.BlockProgram.compare(task, task.goal, task.variables, choices);
     for (const choices of [undefined, [null, null], ['qualified', null], ['qualified', 'qualified']]) {
       const incomplete = check(choices);
@@ -96,16 +98,32 @@ test('both grade seven conditional programs evaluate the result blocks placed by
     const swapped = check(['unqualified', 'qualified']);
     assert.equal(swapped.sameOrder, false);
     assert.deepEqual(Array.from(swapped.results, ({ result }) => result.passed), [false, false]);
-    assert.match(swapped.results[0].result.text, /未及格/);
-    assert.match(swapped.results[1].result.text, /｜及格/);
+    assert.deepEqual(Array.from(swapped.results, ({ result }) => result.text.split('｜').at(-1)), swappedOutcomes);
     assert.ok(check(task.branch.solution).results.every(({ result }) => result.passed));
   }
+});
+
+test('combined program uses the sum of 1 through N to determine both outcomes', () => {
+  const task = window.BlockProgramTasks['1150702.html'];
+  const run = n => execute(task, task.goal, { n });
+  assert.deepEqual(Array.from(task.fields, field => field.key), ['n']);
+  assert.equal(run(1).text, '1 加到 1 的總和 1｜平均 1｜未達標');
+  assert.equal(run(4).text, '1 加到 4 的總和 10｜平均 2.5｜未達標');
+  assert.equal(run(5).text, '1 加到 5 的總和 15｜平均 3｜達標');
+  assert.equal(run(20).text, '1 加到 20 的總和 210｜平均 10.5｜達標');
+  assert.deepEqual(Array.from(run(5).rows, row => row[1]), [1, 3, 6, 10, 15]);
+  assert.match(execute(task, ['calculate', 'branch', 'loop', 'report'], { n: 5, a: 50, b: 70 }).error, /先從 1 累加到 N/);
+  assert.match(execute(task, ['reset', 'loop', 'branch', 'calculate', 'report'], { n: 5 }).error, /先算出平均/);
+  assert.match(task.blocks.calculate.view[2], /總和 ÷ N/);
+  assert.match(task.blocks.branch.view[2], /平均 ≥ 3/);
+  assert.match(task.flow[1].label, /從 1 累加到 N/);
+  assert.match(task.flow[2], /總和 ÷ N/);
 });
 
 test('branch placement starts empty on old drafts, can be fixed, and survives reload', async () => {
   const task = window.BlockProgramPractice['sel-block-program'];
   let draft = { blocks: task.goal, variables: task.variables };
-  function mount() {
+  function mount(activeTask = task, activeDraft = draft) {
     const nodes = new Map();
     const events = new Map();
     const pageEvents = new Map();
@@ -118,7 +136,7 @@ test('branch placement starts empty on old drafts, can be fixed, and survives re
     get('[data-program-script]').querySelectorAll = () => [];
     get('[data-program-variable-form]').querySelector = get;
     get('[data-program-work]').contains = () => false;
-    const outcomeButtons = Object.fromEntries(Object.keys(task.branch.outcomes).map(id => [id, {
+    const outcomeButtons = Object.fromEntries(Object.keys(activeTask.branch.outcomes).map(id => [id, {
       dataset: { programOutcome: id }, setAttribute() {}
     }]));
     const root = {
@@ -130,7 +148,7 @@ test('branch placement starts empty on old drafts, can be fixed, and survives re
       toggleAttribute: (name, state) => state ? flags.add(name) : flags.delete(name),
       removeAttribute: name => flags.delete(name)
     };
-    window.BlockProgram.mount(root, task, { draft, onSave: saved => { draft = saved; } });
+    window.BlockProgram.mount(root, activeTask, { draft: activeDraft, onSave: saved => { draft = saved; } });
     const click = (dataset, attribute) => events.get('click')({ target: {
       closest: () => outcomeButtons[dataset.programOutcome] || { dataset, hasAttribute: name => name === attribute }
     } });
@@ -150,7 +168,7 @@ test('branch placement starts empty on old drafts, can be fixed, and survives re
       events.get('dragstart')({ target: { closest: () => placed }, dataTransfer: { setData() {} } });
       pageEvents.get('drop')({ target: {}, preventDefault() {} });
     };
-    return { flags, script, comparison, check, place, slot, remove, dragOut, outcomeButtons };
+    return { flags, script, comparison, check, place, slot, remove, dragOut, outcomeButtons, copyAll: get('[data-program-copy-all]') };
   }
   const ui = mount();
   assert.equal((ui.script().match(/放入結果積木/g) || []).length, 2);
@@ -185,6 +203,19 @@ test('branch placement starts empty on old drafts, can be fixed, and survives re
   assert.deepEqual(Array.from(draft.branchChoices), [null, 'unqualified']);
   assert.equal(reopened.outcomeButtons.qualified.disabled, false);
   assert.equal(reopened.flags.has('data-program-passed'), false);
+
+  const revisedTask = window.BlockProgramTasks['1150702.html'];
+  const legacy = {
+    blocks: ['calculate', 'branch', 'loop', 'report'], variables: ['平均', '結果', '總和'],
+    branchChoices: ['qualified', 'unqualified'], runs: [{ key: 'old', text: '平均 60｜及格' }]
+  };
+  const revised = mount(revisedTask, legacy);
+  assert.match(revised.script(), /總和 ÷ N/);
+  assert.match(revised.script(), /那麼：變數 結果 設為 達標/);
+  assert.equal(revised.copyAll.disabled, true);
+  revised.remove(1);
+  assert.equal(draft.version, revisedTask.draftVersion);
+  assert.equal(draft.runs.length, 0);
 });
 
 test('variable dependencies are enforced by execution and comparison', () => {

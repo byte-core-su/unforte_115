@@ -118,7 +118,8 @@
       return branch && program.includes(branch.id) && typeof id === 'string' && Object.hasOwn(branch.outcomes, id) ? id : null;
     });
     if (branchChoices[0] === branchChoices[1]) branchChoices[1] = null;
-    const runs = Array.isArray(draft?.runs) ? draft.runs.filter(entry =>
+    const sameExercise = draft?.version === task.draftVersion;
+    const runs = sameExercise && Array.isArray(draft?.runs) ? draft.runs.filter(entry =>
       typeof entry?.key === 'string' && entry.key.length <= 1000 &&
       typeof entry.text === 'string' && entry.text.length <= 16000).slice(-8) : [];
     let audio;
@@ -201,6 +202,7 @@
     function saveDraft() {
       onSave?.({
         blocks: program, caseIndex: Number(caseSelect.value), runs, variables: [...declared],
+        ...(task.draftVersion === undefined ? {} : { version: task.draftVersion }),
         ...(branch ? { branchChoices: [...branchChoices] } : {}),
         fields: Object.fromEntries(inputs.map(input => [input.dataset.programValue, input.value]))
       });
@@ -742,10 +744,10 @@
       copiedReport = output.value;
       updateToolbar();
     });
-    if (Number.isInteger(draft?.caseIndex) && task.cases[draft.caseIndex]) caseSelect.value = String(draft.caseIndex);
+    if (sameExercise && Number.isInteger(draft?.caseIndex) && task.cases[draft.caseIndex]) caseSelect.value = String(draft.caseIndex);
     changeCase();
     for (const input of inputs) {
-      const value = draft?.fields?.[input.dataset.programValue];
+      const value = sameExercise ? draft?.fields?.[input.dataset.programValue] : undefined;
       if (typeof value === 'string' && value.length <= 20) input.value = value;
     }
     render();

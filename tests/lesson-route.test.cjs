@@ -185,6 +185,8 @@ for (const page of pages) {
   for (const page of pages) assert.ok(window.LessonPreview.mount(page, host), `${page}: the required preview must load`);
   let completions = 0;
   const preview = window.LessonPreview.mount('1150702.html', host, { required: true, onComplete: () => completions++ });
+  assert.match(host.preview.innerHTML, /6 ÷ 3 ＝ 2/);
+  assert.match(host.preview.innerHTML, /平均達到 3 嗎？[\s\S]*?未達標/);
   const chapter = host.preview.querySelectorAll('[data-preview-chapter]').at(-1);
   const play = host.preview.querySelector('[data-preview-play]');
   const finish = host.preview.querySelector('[data-preview-finish]');

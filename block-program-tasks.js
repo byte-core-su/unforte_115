@@ -16,7 +16,17 @@
   const sequence = count => Array.from({ length: count }, (_, index) => index + 1);
   const same = (left, right) => left?.length === right.length && left.every((value, index) => value === right[index]);
   const list = values => values?.join('、') || '空清單';
+  const resetNumber = state => { state.number = 0; };
   const resetTotal = state => { state.total = 0; };
+  const averageTarget = 3;
+  function addNumbers(state) {
+    if (state.number === undefined || state.total === undefined) throw new Error('請先把數字與總和都設為 0。');
+    repeat(state.input.n, () => {
+      state.number++;
+      state.total += state.number;
+      state.rows.push([state.number, state.total]);
+    });
+  }
   const shape = state => {
     state.points = [[0, 0]];
     state.heading = 0;
@@ -82,16 +92,7 @@
   });
 
   const repeatTask = practice(task({
-    resetNumber: state => { state.number = 0; },
-    resetTotal,
-    addNumbers: state => {
-      if (state.number === undefined || state.total === undefined) throw new Error('請先把數字與總和都設為 0。');
-      repeat(state.input.n, () => {
-        state.number++;
-        state.total += state.number;
-        state.rows.push([state.number, state.total]);
-      });
-    },
+    resetNumber, resetTotal, addNumbers,
     report: state => {
       if (!state.rows.length) throw new Error('請先執行累加，再顯示總和。');
       state.text = `1 加到 ${state.input.n} 的總和是 ${state.total}`;
@@ -146,20 +147,24 @@
     }, [example('綠旗測試', {})], state => state.rows[0]?.[0] === 10, ['移動後的 x 座標']),
 
     '1150702.html': task({
-      calculate: state => { state.mean = (state.input.a + state.input.b) / 2; },
-      loop: state => {
-        state.total = 0;
-        repeat(state.input.n, index => { state.total += index + 1; state.rows.push([index + 1, state.total]); });
+      reset: state => { resetNumber(state); resetTotal(state); },
+      loop: addNumbers,
+      calculate: state => {
+        if (!state.rows.length) throw new Error('請先從 1 累加到 N，再用總和除以 N。');
+        state.mean = state.total / state.input.n;
       },
       report: state => {
-        if (state.branch && state.total !== undefined) state.text = `平均 ${state.mean}｜${state.branch}｜1 加到 N ＝ ${state.total}`;
+        if (!state.branch) throw new Error('請先比較平均與門檻，再顯示結果。');
+        state.text = `1 加到 ${state.input.n} 的總和 ${state.total}｜平均 ${state.mean}｜${state.branch}`;
       }
-    }, [example('及格', { a: 50, b: 70, n: 3 }), example('未及格', { a: 30, b: 60, n: 5 })],
+    }, [example('從 1 加到 3', { n: 3 }), example('從 1 加到 5', { n: 5 })],
     state => {
-      const mean = (state.input.a + state.input.b) / 2;
-      return state.text === `平均 ${mean}｜${mean >= 60 ? '及格' : '未及格'}｜1 加到 N ＝ ${state.input.n * (state.input.n + 1) / 2}`;
+      const { n } = state.input;
+      const total = n * (n + 1) / 2;
+      const mean = total / n;
+      return state.rows.length === n && state.text === `1 加到 ${n} 的總和 ${total}｜平均 ${mean}｜${mean >= averageTarget ? '達標' : '未達標'}`;
     }, ['目前加到', '累計總和'],
-    [field('a', '第一個數', 0, 100), field('b', '第二個數', 0, 100), field('n', 'N', 1, 20)]),
+    [field('n', '累加到 N', 1, 20)]),
 
     '1150703.html': task({
       pen: shape,
@@ -232,13 +237,14 @@
     [field('edges', '邊數', 3, 12), field('copies', '圖形數', 1, 24), field('width', '筆跡寬度', 1, 30)]),
 
     '1150801.html': task({
-      start: state => { state.index = 0; },
+      start: state => { state.index = 1; },
       compare: state => {
         if (state.index === undefined) throw new Error('先設定搜尋的起點。');
-        while (state.index < state.input.data.length) {
-          const value = state.input.data[state.index++];
+        while (state.index <= state.input.data.length) {
+          const value = state.input.data[state.index - 1];
           state.rows.push([state.index, value]);
           if (value === state.input.target) { state.found = state.index; break; }
+          state.index++;
         }
       },
       report: state => {
@@ -249,19 +255,18 @@
     state => Boolean(state.text) && state.rows.length === (state.found || state.input.data.length), ['索引', '比對的值']),
 
     '1150802.html': task({
-      notes: state => { state.notes = []; state.index = 1; },
+      notes: state => { state.melody = [60, 60, state.input.note, 67]; state.notes = []; state.index = 1; },
       play: state => {
-        if (!state.notes || state.index === undefined) throw new Error('先建立音符清單並把索引設為 1。');
-        const melody = [60, 60, state.input.note, 67];
-        while (state.index <= melody.length) {
-          const note = melody[state.index - 1];
+        if (!state.melody || state.index === undefined) throw new Error('先建立音符清單並把索引設為 1。');
+        while (state.index <= state.melody.length) {
+          const note = state.melody[state.index - 1];
           state.notes.push(note);
           state.rows.push([state.index, note]);
           state.index++;
         }
         state.text = '已依索引順序讀完音符。';
       },
-      first: state => { state.notes?.push(60); }
+      first: state => { state.notes?.push(state.melody[0]); }
     }, [example('原旋律', { note: 67 }), example('改第 3 個音', { note: 69 })],
     state => same(state.notes, [60, 60, state.input.note, 67]), ['索引', '音符值'], [field('note', '第 3 個音符', 48, 84)]),
 
@@ -370,10 +375,12 @@
       say: ['looks', 'stack', '說出 {出發！}']
     },
     '1150702.html': {
-      goal: ['calculate', 'branch', 'loop', 'report'],
-      calculate: ['variable', 'stack', '變數 [平均] 設為 {兩數的平均}'],
-      loop: ['control', 'loop', '重複 {輸入的 N} 次', [['variable', '變數 [總和] 改變 {目前的數}']]],
-      report: ['looks', 'stack', '說出 {平均、結果與總和}']
+      goal: ['reset', 'loop', 'calculate', 'branch', 'report'],
+      reset: ['variable', 'stack', '變數 [數字] 和 [總和] 都設為 {0}'],
+      loop: ['control', 'loop', '重複 {輸入的 N} 次',
+        [['variable', '變數 [數字] 改變 {1}'], ['variable', '變數 [總和] 改變 {數字}']]],
+      calculate: ['variable', 'stack', '變數 [平均] 設為 {總和 ÷ N}'],
+      report: ['looks', 'stack', '說出 {總和、平均與達標結果}']
     },
     '1150703.html': {
       goal: ['pen', 'draw'],
@@ -416,7 +423,7 @@
       reset: ['variable', 'stack', '變數 [總和] 設為 {0}'],
       sum: ['control', 'loop', '重複 {清單的長度} 次', [['variable', '變數 [總和] 改變 {目前項目}']]],
       guard: ['control', 'loop', '如果 <清單的長度 = 0> 那麼', [['looks', '說出 {沒有資料，無法計算平均}'], ['control', '停止 [這個程式]']]],
-      average: ['looks', 'stack', '說出 {總和 ÷ 清單的長度}']
+      average: ['looks', 'stack', '說出 {總和} 和 {總和 ÷ 清單的長度}']
     },
     '1150804.html': {
       goal: ['setup', 'pick', 'add', 'remove'],
@@ -428,7 +435,11 @@
     '1150805.html': {
       goal: ['copy', 'sort', 'report'],
       copy: ['list', 'stack', '將輸入資料逐項添加到 [待排序清單]'],
-      sort: ['control', 'loop', '重複 {剩餘輪數} 次', [['control', '如果 <前項大於後項> 那麼交換兩項']]],
+      sort: ['control', 'loop', '重複 {清單長度減 1} 輪', [
+        ['list', '從第 1 項開始，逐對比較尚未排好的相鄰項'],
+        ['control', '每次比較時，如果 <前項大於後項> 那麼交換兩項'],
+        ['list', '這輪排好最後一項，下一輪少比較一對']
+      ]],
       report: ['looks', 'stack', '說出 {排序後的清單}']
     },
     '1150806.html': {
@@ -444,24 +455,25 @@
     task.goal = goal;
     for (const [id, view] of Object.entries(blocks)) task.blocks[id] = { run: task.blocks[id], view };
   }
-  function addBranch(config, id, score, label, resultKey) {
-    const outcomes = { unqualified: '未及格', qualified: '及格' };
+  function addBranch(config, id, score, label, resultKey, { threshold = 60, yes = '及格', no = '未及格' } = {}) {
+    const outcomes = { unqualified: no, qualified: yes };
     config.branch = { id, outcomes, solution: ['qualified', 'unqualified'] };
     config.blocks[id] = {
-      view: ['control', 'stack', `如果 <${label} ≥ 60> 那麼`],
+      view: ['control', 'stack', `如果 <${label} ≥ ${threshold}> 那麼`],
       run(state, choices) {
         const value = score(state);
-        if (value === undefined) throw new Error('請先算出成績，再判斷是否及格。');
+        if (value === undefined) throw new Error(`請先算出${label}，再判斷是否${yes}。`);
         const [then, otherwise] = choices || [];
         if (!Object.hasOwn(outcomes, then) || !Object.hasOwn(outcomes, otherwise) || then === otherwise) {
           throw new Error('請在「那麼」和「否則」各放入一塊設定結果的積木。');
         }
-        state[resultKey] = outcomes[value >= 60 ? then : otherwise];
+        state[resultKey] = outcomes[value >= threshold ? then : otherwise];
       }
     };
   }
   addBranch(branchTask, 'choose', state => state.score, '總分', 'outcome');
-  addBranch(tasks['1150702.html'], 'branch', state => state.mean, '平均', 'branch');
+  addBranch(tasks['1150702.html'], 'branch', state => state.mean, '平均', 'branch',
+    { threshold: averageTarget, yes: '達標', no: '未達標' });
   // Variable dependencies include reads inside loops, conditions and output blocks.
   declareFor(sequenceAverage, { readA: ['A'], readB: ['B'], calculate: ['A', 'B', '平均數'], report: ['平均數'] });
   declareFor(branchTask, {
@@ -471,7 +483,8 @@
   declareFor(repeatTask, { resetNumber: ['數字'], resetTotal: ['總和'], addNumbers: ['數字', '總和'], report: ['總和'] });
   declareFor(shuffleTask, { pick: ['項次'], add: ['項次'], remove: ['項次'] });
   declareFor(tasks['1150702.html'], {
-    calculate: ['平均'], branch: ['平均', '結果'], loop: ['總和'], report: ['平均', '結果', '總和']
+    reset: ['數字', '總和'], loop: ['數字', '總和'], calculate: ['總和', '平均'],
+    branch: ['平均', '結果'], report: ['總和', '平均', '結果']
   });
   declareFor(tasks['1150704.html'], { start: ['長度'], update: ['長度'], draw: ['長度'] });
   declareFor(tasks['1150706.html'], {
@@ -483,6 +496,7 @@
   declareFor(tasks['1150804.html'], { pick: ['項次'], add: ['項次'], remove: ['項次'] });
 
   tasks['1150702.html'].toolbar = { runTarget: 2 };
+  tasks['1150702.html'].draftVersion = 1;
   tasks['1150703.html'].toolbar = { runTarget: 2, change: '換成另一個圖形的邊數與轉角' };
   tasks['1150704.html'].toolbar = { runTarget: 2, compareEdits: true, change: '把增加長度的積木換到「移動」的另一側' };
   tasks['1150705.html'].toolbar = { runTarget: 2, change: '換一組繪圖參數' };
@@ -497,33 +511,39 @@
 
   const programFlows = {
     '1150701.html': ['點綠旗啟動程式', '讓角色向前移動 10 點', '確認角色的新位置'],
-    '1150702.html': ['讀入 A、B 和 N', '計算 A 與 B 的平均',
-      { label: '平均是否達 60 分？', branches: ['是 → 及格', '否 → 未及格'] },
-      { label: '從 1 加到 N', loop: ['每一輪把目前的數字加進總和'] }, '顯示平均、及格結果和總和'],
+    '1150702.html': ['輸入 N，將數字和總和都設為 0',
+      { label: '重複 N 次，從 1 累加到 N', loop: ['數字加 1', '把目前的數字加進總和'] },
+      '用總和 ÷ N 算出平均',
+      { label: `平均是否大於或等於 ${averageTarget}？`, branches: ['是 → 達標', '否 → 未達標'] },
+      '顯示總和、平均和達標結果'],
     '1150703.html': ['設定邊數和每次轉角', '清除舊筆跡並下筆',
       { label: '重複指定的邊數', loop: ['畫一條邊', '轉向下一條邊'] }, '確認圖形是否閉合'],
     '1150704.html': ['設定起始長度和每次增加量', '清除筆跡並初始化長度',
       { label: '重複繪圖 8 次', loop: ['更新長度', '前進並右轉 90 度'] }, '觀察每輪移動長度'],
     '1150705.html': ['設定邊數 N 與圖形數 X', '清除舊筆跡並下筆',
-      { label: '重複 X 次', loop: ['畫一個正 N 邊形', '轉向 360 ÷ X 度'] }, '觀察完整曼陀羅'],
+      { label: '重複 X 次', loop: ['畫一個正 N 邊形', '右轉 360 ÷ X 度'] }, '觀察完整曼陀羅'],
     '1150706.html': ['設定邊數、圖形數與筆跡寬度', '依參數畫出防禦網', '檢查固定測試點是否被擋住', '顯示防禦結果與消耗量'],
     '1150801.html': ['從清單第 1 項開始',
       { label: '逐項比對，直到找到或比完', loop: ['比對目前項目', '不同就移到下一項'] }, '回報找到的位置或找不到'],
-    '1150802.html': ['建立音符清單', '把索引設為 1',
+    '1150802.html': ['建立音符清單，並把索引設為 1',
       { label: '依序讀取清單', loop: ['播放目前的音符', '索引加 1'] }, '讀完清單就停止'],
     '1150803.html': ['把總和設為 0', { label: '逐項讀取清單', loop: ['把目前的資料加進總和'] },
-      { label: '清單有資料嗎？', branches: ['有 → 用總和除以筆數', '沒有 → 提示無法算平均並停止'] }, '顯示有資料時的總和與平均'],
-    '1150804.html': ['建立候選清單，清空已選清單',
+      { label: '清單的長度是 0 嗎？', branches: ['是 → 提示無法算平均並結束', '否 → 繼續'] },
+      '用總和 ÷ 筆數求平均，顯示總和與平均'],
+    '1150804.html': ['把座號 1 到 30 放進候選清單，清空已選清單',
       { label: '重複抽 4 次', loop: ['從候選清單隨機選一個項次', '把抽到的人加入已選清單', '從候選清單刪除這一項'] },
-      '確認已選清單沒有重複'],
+      '確認已選清單有 4 人且沒有重複'],
     '1150805.html': ['把原始資料複製到待排序清單',
-      { label: '逐輪比較相鄰的兩項', loop: ['左邊較大就交換', '依序向後比較'] }, '顯示從小到大的清單'],
+      { label: '重複「清單長度減 1」輪', loop: ['從第 1 項開始，逐對比較未排好的相鄰項', '每次比較時，左邊較大就交換', '每輪排好最後一項，下一輪少比較一對'] },
+      '顯示從小到大的清單'],
     '1150806.html': ['建立裝備庫', '洗牌，打亂裝備順序',
-      { label: '裝備夠兩隊分配嗎？', branches: ['夠 → 分給兩隊', '不夠 → 停止'] }, '分配成功後逐項對決']
+      { label: '裝備夠兩隊分配嗎？', branches: ['夠 → 分給兩隊', '不夠 → 顯示裝備不足並結束'] },
+      '分配成功後逐項對決，顯示每輪結果和剩餘裝備']
   };
   for (const [page, flow] of Object.entries(programFlows)) tasks[page].flow = flow;
   shuffleTask.flow = ['建立原牌堆，清空新牌堆',
-    { label: '重複移牌，直到原牌堆清空', loop: ['隨機選一張牌', '加入新牌堆', '從原牌堆刪除這張牌'] }, '核對每種牌的張數'];
+    { label: `連續移牌 ${shuffleTask.loop.times} 次，直到原牌堆清空`, loop: ['隨機選一張牌', '加入新牌堆', '從原牌堆刪除這張牌'] },
+    '核對每種牌的張數'];
 
   window.BlockProgramTasks = tasks;
   window.BlockProgramPractice = {
