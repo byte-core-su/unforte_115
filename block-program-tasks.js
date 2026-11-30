@@ -25,12 +25,13 @@
   const resetNumber = state => { state.number = 0; };
   const resetTotal = state => { state.total = 0; };
   const averageTarget = 3;
-  function addNumbers(state) {
+  const addition = id => ({ id, choices: { number: '數字', n: 'N', total: '總和' }, solution: ['total', 'number'] });
+  function addNumbers(state, _, [left, right]) {
     if (state.n === undefined) throw new Error('請在迴圈前放入「讀取輸入值，存入 N」積木。');
     if (state.number === undefined || state.total === undefined) throw new Error('請先把數字與總和都設為 0。');
     repeat(state.n, () => {
       state.number++;
-      state.total += state.number;
+      state.total = state[left] + state[right];
       state.rows.push([state.number, state.total]);
     });
   }
@@ -118,7 +119,7 @@
     resetNumber: ['variable', 'stack', '變數 [數字] 設為 {0}'],
     resetTotal: ['variable', 'stack', '變數 [總和] 設為 {0}'],
     addNumbers: ['control', 'loop', '重複 {N} 次',
-      [['variable', '變數 [數字] 改變 {1}'], ['variable', '變數 [總和] 設為 {(總和 + 數字)}']]],
+      [['variable', '變數 [數字] 改變 {1}'], ['variable', '變數 [總和] 設為 {（□ ＋ □）}']]],
     report: ['looks', 'stack', '說出 {總和}']
   });
 
@@ -410,7 +411,7 @@
       readN: ['variable', 'stack', '讀取輸入值，存入 [N]'],
       reset: ['variable', 'stack', '變數 [數字] 和 [總和] 都設為 {0}'],
       loop: ['control', 'loop', '重複 {N} 次',
-        [['variable', '變數 [數字] 改變 {1}'], ['variable', '變數 [總和] 設為 {(總和 + 數字)}']]],
+        [['variable', '變數 [數字] 改變 {1}'], ['variable', '變數 [總和] 設為 {（□ ＋ □）}']]],
       calculate: ['variable', 'stack', '變數 [平均] 設為 {總和 ÷ N}'],
       report: ['looks', 'stack', '說出 {總和、平均與達標結果}']
     },
@@ -542,6 +543,8 @@
   declareFor(tasks['1150803.html'], { reset: ['總和'], sum: ['總和'], average: ['總和'] });
   declareFor(tasks['1150804.html'], { pick: ['項次'], add: ['項次'], remove: ['項次'] });
 
+  repeatTask.addition = addition('addNumbers');
+  tasks['1150702.html'].addition = addition('loop');
   tasks['1150702.html'].toolbar = { runTarget: 2 };
   tasks['1150702.html'].draftVersion = 1;
   tasks['1150703.html'].toolbar = { runTarget: 2, change: '換成另一個圖形的邊數與轉角' };

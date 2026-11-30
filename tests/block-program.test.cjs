@@ -7,8 +7,10 @@ const window = {};
 for (const file of ['block-program-tasks.js', 'block-program.js']) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), { window, AbortController });
 }
-const execute = (task, program, input) => window.BlockProgram.execute(task, program, input, task.variables, task.branch?.solution);
-const compare = (task, program) => window.BlockProgram.compare(task, program, task.variables, task.branch?.solution);
+const execute = (task, program, input, operands = task.addition?.solution) =>
+  window.BlockProgram.execute(task, program, input, task.variables, task.branch?.solution, operands);
+const compare = (task, program, operands = task.addition?.solution) =>
+  window.BlockProgram.compare(task, program, task.variables, task.branch?.solution, operands);
 const keys = {
   '1150701.html': ['flag','move'], '1150702.html': ['readN','reset','loop','calculate','branch','report'],
   '1150703.html': ['readEdges','readAngle','pen','draw'], '1150704.html': ['start','update','draw'],
@@ -91,7 +93,7 @@ test('both grade seven conditional programs evaluate the result blocks placed by
   const selection = window.BlockProgramPractice['sel-block-program'];
   const combined = window.BlockProgramTasks['1150702.html'];
   for (const [task, swappedOutcomes] of [[selection, ['未及格', '及格']], [combined, ['達標', '未達標']]]) {
-    const check = choices => window.BlockProgram.compare(task, task.goal, task.variables, choices);
+    const check = choices => window.BlockProgram.compare(task, task.goal, task.variables, choices, task.addition?.solution);
     for (const choices of [undefined, [null, null], ['qualified', null], ['qualified', 'qualified']]) {
       const incomplete = check(choices);
       assert.equal(incomplete.sameOrder, false);
@@ -160,6 +162,20 @@ test('variable-controlled loops use the values stored by their read blocks', () 
   assert.equal(execute(polygon, polygon.goal, { edges: 4, angle: 90 }).points.length - 1, 4);
   assert.equal(execute(mandala, mandala.goal, { edges: 4, copies: 3 }).points.length - 1, 12);
   assert.equal(execute(mandala, mandala.goal, { edges: 4, copies: 5 }).points.length - 1, 20);
+});
+
+test('the two operands in the accumulator are needed and evaluated in either order', () => {
+  for (const task of [window.BlockProgramPractice['rep-block-program'], window.BlockProgramTasks['1150702.html']]) {
+    for (const operands of [null, ['number', null], ['unknown', 'number']]) {
+      assert.match(execute(task, task.goal, { n: 3 }, operands).error, /加法式的兩個空格/);
+    }
+    const repeated = execute(task, task.goal, { n: 3 }, ['number', 'number']);
+    assert.equal(repeated.total, 6);
+    assert.equal(repeated.passed, false); // The wrong formula happens to give the right total for N = 3.
+    assert.equal(execute(task, task.goal, { n: 4 }, ['number', 'number']).total, 8);
+    assert.ok(compare(task, task.goal, ['total', 'n']).results.every(({ result }) => !result.passed));
+    assert.ok(compare(task, task.goal, ['number', 'total']).results.every(({ result }) => result.passed));
+  }
 });
 
 test('branch placement starts empty on old drafts, can be fixed, and survives reload', async () => {
