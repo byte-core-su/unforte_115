@@ -208,7 +208,7 @@ test('flow hints show the sequence, decision or loop used in the practice', () =
   const hint = context.window.structureFlowHint;
   assert.match(hint('seq'), /開始.*輸入 A 值<\/div>.*輸入 B 值<\/div>.*平均數 = \(A\+B\)\/2.*輸出平均數.*結束/s);
   assert.match(hint('sel'), /輸入作業成績<\/div>.*輸入測驗成績<\/div>.*輸入平時表現<\/div>.*總分 ≥ 60？.*是 → 結果為及格.*否 → 結果為未及格.*輸出總分和結果/s);
-  assert.match(hint('rep'), /數字和總和都設為 0.*重複N次.*數字加 1.*把數字加進總和.*輸出總和/s);
+  assert.match(hint('rep'), /讀取輸入值，存入 N.*數字和總和都設為 0.*重複N次.*數字加 1.*把數字加進總和.*輸出總和/s);
 });
 
 test('completed flow puzzles lead to standalone practice without revealing the blocks', () => {

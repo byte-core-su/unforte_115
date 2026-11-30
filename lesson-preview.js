@@ -22,7 +22,7 @@
   const frame = (visual, caption, seconds, chapter) => ({ visual, caption, seconds, chapter });
 
   function structurePreview([run]) {
-    const { n } = run.input;
+    const { n } = run;
     const sequenceTask = window.BlockProgramPractice['seq-block-program'];
     const { a, b } = sequenceTask.cases[0].values;
     const { mean } = window.BlockProgram.execute(sequenceTask, sequenceTask.goal, { a, b }, sequenceTask.variables);
@@ -59,7 +59,7 @@
       selection(grades[0], false, '選擇｜先用三項比重算出學期成績，再拿成績跟 60 比。'),
       selection(grades[0], true, '選擇｜剛好 60 分也符合條件，走「是」，顯示及格。'),
       selection(grades[1], true, `選擇｜換一組輸入得到 ${grades[1].score} 分，走「否」，顯示未及格。`),
-      loop(0, `重複｜總和從 0 開始，目標是從 1 加到 ${n}。`),
+      loop(0, `重複｜把輸入值 ${n} 存入變數 N，總和從 0 開始，準備重複 N 次。`),
       ...run.rows.map(([value, total], i) => loop(i + 1,
         `重複｜加上 ${value}，總和變成 ${total}。${value === n ? '已到達 N，停止。' : '還沒到 N，再做一輪。'}`)),
       frame(metric('重複｜累加 1 到 N', `${run.rows.map(([value]) => value).join(' ＋ ')} ＝ ${run.total}`) +
@@ -80,7 +80,7 @@
   }
 
   function polygonPreview(label, run, sideLength) {
-    const { edges, angle } = run.input;
+    const { edges, angle } = run;
     const [[x1, y1], [x2, y2]] = run.points;
     const length = Math.hypot(x2 - x1, y2 - y1);
     const scale = sideLength / length;
@@ -93,7 +93,7 @@
   }
 
   function mandalaPreview(label, run) {
-    const { edges, copies } = run.input;
+    const { edges, copies } = run;
     return (from, to) => plot(label, run, from, to, {
       parameters: `${edges} 邊畫完一個、轉 ${360 / copies}°，共畫 ${copies} 個`
     });
@@ -108,7 +108,7 @@
     ]],
     '1150702.html': [null, structurePreview],
     '1150703.html': [13, ([, pentagon], task) => {
-      const square = window.BlockProgram.execute(task, task.goal, { edges: 4, angle: 90 });
+      const square = window.BlockProgram.execute(task, task.goal, { edges: 4, angle: 90 }, task.variables);
       const drawSquare = polygonPreview('正方形', square, 100);
       const drawPentagon = polygonPreview('五邊形', pentagon, 100);
       return [

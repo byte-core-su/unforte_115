@@ -764,7 +764,7 @@
         }
 
         // --- Repetition Game ---
-        const repDataGame = {1:"開始", 2:"和=0", 3:"數字=0", 4:"輸入N", 5:"重複N次", 6:"數字=數字+1", 7:"和=和+數字", 8:"輸出和", 9:"結束"};
+        const repDataGame = {1:"開始", 2:"和=0", 3:"數字=0", 4:"讀取輸入值，存入 N", 5:"重複N次", 6:"數字=數字+1", 7:"和=和+數字", 8:"輸出和", 9:"結束"};
         let cRep = []; let tRep = [];
         function resetRepFlow() {
             cRep = shuffleFlowItems(9);
@@ -883,7 +883,7 @@
                     node('總分 ≥ 60？', 'condition'),
                     '<div class="lesson-flow-hint__branches">' + node('是 → 結果為及格') + node('否 → 結果為未及格') + '</div>',
                     node('輸出總分和結果', 'io')],
-                rep: [node('輸入 N', 'io'), node('數字和總和都設為 0'),
+                rep: [node(repDataGame[4], 'io'), node('數字和總和都設為 0'),
                     `<div class="lesson-flow-hint__loop"><strong>↻ ${repDataGame[5]}</strong>
                       ${node('數字加 1')}${arrow}${node('把數字加進總和')}</div>`, node('輸出總和', 'io')]
             };

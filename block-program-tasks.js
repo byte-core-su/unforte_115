@@ -26,8 +26,9 @@
   const resetTotal = state => { state.total = 0; };
   const averageTarget = 3;
   function addNumbers(state) {
+    if (state.n === undefined) throw new Error('請在迴圈前放入「讀取輸入值，存入 N」積木。');
     if (state.number === undefined || state.total === undefined) throw new Error('請先把數字與總和都設為 0。');
-    repeat(state.input.n, () => {
+    repeat(state.n, () => {
       state.number++;
       state.total += state.number;
       state.rows.push([state.number, state.total]);
@@ -102,19 +103,21 @@
   });
 
   const repeatTask = practice(task({
+    readN: readInput('n', 'N'),
     resetNumber, resetTotal, addNumbers,
     report: state => {
       if (!state.rows.length) throw new Error('請先執行累加，再顯示總和。');
-      state.text = `1 加到 ${state.input.n} 的總和是 ${state.total}`;
+      state.text = `1 加到 ${state.n} 的總和是 ${state.total}`;
     }
   }, [example('只加一個數', { n: 1 }), example('加五個數', { n: 5 })],
   state => state.rows.length === state.input.n &&
     state.text === `1 加到 ${state.input.n} 的總和是 ${state.input.n * (state.input.n + 1) / 2}`,
   ['目前的數字', '累計總和'], [field('n', 'N', 1, 20)]),
-  '動手做：用迴圈從 1 加到 N', ['resetNumber', 'resetTotal', 'addNumbers', 'report'], {
+  '動手做：用迴圈從 1 加到 N', ['readN', 'resetNumber', 'resetTotal', 'addNumbers', 'report'], {
+    readN: ['variable', 'stack', '讀取輸入值，存入 [N]'],
     resetNumber: ['variable', 'stack', '變數 [數字] 設為 {0}'],
     resetTotal: ['variable', 'stack', '變數 [總和] 設為 {0}'],
-    addNumbers: ['control', 'loop', '重複 {輸入的 N} 次',
+    addNumbers: ['control', 'loop', '重複 {N} 次',
       [['variable', '變數 [數字] 改變 {1}'], ['variable', '變數 [總和] 改變 {數字}']]],
     report: ['looks', 'stack', '說出 {總和}']
   });
@@ -157,15 +160,16 @@
     }, [example('綠旗測試', {})], state => state.rows[0]?.[0] === 10, ['移動後的 x 座標']),
 
     '1150702.html': task({
+      readN: readInput('n', 'N'),
       reset: state => { resetNumber(state); resetTotal(state); },
       loop: addNumbers,
       calculate: state => {
         if (!state.rows.length) throw new Error('請先從 1 累加到 N，再用總和除以 N。');
-        state.mean = state.total / state.input.n;
+        state.mean = state.total / state.n;
       },
       report: state => {
         if (!state.branch) throw new Error('請先比較平均與門檻，再顯示結果。');
-        state.text = `1 加到 ${state.input.n} 的總和 ${state.total}｜平均 ${state.mean}｜${state.branch}`;
+        state.text = `1 加到 ${state.n} 的總和 ${state.total}｜平均 ${state.mean}｜${state.branch}`;
       }
     }, [example('從 1 加到 3', { n: 3 }), example('從 1 加到 5', { n: 5 })],
     state => {
@@ -177,12 +181,21 @@
     [field('n', '累加到 N', 1, 20)]),
 
     '1150703.html': task({
+      readEdges: readInput('edges', '邊數'),
+      readAngle: readInput('angle', '每次轉角'),
       pen: shape,
       draw: state => {
-        polygon(state, state.input.edges, state.input.angle);
-        state.text = `走了 ${state.input.edges} 條邊｜圖形${closed(state.points) ? '閉合' : '未閉合'}`;
+        const { edges, angle } = state;
+        if (edges === undefined || angle === undefined) throw new Error('請先把輸入值分別存入「邊數」和「每次轉角」。');
+        if (!state.points) throw new Error('請先清除筆跡並下筆。');
+        polygon(state, edges, angle);
+        state.text = `走了 ${edges} 條邊｜圖形${closed(state.points) ? '閉合' : '未閉合'}`;
       },
-      drawOnce: state => { polygon(state, 1, state.input.angle); }
+      drawOnce: state => {
+        if (state.angle === undefined) throw new Error('請先把輸入值存入「每次轉角」。');
+        if (!state.points) throw new Error('請先清除筆跡並下筆。');
+        polygon(state, 1, state.angle);
+      }
     }, [example('三角形', { edges: 3, angle: 120 }), example('五邊形', { edges: 5, angle: 72 })],
     state => closed(state.points) && state.points.length === state.input.edges + 1 && state.input.angle * state.input.edges === 360, [],
     [field('edges', '邊數', 3, 12), field('angle', '每次轉角', 0, 360)]),
@@ -201,15 +214,24 @@
     ['輪次', '移動長度'], [field('start', '初始長度', 0, 80), field('growth', '每次增加', 1, 30)]),
 
     '1150705.html': task({
+      readEdges: readInput('edges', 'N'),
+      readCopies: readInput('copies', 'X'),
       pen: shape,
       draw: state => {
-        repeat(state.input.copies, () => {
-          polygon(state, state.input.edges, 360 / state.input.edges);
-          turn(state, 360 / state.input.copies);
+        const { edges, copies } = state;
+        if (edges === undefined || copies === undefined) throw new Error('請先把邊數存入 N、圖形數存入 X。');
+        if (!state.points) throw new Error('請先清除筆跡並下筆。');
+        repeat(copies, () => {
+          polygon(state, edges, 360 / edges);
+          turn(state, 360 / copies);
         });
-        state.text = `畫了 ${state.input.copies} 個正 ${state.input.edges} 邊形。`;
+        state.text = `畫了 ${copies} 個正 ${edges} 邊形。`;
       },
-      single: state => { polygon(state, state.input.edges, 360 / state.input.edges); }
+      single: state => {
+        if (state.edges === undefined) throw new Error('請先把邊數存入 N。');
+        if (!state.points) throw new Error('請先清除筆跡並下筆。');
+        polygon(state, state.edges, 360 / state.edges);
+      }
     }, [example('三角形曼陀羅', { edges: 3, copies: 12 }), example('五邊形曼陀羅', { edges: 5, copies: 10 })],
     state => state.points?.length === state.input.edges * state.input.copies + 1, [],
     [field('edges', '邊數 N', 3, 12), field('copies', '圖形數 X', 2, 24)]),
@@ -384,15 +406,18 @@
       say: ['looks', 'stack', '說出 {出發！}']
     },
     '1150702.html': {
-      goal: ['reset', 'loop', 'calculate', 'branch', 'report'],
+      goal: ['readN', 'reset', 'loop', 'calculate', 'branch', 'report'],
+      readN: ['variable', 'stack', '讀取輸入值，存入 [N]'],
       reset: ['variable', 'stack', '變數 [數字] 和 [總和] 都設為 {0}'],
-      loop: ['control', 'loop', '重複 {輸入的 N} 次',
+      loop: ['control', 'loop', '重複 {N} 次',
         [['variable', '變數 [數字] 改變 {1}'], ['variable', '變數 [總和] 改變 {數字}']]],
       calculate: ['variable', 'stack', '變數 [平均] 設為 {總和 ÷ N}'],
       report: ['looks', 'stack', '說出 {總和、平均與達標結果}']
     },
     '1150703.html': {
-      goal: ['pen', 'draw'],
+      goal: ['readEdges', 'readAngle', 'pen', 'draw'],
+      readEdges: ['variable', 'stack', '讀取邊數，存入 [邊數]'],
+      readAngle: ['variable', 'stack', '讀取轉角，存入 [每次轉角]'],
       pen: ['pen', 'stack', '筆跡全部清除並下筆'],
       draw: ['control', 'loop', '重複 {邊數} 次', [['motion', '移動 {35} 點'], ['motion', '右轉 ↻ {每次轉角} 度']]],
       drawOnce: ['motion', 'stack', '移動 {35} 點，再右轉 ↻ {每次轉角} 度']
@@ -404,7 +429,9 @@
       draw: ['motion', 'stack', '移動 {長度} 點，再右轉 ↻ {90} 度']
     },
     '1150705.html': {
-      goal: ['pen', 'draw'],
+      goal: ['readEdges', 'readCopies', 'pen', 'draw'],
+      readEdges: ['variable', 'stack', '讀取邊數，存入 [N]'],
+      readCopies: ['variable', 'stack', '讀取圖形數，存入 [X]'],
       pen: ['pen', 'stack', '筆跡全部清除並下筆'],
       draw: ['control', 'loop', '重複 {X} 次', [['custom', '畫正 {N} 邊形'], ['motion', '右轉 ↻ {360 ÷ X} 度']]],
       single: ['custom', 'stack', '畫正 {N} 邊形']
@@ -491,13 +518,21 @@
     readHomework: ['作業'], readTest: ['測驗'], readDaily: ['平時'], calculate: ['作業', '測驗', '平時', '總分'],
     choose: ['總分', '結果'], report: ['總分', '結果']
   });
-  declareFor(repeatTask, { resetNumber: ['數字'], resetTotal: ['總和'], addNumbers: ['數字', '總和'], report: ['總和'] });
+  declareFor(repeatTask, {
+    readN: ['N'], resetNumber: ['數字'], resetTotal: ['總和'], addNumbers: ['N', '數字', '總和'], report: ['總和']
+  });
   declareFor(shuffleTask, { pick: ['項次'], add: ['項次'], remove: ['項次'] });
   declareFor(tasks['1150702.html'], {
-    reset: ['數字', '總和'], loop: ['數字', '總和'], calculate: ['總和', '平均'],
+    readN: ['N'], reset: ['數字', '總和'], loop: ['N', '數字', '總和'], calculate: ['N', '總和', '平均'],
     branch: ['平均', '結果'], report: ['總和', '平均', '結果']
   });
+  declareFor(tasks['1150703.html'], {
+    readEdges: ['邊數'], readAngle: ['每次轉角'], draw: ['邊數', '每次轉角'], drawOnce: ['每次轉角']
+  });
   declareFor(tasks['1150704.html'], { start: ['長度'], update: ['長度'], draw: ['長度'] });
+  declareFor(tasks['1150705.html'], {
+    readEdges: ['N'], readCopies: ['X'], draw: ['N', 'X'], single: ['N']
+  });
   declareFor(tasks['1150706.html'], {
     readEdges: ['邊數'], readCopies: ['圖形數'], readWidth: ['筆跡寬度'],
     draw: ['邊數', '圖形數', '筆跡寬度'], report: ['圖形數', '筆跡寬度']
@@ -525,16 +560,16 @@
 
   const programFlows = {
     '1150701.html': ['點綠旗啟動程式', '讓角色向前移動 10 點', '確認角色的新位置'],
-    '1150702.html': ['輸入 N，將數字和總和都設為 0',
+    '1150702.html': ['讀取輸入值，存入變數 N', '將數字和總和都設為 0',
       { label: '重複 N 次，從 1 累加到 N', loop: ['數字加 1', '把目前的數字加進總和'] },
       '用總和 ÷ N 算出平均',
       { label: `平均是否大於或等於 ${averageTarget}？`, branches: ['是 → 達標', '否 → 未達標'] },
       '顯示總和、平均和達標結果'],
-    '1150703.html': ['設定邊數和每次轉角', '清除舊筆跡並下筆',
+    '1150703.html': ['讀取輸入，分別存入邊數和每次轉角', '清除舊筆跡並下筆',
       { label: '重複指定的邊數', loop: ['畫一條邊', '轉向下一條邊'] }, '確認圖形是否閉合'],
     '1150704.html': ['設定起始長度和每次增加量', '清除筆跡並初始化長度',
       { label: '重複繪圖 8 次', loop: ['更新長度', '前進並右轉 90 度'] }, '觀察每輪移動長度'],
-    '1150705.html': ['設定邊數 N 與圖形數 X', '清除舊筆跡並下筆',
+    '1150705.html': ['讀取邊數存入 N、圖形數存入 X', '清除舊筆跡並下筆',
       { label: '重複 X 次', loop: ['畫一個正 N 邊形', '右轉 360 ÷ X 度'] }, '觀察完整曼陀羅'],
     '1150706.html': ['讀取邊數', '讀取圖形數', '讀取筆跡寬度', '依參數畫出防禦網', '檢查固定測試點是否被擋住', '顯示防禦結果與消耗量'],
     '1150801.html': ['從清單第 1 項開始',

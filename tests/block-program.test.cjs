@@ -10,9 +10,9 @@ for (const file of ['block-program-tasks.js', 'block-program.js']) {
 const execute = (task, program, input) => window.BlockProgram.execute(task, program, input, task.variables, task.branch?.solution);
 const compare = (task, program) => window.BlockProgram.compare(task, program, task.variables, task.branch?.solution);
 const keys = {
-  '1150701.html': ['flag','move'], '1150702.html': ['reset','loop','calculate','branch','report'],
-  '1150703.html': ['pen','draw'], '1150704.html': ['start','update','draw'],
-  '1150705.html': ['pen','draw'], '1150706.html': ['readEdges','readCopies','readWidth','draw','report'],
+  '1150701.html': ['flag','move'], '1150702.html': ['readN','reset','loop','calculate','branch','report'],
+  '1150703.html': ['readEdges','readAngle','pen','draw'], '1150704.html': ['start','update','draw'],
+  '1150705.html': ['readEdges','readCopies','pen','draw'], '1150706.html': ['readEdges','readCopies','readWidth','draw','report'],
   '1150801.html': ['start','compare','report'], '1150802.html': ['notes','play'],
   '1150803.html': ['reset','sum','guard','average'], '1150804.html': ['setup','pick','add','remove'],
   '1150805.html': ['copy','sort','report'], '1150806.html': ['inventory','shuffle','deal','duel']
@@ -135,11 +135,31 @@ test('combined program uses the sum of 1 through N to determine both outcomes', 
   assert.equal(run(20).text, '1 加到 20 的總和 210｜平均 10.5｜達標');
   assert.deepEqual(Array.from(run(5).rows, row => row[1]), [1, 3, 6, 10, 15]);
   assert.match(execute(task, ['calculate', 'branch', 'loop', 'report'], { n: 5, a: 50, b: 70 }).error, /先從 1 累加到 N/);
-  assert.match(execute(task, ['reset', 'loop', 'branch', 'calculate', 'report'], { n: 5 }).error, /先算出平均/);
+  assert.match(execute(task, ['readN', 'reset', 'loop', 'branch', 'calculate', 'report'], { n: 5 }).error, /先算出平均/);
   assert.match(task.blocks.calculate.view[2], /總和 ÷ N/);
   assert.match(task.blocks.branch.view[2], /平均 ≥ 3/);
-  assert.match(task.flow[1].label, /從 1 累加到 N/);
-  assert.match(task.flow[2], /總和 ÷ N/);
+  assert.match(task.flow[0], /存入變數 N/);
+  assert.match(task.flow[2].label, /從 1 累加到 N/);
+  assert.match(task.flow[3], /總和 ÷ N/);
+});
+
+test('variable-controlled loops use the values stored by their read blocks', () => {
+  const repeat = window.BlockProgramPractice['rep-block-program'];
+  const combined = window.BlockProgramTasks['1150702.html'];
+  for (const task of [repeat, combined]) {
+    assert.ok(task.variables.includes('N'));
+    const program = task.goal.filter(id => id !== 'readN');
+    assert.match(execute(task, [...program, 'readN'], { n: 5 }).error, /在迴圈前放入/);
+    const result = execute(task, task.goal, { n: 6 });
+    assert.equal(result.rows.length, 6);
+    assert.equal(result.total, 21);
+    assert.deepEqual(Array.from(result.inputReads, ({ label, value }) => [label, value]), [['N', 6]]);
+  }
+  const polygon = window.BlockProgramTasks['1150703.html'];
+  const mandala = window.BlockProgramTasks['1150705.html'];
+  assert.equal(execute(polygon, polygon.goal, { edges: 4, angle: 90 }).points.length - 1, 4);
+  assert.equal(execute(mandala, mandala.goal, { edges: 4, copies: 3 }).points.length - 1, 12);
+  assert.equal(execute(mandala, mandala.goal, { edges: 4, copies: 5 }).points.length - 1, 20);
 });
 
 test('branch placement starts empty on old drafts, can be fixed, and survives reload', async () => {
@@ -245,7 +265,7 @@ test('branch placement starts empty on old drafts, can be fixed, and survives re
 test('variable dependencies are enforced by execution and comparison', () => {
   const groups = [window.BlockProgramTasks, window.BlockProgramPractice];
   const prepared = groups.flatMap(group => Object.values(group));
-  assert.equal(prepared.filter(task => task.variables?.length).length, 11);
+  assert.equal(prepared.filter(task => task.variables?.length).length, 13);
   for (const task of prepared) {
     if (!task.variables?.length) continue;
     for (const name of task.variables) {
@@ -258,7 +278,7 @@ test('variable dependencies are enforced by execution and comparison', () => {
     }
     assert.ok(compare(task, task.goal).results.every(({ result }) => result.passed));
   }
-  for (const file of ['1150701.html', '1150703.html', '1150705.html', '1150805.html', '1150806.html']) {
+  for (const file of ['1150701.html', '1150805.html', '1150806.html']) {
     assert.equal(window.BlockProgramTasks[file].variables, undefined);
   }
 });
