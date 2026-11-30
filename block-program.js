@@ -111,7 +111,9 @@
       if (palette.every(([id], index) => id === task.goal[index])) palette.push(palette.shift());
     }
     const program = Array.isArray(draft?.blocks)
-      ? [...new Set(draft.blocks.filter(id => typeof id === 'string' && Object.hasOwn(task.blocks, id)))]
+      ? [...new Set(draft.blocks.filter(id => typeof id === 'string')
+        .flatMap(id => task.legacyBlocks && Object.hasOwn(task.legacyBlocks, id) ? task.legacyBlocks[id] : [id])
+        .filter(id => Object.hasOwn(task.blocks, id)))]
       : [];
     const branchChoices = branchNames.map((_, index) => {
       const id = draft?.branchChoices?.[index];
@@ -132,6 +134,7 @@
     root.innerHTML = `
       <h3>${escape(task.title || '積木程式模擬器')}</h3>
       <p>拖曳或點選積木加入程式。可拖曳排序，也可以點選兩塊交換。把積木拖出放置區後放開即可移除。按「比對檢查」可檢查所有預設資料。</p>
+      ${task.fields.length > 1 ? '<p>各欄的數值可分開修改，填好後按「執行本組」。</p>' : ''}
       <div class="block-program__cases">
         <label>測試資料 <select data-program-case>${task.cases.map(({ name }, index) => `<option value="${index}">${name}</option>`).join('')}</select></label>
         ${task.fields.map(({ key, label, min, max }) => `<label>${label} <input data-program-value="${key}" type="number" min="${min}" max="${max}" required></label>`).join('')}
@@ -584,10 +587,12 @@
       const input = currentInput();
       result = execute(task, program, input, declared, branchChoices);
       feedback.textContent = result.error || (result.passed ? '這組測試通過。' : '結果還未達標，請檢查積木與順序。');
+      const readSummary = result.inputReads?.length
+        ? '依序讀取：' + result.inputReads.map(({ label, value }) => `${label}＝${value}`).join('、') : '';
       stage.innerHTML = `<p></p>${graph(result)}${result.rows.length ?
         `<div class="block-program__table"><table><thead><tr>${task.columns.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
         <tbody>${result.rows.map(row => `<tr>${row.map(value => `<td>${value}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}`;
-      stage.querySelector('p').textContent = result.text;
+      stage.querySelector('p').textContent = [readSummary, result.text].filter(Boolean).join('｜');
       copy.disabled = !program.length;
       if (program.length) {
         currentReport = [
@@ -603,6 +608,7 @@
               return `   ${name}：${outcome === undefined ? '（空白）' : textLabel(outcomeLabel(outcome))}`;
             })] : [line];
           }),
+          readSummary,
           summary(result),
           task.columns.join('｜'),
           ...result.rows.map(row => row.join('｜'))

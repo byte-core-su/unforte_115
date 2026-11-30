@@ -12,7 +12,7 @@ const compare = (task, program) => window.BlockProgram.compare(task, program, ta
 const keys = {
   '1150701.html': ['flag','move'], '1150702.html': ['reset','loop','calculate','branch','report'],
   '1150703.html': ['pen','draw'], '1150704.html': ['start','update','draw'],
-  '1150705.html': ['pen','draw'], '1150706.html': ['configure','draw','report'],
+  '1150705.html': ['pen','draw'], '1150706.html': ['readEdges','readCopies','readWidth','draw','report'],
   '1150801.html': ['start','compare','report'], '1150802.html': ['notes','play'],
   '1150803.html': ['reset','sum','guard','average'], '1150804.html': ['setup','pick','add','remove'],
   '1150805.html': ['copy','sort','report'], '1150806.html': ['inventory','shuffle','deal','duel']
@@ -39,6 +39,8 @@ test('standalone sequence reads both numbers, then calculates and displays the a
     assert.ok(compare(task, program).results.every(({ result }) => !result.passed));
   }
   assert.equal(execute(task, task.goal, { a: 0, b: 77 }).text, '平均數是 38.5');
+  const reversed = execute(task, ['readB', 'readA', 'calculate', 'report'], { a: 0, b: 77 });
+  assert.deepEqual(Array.from(reversed.inputReads, ({ label, value }) => [label, value]), [['B', 77], ['A', 0]]);
 });
 
 test('standalone branch, loop and shuffle execute correctly and need every block', () => {
@@ -103,6 +105,26 @@ test('both grade seven conditional programs evaluate the result blocks placed by
   }
 });
 
+test('grades and defense settings are read separately before they are used', () => {
+  const selection = window.BlockProgramPractice['sel-block-program'];
+  const defense = window.BlockProgramTasks['1150706.html'];
+  for (const [task, values, expected] of [
+    [selection, { hw: 0, test: 100, daily: 95 }, '總分 59｜未及格'],
+    [defense, { edges: 5, copies: 2, width: 8 }, /消耗量 16$/]
+  ]) {
+    const reads = task.goal.slice(0, 3);
+    assert.equal(new Set(reads.flatMap(id => task.blocks[id].variables)).size, 3);
+    const result = execute(task, task.goal, values);
+    assert.equal(result.passed, true);
+    assert.equal(typeof expected === 'string' ? result.text === expected : expected.test(result.text), true);
+    assert.deepEqual(Array.from(result.inputReads, ({ label, value }) => [label, value]),
+      Array.from(task.fields, ({ key, label }) => [label, values[key]]));
+    for (const missing of reads) {
+      assert.match(execute(task, task.goal.filter(id => id !== missing), values).error, /先分別讀取/);
+    }
+  }
+});
+
 test('combined program uses the sum of 1 through N to determine both outcomes', () => {
   const task = window.BlockProgramTasks['1150702.html'];
   const run = n => execute(task, task.goal, { n });
@@ -122,7 +144,7 @@ test('combined program uses the sum of 1 through N to determine both outcomes', 
 
 test('branch placement starts empty on old drafts, can be fixed, and survives reload', async () => {
   const task = window.BlockProgramPractice['sel-block-program'];
-  let draft = { blocks: task.goal, variables: task.variables };
+  let draft = { blocks: ['read', 'calculate', 'choose', 'report'], variables: task.variables };
   function mount(activeTask = task, activeDraft = draft) {
     const nodes = new Map();
     const events = new Map();
@@ -171,6 +193,7 @@ test('branch placement starts empty on old drafts, can be fixed, and survives re
     return { flags, script, comparison, check, place, slot, remove, dragOut, outcomeButtons, copyAll: get('[data-program-copy-all]') };
   }
   const ui = mount();
+  assert.match(ui.script(), /讀取作業成績[\s\S]*讀取測驗成績[\s\S]*讀取平時成績/);
   assert.equal((ui.script().match(/放入結果積木/g) || []).length, 2);
   const visibleBranch = ui.script().replace(/<[^>]*>/g, '');
   assert.equal((visibleBranch.match(/那麼/g) || []).length, 1);
@@ -178,6 +201,7 @@ test('branch placement starts empty on old drafts, can be fixed, and survives re
   await ui.check();
   assert.equal(ui.flags.has('data-program-passed'), false);
   await ui.place('unqualified', 0);
+  assert.deepEqual(Array.from(draft.blocks), Array.from(task.goal));
   assert.equal(ui.outcomeButtons.unqualified.disabled, true);
   assert.equal(ui.outcomeButtons.unqualified.draggable, false);
   await ui.place('unqualified', 1);

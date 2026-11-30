@@ -8,6 +8,12 @@
     config.variables = [...new Set(Object.values(dependencies).flat())];
   };
   const field = (key, label, min, max) => ({ key, label, min, max });
+  const readInput = (key, label) => state => {
+    const value = state.input[key];
+    if (!Number.isFinite(value)) throw new Error(`請輸入「${label}」的數值。`);
+    state[key] = value;
+    (state.inputReads ??= []).push({ label, value });
+  };
   const repeat = (count, action) => { for (let index = 0; index < count; index++) action(index); };
   const shuffle = values => {
     const pool = [...values];
@@ -48,8 +54,8 @@
   }
 
   const sequenceAverage = task({
-    readA: state => { state.a = state.input.a; },
-    readB: state => { state.b = state.input.b; },
+    readA: readInput('a', 'A'),
+    readB: readInput('b', 'B'),
     calculate: state => {
       if (state.a === undefined || state.b === undefined) throw new Error('請先讀取 A 和 B，再計算平均數。');
       state.mean = (state.a + state.b) / 2;
@@ -70,10 +76,12 @@
 
   const weightedScore = ({ hw, test, daily }) => (hw * 2 + test * 2 + daily) / 5;
   const branchTask = practice(task({
-    read: state => { state.scores = state.input; },
+    readHomework: readInput('hw', '作業'),
+    readTest: readInput('test', '測驗'),
+    readDaily: readInput('daily', '平時'),
     calculate: state => {
-      if (!state.scores) throw new Error('請先讀取三項成績。');
-      state.score = weightedScore(state.scores);
+      if ([state.hw, state.test, state.daily].includes(undefined)) throw new Error('請先分別讀取作業、測驗和平時成績，再計算總分。');
+      state.score = weightedScore(state);
     },
     report: state => {
       if (!state.outcome) throw new Error('請先判斷結果，再顯示總分和是否及格。');
@@ -85,8 +93,10 @@
     const expected = weightedScore(state.input);
     return state.text === `總分 ${expected}｜${expected >= 60 ? '及格' : '未及格'}`;
   }, [], [field('hw', '作業', 0, 100), field('test', '測驗', 0, 100), field('daily', '平時', 0, 100)]),
-  '動手做：判斷成績是否及格', ['read', 'calculate', 'choose', 'report'], {
-    read: ['variable', 'stack', '讀取 [作業]、[測驗]、[平時] 成績'],
+  '動手做：判斷成績是否及格', ['readHomework', 'readTest', 'readDaily', 'calculate', 'choose', 'report'], {
+    readHomework: ['variable', 'stack', '讀取作業成績，存入 [作業]'],
+    readTest: ['variable', 'stack', '讀取測驗成績，存入 [測驗]'],
+    readDaily: ['variable', 'stack', '讀取平時成績，存入 [平時]'],
     calculate: ['variable', 'stack', '變數 [總分] 設為 {作業 × 0.4 + 測驗 × 0.4 + 平時 × 0.2}'],
     report: ['looks', 'stack', '說出 {總分和結果}']
   });
@@ -205,15 +215,14 @@
     [field('edges', '邊數 N', 3, 12), field('copies', '圖形數 X', 2, 24)]),
 
     '1150706.html': task({
-      configure: state => {
-        shape(state);
-        const { edges, copies, width } = state.input;
-        state.edges = edges;
-        state.copies = copies;
-        state.width = width;
-      },
+      readEdges: readInput('edges', '邊數'),
+      readCopies: readInput('copies', '圖形數'),
+      readWidth: readInput('width', '筆跡寬度'),
       draw: state => {
-        if (state.copies === undefined) throw new Error('請先設定邊數、圖形數和筆跡寬度。');
+        if ([state.edges, state.copies, state.width].includes(undefined)) {
+          throw new Error('請先分別讀取邊數、圖形數和筆跡寬度，再繪圖。');
+        }
+        shape(state);
         repeat(state.copies, () => {
           polygon(state, state.edges, 360 / state.edges);
           turn(state, 360 / state.copies);
@@ -401,8 +410,10 @@
       single: ['custom', 'stack', '畫正 {N} 邊形']
     },
     '1150706.html': {
-      goal: ['configure', 'draw', 'report'],
-      configure: ['variable', 'stack', '設定 [邊數]、[圖形數] 與 [筆跡寬度]'],
+      goal: ['readEdges', 'readCopies', 'readWidth', 'draw', 'report'],
+      readEdges: ['variable', 'stack', '讀取邊數，存入 [邊數]'],
+      readCopies: ['variable', 'stack', '讀取圖形數，存入 [圖形數]'],
+      readWidth: ['variable', 'stack', '讀取筆跡寬度，存入 [筆跡寬度]'],
       draw: ['custom', 'stack', '畫幾個圖形 {圖形數}'],
       report: ['looks', 'stack', '說出 {防禦結果與消耗量}']
     },
@@ -477,7 +488,7 @@
   // Variable dependencies include reads inside loops, conditions and output blocks.
   declareFor(sequenceAverage, { readA: ['A'], readB: ['B'], calculate: ['A', 'B', '平均數'], report: ['平均數'] });
   declareFor(branchTask, {
-    read: ['作業', '測驗', '平時'], calculate: ['作業', '測驗', '平時', '總分'],
+    readHomework: ['作業'], readTest: ['測驗'], readDaily: ['平時'], calculate: ['作業', '測驗', '平時', '總分'],
     choose: ['總分', '結果'], report: ['總分', '結果']
   });
   declareFor(repeatTask, { resetNumber: ['數字'], resetTotal: ['總和'], addNumbers: ['數字', '總和'], report: ['總和'] });
@@ -488,7 +499,8 @@
   });
   declareFor(tasks['1150704.html'], { start: ['長度'], update: ['長度'], draw: ['長度'] });
   declareFor(tasks['1150706.html'], {
-    configure: ['邊數', '圖形數', '筆跡寬度'], draw: ['邊數', '圖形數'], report: ['圖形數', '筆跡寬度']
+    readEdges: ['邊數'], readCopies: ['圖形數'], readWidth: ['筆跡寬度'],
+    draw: ['邊數', '圖形數', '筆跡寬度'], report: ['圖形數', '筆跡寬度']
   });
   declareFor(tasks['1150801.html'], { start: ['位置'], compare: ['位置'], report: ['位置'] });
   declareFor(tasks['1150802.html'], { notes: ['索引'], play: ['索引'] });
@@ -506,6 +518,8 @@
   tasks['1150803.html'].toolbar = { compareFirst: true };
   tasks['1150805.html'].toolbar = { runTarget: 2, copy: 'copy-all' };
   tasks['1150806.html'].toolbar = { runTarget: 3 };
+  branchTask.legacyBlocks = { read: ['readHomework', 'readTest', 'readDaily'] };
+  tasks['1150706.html'].legacyBlocks = { configure: ['readEdges', 'readCopies', 'readWidth'] };
   shuffleTask.toolbar = { copy: 'copy', copyBeforeCheck: true };
   tasks['1150806.html'].shufflePalette = true;
 
@@ -522,7 +536,7 @@
       { label: '重複繪圖 8 次', loop: ['更新長度', '前進並右轉 90 度'] }, '觀察每輪移動長度'],
     '1150705.html': ['設定邊數 N 與圖形數 X', '清除舊筆跡並下筆',
       { label: '重複 X 次', loop: ['畫一個正 N 邊形', '右轉 360 ÷ X 度'] }, '觀察完整曼陀羅'],
-    '1150706.html': ['設定邊數、圖形數與筆跡寬度', '依參數畫出防禦網', '檢查固定測試點是否被擋住', '顯示防禦結果與消耗量'],
+    '1150706.html': ['讀取邊數', '讀取圖形數', '讀取筆跡寬度', '依參數畫出防禦網', '檢查固定測試點是否被擋住', '顯示防禦結果與消耗量'],
     '1150801.html': ['從清單第 1 項開始',
       { label: '逐項比對，直到找到或比完', loop: ['比對目前項目', '不同就移到下一項'] }, '回報找到的位置或找不到'],
     '1150802.html': ['建立音符清單，並把索引設為 1',

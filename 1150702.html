@@ -877,8 +877,9 @@
             const node = (label, kind = 'step') => `<div class="lesson-flow-hint__node is-${kind}">${label}</div>`;
             const arrow = '<span class="lesson-flow-hint__arrow" aria-hidden="true">↓</span>';
             const flows = {
-                seq: [node('輸入 A、B', 'io'), node(seqData[4]), node(seqData[5], 'io')],
-                sel: [node('輸入作業、測驗與平時成績', 'io'), node('總分 = 作業 × 0.4 ＋ 測驗 × 0.4 ＋ 平時 × 0.2'),
+                seq: [node(seqData[2], 'io'), node(seqData[3], 'io'), node(seqData[4]), node(seqData[5], 'io')],
+                sel: [node(selDataGame[2], 'io'), node(selDataGame[3], 'io'), node(selDataGame[4], 'io'),
+                    node('總分 = 作業 × 0.4 ＋ 測驗 × 0.4 ＋ 平時 × 0.2'),
                     node('總分 ≥ 60？', 'condition'),
                     '<div class="lesson-flow-hint__branches">' + node('是 → 結果為及格') + node('否 → 結果為未及格') + '</div>',
                     node('輸出總分和結果', 'io')],
