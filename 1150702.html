@@ -354,7 +354,7 @@
                                 <summary>查看 IPO 與虛擬碼對照</summary>
                                 <div class="bg-white border border-slate-200 rounded-xl p-4 text-xs font-mono text-slate-600 whitespace-pre-wrap leading-relaxed shadow-sm mb-8">
 [處理 Process：初始化]
-變數 和 設為 0
+變數 總和 設為 0
 變數 數字 設為 0
 
 [輸入 Input]
@@ -363,10 +363,10 @@
 [處理 Process]
 重複 (N) 次：
   數字 = 數字 + 1
-  和 = 和 + 數字
+  總和 = 總和 + 數字
 
 [輸出 Output]
-說出變數 和
+說出變數 總和
                                 </div>
                             </details>
 
@@ -764,7 +764,7 @@
         }
 
         // --- Repetition Game ---
-        const repDataGame = {1:"開始", 2:"和=0", 3:"數字=0", 4:"讀取輸入值，存入 N", 5:"重複N次", 6:"數字=數字+1", 7:"和=和+數字", 8:"輸出和", 9:"結束"};
+        const repDataGame = {1:"開始", 2:"總和=0", 3:"數字=0", 4:"讀取輸入值，存入 N", 5:"重複N次", 6:"數字=數字+1", 7:"總和 = 總和 + 數字", 8:"輸出總和", 9:"結束"};
         let cRep = []; let tRep = [];
         function resetRepFlow() {
             cRep = shuffleFlowItems(9);
@@ -885,7 +885,7 @@
                     node('輸出總分和結果', 'io')],
                 rep: [node(repDataGame[4], 'io'), node('數字和總和都設為 0'),
                     `<div class="lesson-flow-hint__loop"><strong>↻ ${repDataGame[5]}</strong>
-                      ${node('數字加 1')}${arrow}${node('把數字加進總和')}</div>`, node('輸出總和', 'io')]
+                      ${node('數字加 1')}${arrow}${node(repDataGame[7])}</div>`, node(repDataGame[8], 'io')]
             };
             const steps = flows[structure];
             return `<div class="lesson-flow-hint__chart">${[node(seqData[1], 'terminal'), ...steps, node(seqData[6], 'terminal')].join(arrow)}</div>`;

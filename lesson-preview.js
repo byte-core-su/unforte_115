@@ -61,7 +61,7 @@
       selection(grades[1], true, `選擇｜換一組輸入得到 ${grades[1].score} 分，走「否」，顯示未及格。`),
       loop(0, `重複｜把輸入值 ${n} 存入變數 N，總和從 0 開始，準備重複 N 次。`),
       ...run.rows.map(([value, total], i) => loop(i + 1,
-        `重複｜加上 ${value}，總和變成 ${total}。${value === n ? '已到達 N，停止。' : '還沒到 N，再做一輪。'}`)),
+        `重複｜用舊總和加上目前數字，${run.rows[i - 1]?.[1] ?? 0} ＋ ${value} ＝ ${total}。${value === n ? '已到達 N，停止。' : '還沒到 N，再做一輪。'}`)),
       frame(metric('重複｜累加 1 到 N', `${run.rows.map(([value]) => value).join(' ＋ ')} ＝ ${run.total}`) +
         metric('循序｜累加完才求平均', `${run.total} ÷ ${n} ＝ ${run.mean}`) +
         metric('選擇｜平均達到 3 嗎？', run.branch),
