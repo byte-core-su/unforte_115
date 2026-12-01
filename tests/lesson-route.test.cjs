@@ -89,6 +89,14 @@ for (const page of pages) {
     assert.equal(steps[2], lessonProgram);
     assert.ok(!lessonProgram.optional);
   }
+  if (page === '1150704.html') {
+    const spiral = steps.find(step => step.title === '第二階段：用變數畫螺旋');
+    assert.equal(spiral.anchors[0].up, '#route-variable-spiral');
+    assert.equal(spiral.parts[0].activity.selector, '#loop-flow-msg[data-lesson-activity]');
+    assert.equal(spiral.parts[1].anchors[0], '#route-spiral-prediction');
+    assert.ok(html.includes('id="route-spiral-prediction"'));
+    assert.ok(spiral.activity.selector.includes('#spiral-feedback[data-lesson-activity]'));
+  }
   if (page === '1150802.html') {
     assert.equal(steps[2], lessonProgram);
     assert.equal(steps[3].title, '錄音與素材判斷');

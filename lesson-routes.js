@@ -183,8 +183,14 @@
         checks: ['手動螺旋畫出來'],
         hints: ['每條邊都比上一條長 10 點。', '每畫完一條邊都要右轉 90 度。'] },
       { title: '第二階段：用變數畫螺旋', anchors: [{ up: '#route-variable-spiral' }],
+        todo: '先排出螺旋迴圈，再畫出兩種螺旋並預測新題的移動點數。',
+        parts: [
+          { title: '排出螺旋迴圈', todo: '把 6 塊積木排入程式，找出每一輪都會執行的動作。',
+            activity: achieved('#loop-flow-msg', '先排好迴圈積木。'), nextLabel: '開始預測螺旋' },
+          { title: '預測螺旋的移動點數', anchors: ['#route-spiral-prediction'],
+            todo: '先畫一次螺旋，再按「再產生一題」。依照每次增加的點數，預測指定那一輪會走幾點，再執行確認。' }
+        ],
         activity: activity('body:has(#loop-flow-msg[data-lesson-activity]):has(#spiral-feedback[data-lesson-activity])', '先排好迴圈積木，畫過示範和新題，再答對新題的移動點數。'),
-        todo: '把 4 塊積木排進「重複執行」，讓「長度」變數每次增加；先畫一次螺旋，再按「再產生一題」。讀出新的長度增量，預測指定那一次移動幾點。',
         checks: ['變數版螺旋畫出來', '試過另一種角度的螺旋', '答對新題指定的移動長度'],
         hints: ['「長度」要先設為 0，再在迴圈裡每次改變 10。', '「改變 10」放在移動之前或之後，第一圈的長度會不一樣。'] },
       program({
