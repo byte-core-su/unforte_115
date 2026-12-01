@@ -743,7 +743,7 @@
           <h2 class="lesson-route__title" tabindex="-1">第二節｜流程圖排序複習</h2>
         </div>
         <div class="lesson-route__body">
-          ${questionBox('依執行順序點選步驟。要調整時，點右側已排好的步驟放回待排區。', '排序題')}
+          ${questionBox('依執行順序點選步驟。要調整時，點「你的流程圖」中已排好的步驟，把它放回待排區。', '排序題')}
           <div class="lesson-flow-review">
             <section>
               <h3>待排步驟</h3>

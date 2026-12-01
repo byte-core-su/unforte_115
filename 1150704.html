@@ -73,16 +73,26 @@
                                 <div class="w-full md:w-1/3 bg-white border border-slate-200 rounded-xl p-4 shadow-inner min-h-[280px]" id="var-source-container"></div>
                                 <div class="w-full md:w-2/3 bg-white border-2 border-dashed border-slate-300 rounded-xl p-4 flex flex-col justify-start min-h-[280px]" id="var-target-container"></div>
                             </div>
-                            <div class="flex justify-end h-6"><span id="var-flow-msg" class="text-sm font-bold transition-all"></span></div>
+                            <div class="flex justify-end min-h-[1.5rem]"><span id="var-flow-msg" class="text-sm font-bold transition-all"></span></div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="space-y-4">
                         <div>
                             <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 參考：程式 Pseudo Code
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 手動畫螺旋的結果
                             </h4>
-                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto h-full">
+                            <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm min-h-[180px] flex flex-col items-center justify-center" id="var-sim-container">
+                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
+                                    <span class="text-4xl mb-3">🔒</span>
+                                    請先完成 A 區的積木組裝
+                                </div>
+                            </div>
+                        </div>
+                        <details id="manual-spiral-program-review" class="lesson-reference" hidden>
+                            <summary>對照積木與程式步驟</summary>
+                            <p class="text-sm text-slate-600">把動畫的四段線和程式一一對照。每段都多走 10 點，下一個活動會用變數記住這個長度。</p>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto">
 <pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-400 italic">// 手動繪製四邊螺旋方形，每一步都在長大</span>
 畫筆設定
 下筆
@@ -92,18 +102,7 @@
 前進 40 點
 停筆</pre>
                             </div>
-                        </div>
-                        <div>
-                            <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">C</span> 執行結果模擬
-                            </h4>
-                            <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[180px] flex flex-col items-center justify-center" id="var-sim-container">
-                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
-                                    <span class="text-4xl mb-3">🔒</span>
-                                    請先完成 A 區的積木組裝
-                                </div>
-                            </div>
-                        </div>
+                        </details>
                     </div>
                 </div>
 
@@ -127,16 +126,26 @@
                                 <div class="w-full md:w-1/3 bg-white border border-slate-200 rounded-xl p-4 shadow-inner min-h-[200px]" id="loop-source-container"></div>
                                 <div class="w-full md:w-2/3 bg-white border-2 border-dashed border-slate-300 rounded-xl p-4 flex flex-col justify-start min-h-[200px]" id="loop-target-container"></div>
                             </div>
-                            <div class="flex justify-end h-6"><span id="loop-flow-msg" class="text-sm font-bold transition-all"></span></div>
+                            <div class="flex justify-end min-h-[1.5rem]"><span id="loop-flow-msg" class="text-sm font-bold transition-all"></span></div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="space-y-4">
                         <div>
                             <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 參考：程式 Pseudo Code
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 螺旋迴圈動畫
                             </h4>
-                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto h-full">
+                            <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm min-h-[250px] flex items-center justify-center" id="loop-svg-container">
+                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
+                                    <span class="text-4xl mb-3">🔒</span>
+                                    請先完成 A 區的積木組裝以解鎖動畫
+                                </div>
+                            </div>
+                        </div>
+                        <details id="loop-spiral-program-review" class="lesson-reference" hidden>
+                            <summary>對照積木與程式步驟</summary>
+                            <p class="text-sm text-slate-600">程式重複 40 次，動畫示範前 12 次。對照變數更新和移動的順序：長度先從 0 增加到 10，第一段才畫 10 點。</p>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto">
 <pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-400 italic">// 變數初始化</span>
 下筆
 變數 長度 設為 0
@@ -148,19 +157,7 @@
   右轉 90 度
 停筆</pre>
                             </div>
-                        </div>
-
-                        <div>
-                            <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">C</span> 執行結果模擬
-                            </h4>
-                            <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[250px] flex items-center justify-center" id="loop-svg-container">
-                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
-                                    <span class="text-4xl mb-3">🔒</span>
-                                    請先完成 A 區的積木組裝以解鎖動畫
-                                </div>
-                            </div>
-                        </div>
+                        </details>
                     </div>
                 </div>
 
@@ -238,7 +235,7 @@
                                 <svg id="spiral-svg" viewBox="0 0 200 150" class="w-full h-full" preserveAspectRatio="xMidYMid meet"></svg>
                             </div>
                             <div id="spiral-feedback" class="bg-slate-800 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md">
-                                點擊上方不同角度，觀賞螺旋的神奇變化！
+                                選一個轉角，觀察螺旋怎麼變化。
                             </div>
                         </div>
                     </div>
@@ -332,6 +329,8 @@
             cVar = [1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5);
             tVar = [];
             if(document.getElementById('var-flow-msg')) document.getElementById('var-flow-msg').textContent = "";
+            const review = document.getElementById('manual-spiral-program-review');
+            if (review) { review.hidden = true; review.open = false; }
             renderVarGame();
         }
 
@@ -346,7 +345,8 @@
                 
                 if (tVar.length === 7) {
                     msg.setAttribute('data-lesson-activity', '');
-                    msg.innerHTML = "✅ 四邊螺旋的積木排好了。到右側播放動畫，看看每次移動的距離怎麼變。";
+                    msg.innerHTML = "四邊螺旋已畫出。看「手動畫螺旋的結果」，比較四段線的長度。";
+                    document.getElementById('manual-spiral-program-review')?.removeAttribute('hidden');
                     document.getElementById('var-sim-container').innerHTML = `
                         <div class="sim-badge">手動四邊螺旋模擬</div>
                         <svg viewBox="0 0 200 150" class="w-full h-full bg-slate-50 rounded-2xl" preserveAspectRatio="xMidYMid meet">
@@ -424,6 +424,8 @@
             cLoop = [1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5);
             tLoop = [];
             if(document.getElementById('loop-flow-msg')) document.getElementById('loop-flow-msg').textContent = "";
+            const review = document.getElementById('loop-spiral-program-review');
+            if (review) { review.hidden = true; review.open = false; }
             renderLoopGame();
         }
 
@@ -439,6 +441,7 @@
                 if (tLoop.length === 6) {
                     msg.setAttribute('data-lesson-activity', '');
                     msg.innerHTML = "🎉 變數與重複執行組裝完成！這就是自動化！ <button onclick='playLoopAnimation()' class='ml-3 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-700 shadow-sm transition'>播放預覽動畫 ➔</button>";
+                    document.getElementById('loop-spiral-program-review')?.removeAttribute('hidden');
                     playLoopAnimation();
                 }
                 renderLoopGame();
@@ -510,7 +513,7 @@
             if(!svgContainer) return;
             
             svgContainer.innerHTML = `
-                <div class="sim-badge">變數遞增模擬 (迴圈無限放大)</div>
+                <div class="sim-badge">螺旋迴圈・前 12 次</div>
                 <svg viewBox="0 0 200 150" class="w-full h-full bg-slate-50 rounded-2xl" preserveAspectRatio="xMidYMid meet">
                     <!-- 繪製更多次數 (一路畫到長度 120) 展示迴圈明顯的漸變螺旋效果 -->
                     <path id="spiral-path" d="M 100 75 L 110 75 L 110 95 L 80 95 L 80 55 L 130 55 L 130 115 L 60 115 L 60 35 L 150 35 L 150 135 L 40 135 L 40 15" fill="none" stroke="#06B6D4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="800" stroke-dashoffset="800">

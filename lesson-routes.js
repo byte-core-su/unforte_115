@@ -152,7 +152,7 @@
     '1150703.html': route([], [
       { title: '畫出直線', anchors: [{ up: '#route-pen-line' }],
         activity: achieved('#pen-flow-msg', '先把六塊積木依序排好，讓探測車畫出直線。'),
-        todo: '照右側的功能說明，把左邊的積木依序點進組裝區；組裝正確會解鎖動畫。',
+        todo: '看「程式組裝區」的空位提示，依序點選待排積木。排好後，看直線動畫和程式步驟。',
         checks: ['畫筆積木組裝正確，看到動畫畫出直線'],
         hints: ['順序：先清除舊圖、設定顏色和粗細、下筆、移動、停筆。', '點錯的積木可以再點一下退回。'] },
       { title: '比較兩種正方形程式', anchors: ['#route-square-manual-panel', '#route-square-loop-panel'],

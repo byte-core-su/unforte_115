@@ -73,16 +73,27 @@
                                 <div class="w-full md:w-1/3 bg-white border border-slate-200 rounded-xl p-4 shadow-inner min-h-[300px]" id="pen-source-container"></div>
                                 <div class="w-full md:w-2/3 bg-white border-2 border-dashed border-slate-300 rounded-xl p-4 flex flex-col justify-start min-h-[300px]" id="pen-target-container"></div>
                             </div>
-                            <div class="flex justify-end h-6"><span id="pen-flow-msg" class="text-sm font-bold transition-all"></span></div>
+                            <div class="flex justify-end min-h-[1.5rem]"><span id="pen-flow-msg" class="text-sm font-bold transition-all"></span></div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="space-y-4">
                         <div>
                             <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 參考：程式 Pseudo Code
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 直線繪圖動畫
                             </h4>
-                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto h-full">
+                            <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm min-h-[250px] flex items-center justify-center" id="pen-svg-container">
+                                <!-- 預設鎖定畫面 -->
+                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
+                                    <span class="text-4xl mb-3">🔒</span>
+                                    請先完成 A 區的積木組裝以解鎖動畫
+                                </div>
+                            </div>
+                        </div>
+                        <details id="pen-program-review" class="lesson-reference" hidden>
+                            <summary>對照積木與程式步驟</summary>
+                            <p class="text-sm text-slate-600">對照畫面中的紅線。先設定顏色和寬度，再下筆移動 100 點。停筆後，即使角色繼續移動也不會留下線條。</p>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto">
 <pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-400 italic">// 畫布清理與角色初始化</span>
 筆跡全部清除
 筆跡顏色設為 [紅色]
@@ -93,20 +104,7 @@
 移動 100 點
 停筆</pre>
                             </div>
-                        </div>
-
-                        <div>
-                            <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">C</span> 執行結果模擬
-                            </h4>
-                            <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[250px] flex items-center justify-center" id="pen-svg-container">
-                                <!-- 預設鎖定畫面 -->
-                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
-                                    <span class="text-4xl mb-3">🔒</span>
-                                    請先完成 A 區的積木組裝以解鎖動畫
-                                </div>
-                            </div>
-                        </div>
+                        </details>
                     </div>
                 </div>
 
@@ -130,16 +128,27 @@
                                 <div class="w-full md:w-1/2 bg-white border border-slate-200 rounded-xl p-4 shadow-inner min-h-[300px]" id="sq-source-container"></div>
                                 <div class="w-full md:w-1/2 bg-white border-2 border-dashed border-slate-300 rounded-xl p-4 flex flex-col justify-start min-h-[300px]" id="sq-target-container"></div>
                             </div>
-                            <div class="flex justify-end h-6"><span id="sq-flow-msg" class="text-sm font-bold transition-all"></span></div>
+                            <div class="flex justify-end min-h-[1.5rem]"><span id="sq-flow-msg" class="text-sm font-bold transition-all"></span></div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="space-y-4">
                         <div>
                             <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 參考：程式 Pseudo Code
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 正方形繪圖動畫
                             </h4>
-                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto h-full">
+                            <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm min-h-[250px] flex items-center justify-center" id="sq-svg-container">
+                                <!-- 預設鎖定畫面 -->
+                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
+                                    <span class="text-4xl mb-3">🔒</span>
+                                    請先完成 A 區的積木組裝以解鎖動畫
+                                </div>
+                            </div>
+                        </div>
+                        <details id="square-program-review" class="lesson-reference" hidden>
+                            <summary>對照積木與程式步驟</summary>
+                            <p class="text-sm text-slate-600">找出「移動 100 點、右轉 90 度」出現幾組，再想想這組動作怎麼放進迴圈。</p>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto">
 <pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-400 italic">// 初始化與畫筆準備</span>
 畫筆設定
 下筆
@@ -155,20 +164,7 @@
 右轉 90 度
 停筆</pre>
                             </div>
-                        </div>
-
-                        <div>
-                            <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">C</span> 執行結果模擬
-                            </h4>
-                            <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[250px] flex items-center justify-center" id="sq-svg-container">
-                                <!-- 預設鎖定畫面 -->
-                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
-                                    <span class="text-4xl mb-3">🔒</span>
-                                    請先完成 A 區的積木組裝以解鎖動畫
-                                </div>
-                            </div>
-                        </div>
+                        </details>
                     </div>
                 </div>
 
@@ -196,7 +192,7 @@
                         </div>
 
                         <div>
-                            <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3"><span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 程式 Pseudo Code (填充挑戰)</h4>
+                            <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3"><span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 填寫迴圈次數與轉角</h4>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-6">
                                 <p class="lesson-question lesson-question--spaced" data-question-label="填充題">要畫出正方形，應重複幾次？每次右轉幾度？</p>
                                 <div class="font-mono text-sm text-slate-600 leading-relaxed bg-white border border-slate-100 p-5 rounded-lg mb-4 shadow-inner">
@@ -283,7 +279,7 @@
                                     <svg id="poly-svg" viewBox="0 0 200 150" class="w-full h-full bg-[#F8FAFC]" preserveAspectRatio="xMidYMid meet"></svg>
                                 </div>
                                 <div id="poly-feedback" class="bg-slate-800 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md">
-                                    請從左側選擇形狀，輸入角度並點擊啟動！
+                                    請選擇圖形，輸入迴圈次數和轉角後啟動。
                                 </div>
                             </div>
                         </div>
@@ -405,6 +401,8 @@
             tPen = [];
             const msgEl = document.getElementById('pen-flow-msg');
             if(msgEl) msgEl.textContent = "";
+            const review = document.getElementById('pen-program-review');
+            if (review) { review.hidden = true; review.open = false; }
             renderPenGame();
         }
 
@@ -421,7 +419,8 @@
                 
                 if (tPen.length === 6) {
                     msg.setAttribute('data-lesson-activity', '');
-                    msg.innerHTML = "🎉 組裝完成！請觀看右側動畫！ <button onclick='playPenAnimation()' class='ml-3 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-700 shadow-sm transition'>重新播放 ➔</button>";
+                    msg.innerHTML = "組裝完成，直線動畫已播放。 <button type='button' onclick='playPenAnimation(true)' class='ml-3 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-700 shadow-sm transition'>播放直線動畫</button>";
+                    document.getElementById('pen-program-review')?.removeAttribute('hidden');
                     playPenAnimation();
                 }
                 renderPenGame();
@@ -470,9 +469,10 @@
             }
         }
 
-        function playPenAnimation() {
+        function playPenAnimation(showCanvas = false) {
             const svgContainer = document.getElementById('pen-svg-container');
             if(!svgContainer) return;
+            if (showCanvas) svgContainer.scrollIntoView({ block: 'center' });
             
             svgContainer.innerHTML = `
                 <div class="sim-badge">即時動畫</div>
@@ -522,6 +522,8 @@
             tSq = [];
             const msgEl = document.getElementById('sq-flow-msg');
             if(msgEl) msgEl.textContent = "";
+            const review = document.getElementById('square-program-review');
+            if (review) { review.hidden = true; review.open = false; }
             renderSqGame();
         }
 
@@ -551,7 +553,8 @@
                 
                 if (tSq.length === 9) {
                     msg.setAttribute('data-lesson-activity', '');
-                    msg.innerHTML = "🎉 串接完成！真的太長啦！觀看動畫吧！ <button onclick='playSqAnimation()' class='ml-3 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-700 shadow-sm transition'>重新播放 ➔</button>";
+                    msg.innerHTML = "組裝完成，正方形動畫已播放。 <button type='button' onclick='playSqAnimation(true)' class='ml-3 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-700 shadow-sm transition'>播放正方形動畫</button>";
+                    document.getElementById('square-program-review')?.removeAttribute('hidden');
                     playSqAnimation();
                 }
                 renderSqGame();
@@ -625,10 +628,11 @@
             }
         }
 
-        function playSqAnimation() {
+        function playSqAnimation(showCanvas = false) {
             if (sqInterval) clearInterval(sqInterval);
             const svgContainer = document.getElementById('sq-svg-container');
             if(!svgContainer) return;
+            if (showCanvas) svgContainer.scrollIntoView({ block: 'center' });
             
             svgContainer.innerHTML = `
                 <div class="sim-badge">即時動畫</div>
@@ -694,7 +698,7 @@
                 feedback.textContent = "答對了。正方形有 4 條邊，每次轉 360° ÷ 4 = 90°。";
                 feedback.className = "text-xs font-semibold text-emerald-600 self-center animate-pulse";
             } else {
-                feedback.textContent = "哎呀，再想一想喔！往下方的「實戰設計區」實驗看看吧！💡";
+                feedback.textContent = "請再試一次。重複次數等於邊數，每次右轉的角度是 360° ÷ 邊數。";
                 feedback.className = "text-xs font-semibold text-rose-500 self-center";
             }
         }

@@ -211,6 +211,33 @@ test('flow hints show the sequence, decision or loop used in the practice', () =
   assert.match(hint('rep'), /讀取輸入值，存入 N.*數字和總和都設為 0.*重複N次.*數字加 1.*總和 = 總和 \+ 數字.*輸出總和/s);
 });
 
+test('the line drawing animation and program review become available after assembly', () => {
+  const { context, get } = loadLesson('1150703.html');
+  const html = fs.readFileSync(path.join(__dirname, '..', '1150703.html'), 'utf8');
+  assert.match(html, /id="pen-svg-container"[\s\S]*?<details id="pen-program-review"[^>]*\bhidden\b/);
+  const review = get('pen-program-review');
+  const animation = get('pen-svg-container');
+  const message = get('pen-flow-msg');
+  let scrolls = 0;
+  animation.scrollIntoView = () => { scrolls++; };
+  context.initPenGame();
+  assert.equal(review.hidden, true);
+  [1, 2, 3, 4, 5].forEach(id => context.tryPlacePenItem(id));
+  assert.equal(review.hidden, true);
+  context.tryPlacePenItem(6);
+  assert.equal(review.hasAttribute('hidden'), false);
+  assert.match(message.innerHTML, /播放直線動畫/);
+  assert.doesNotMatch(message.innerHTML, /右側/);
+  assert.match(animation.innerHTML, /<svg/);
+  assert.equal(scrolls, 0);
+  context.playPenAnimation(true);
+  assert.equal(scrolls, 1);
+  review.open = true;
+  context.initPenGame();
+  assert.equal(review.hidden, true);
+  assert.equal(review.open, false);
+});
+
 test('completed flow puzzles lead to standalone practice without revealing the blocks', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', '1150702.html'), 'utf8');
   assert.doesNotMatch(html, /成功！積木對照|(?:seq|sel|rep)-scratch-(?:wrapper|list)/);

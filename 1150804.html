@@ -268,7 +268,7 @@
             
             if (isCorrect) {
                 puz2Solved = true;
-                fb.innerHTML = '<span class="text-emerald-400">🎉 拼圖正確！已解鎖下方的積木組裝挑戰！</span>';
+                fb.innerHTML = '<span class="text-emerald-400">拼圖正確！可以開始「積木組裝挑戰」。</span>';
                 fb.classList.remove('hidden');
                 document.getElementById('btn-check-puzzle2').classList.add('hidden');
                 const btnLangToggle = document.getElementById('btn-toggle-puzzle-lang2');
@@ -560,7 +560,7 @@
                 container.innerHTML = `
                     <div class="col-span-full text-center text-slate-500 py-12 font-bold border-2 border-dashed border-slate-700 rounded-xl">
                         <i data-lucide="users" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
-                        ${drawnCount ? '候選已抽完。要重來，請按「依序填入座號」。' : '清單目前為空，請按左側「依序填入座號」。'}
+                        ${drawnCount ? '候選已抽完。要重來，請按「依序填入座號」。' : '清單目前為空，請按「依序填入座號」。'}
                     </div>
                 `;
                 lengthDisplay.innerText = '0';
@@ -940,7 +940,7 @@
                                                 <div class="bg-white p-4 rounded-full shadow-md mb-3 border border-slate-100 flex items-center justify-center">
                                                     <i data-lucide="lock" class="w-8 h-8 text-slate-400"></i>
                                                 </div>
-                                                <span class="text-slate-500 font-bold text-sm text-center px-4">完成左側拼圖即可解鎖</span>
+                                                <span class="text-slate-500 font-bold text-sm text-center px-4">排好虛擬碼即可解鎖</span>
                                             </div>
                                         </div>
                                     </div>
@@ -970,13 +970,13 @@
                                             
                                             <!-- 左半：Source Box -->
                                             <div class="flex flex-col gap-2 relative z-10">
-                                                <div class="text-slate-300 text-sm mb-1">點擊下方片段，把它們依序放入右側的「組裝區」：</div>
+                                                <div class="text-slate-300 text-sm mb-1">依序點選待排片段，放入「組裝區」。</div>
                                                 <div id="puzzle2-source" class="flex flex-wrap gap-2 min-h-[60px] p-4 bg-slate-900 rounded-xl border border-slate-700 shadow-inner"></div>
                                             </div>
                                             
                                             <!-- 右半：Target Box -->
                                             <div class="flex flex-col gap-2 relative z-10">
-                                                <div class="text-slate-400 text-xs font-bold uppercase tracking-widest flex items-center gap-1.5 mb-1"><i data-lucide="wrench" class="w-4 h-4"></i> 您的組合區域 (點擊可退回)：</div>
+                                                <div class="text-slate-400 text-xs font-bold uppercase tracking-widest flex items-center gap-1.5 mb-1"><i data-lucide="wrench" class="w-4 h-4"></i> 組裝區（點選片段可退回）</div>
                                                 <div id="puzzle2-target" class="flex flex-col gap-2 min-h-[180px] p-4 bg-slate-950/80 rounded-xl border-2 border-dashed border-slate-600"></div>
                                                 
                                                 <div class="mt-2 flex flex-col items-center gap-3">

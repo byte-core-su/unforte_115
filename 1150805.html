@@ -140,7 +140,7 @@
             if (isCorrect) {
                 puz1Solved = true;
                     document.getElementById('route-shuffle-logic').setAttribute('data-lesson-activity', '');
-                fb.innerHTML = '<span class="text-emerald-400">🎉 拼圖正確！已解鎖下方的積木碎片！</span>';
+                fb.innerHTML = '<span class="text-emerald-400">拼圖正確！可以開始選擇積木碎片。</span>';
                 fb.classList.remove('hidden');
                 document.getElementById('btn-check-puzzle1').classList.add('hidden');
                 const btnLangToggle = document.getElementById('btn-toggle-puzzle-lang1');
@@ -274,7 +274,7 @@
                 lucide.createIcons();
                 setTimeout(() => { if(fb) fb.innerHTML = ''; }, 1500);
             } else {
-                fb.innerHTML = '<span class="text-rose-400 font-bold animate-pulse"><i data-lucide="alert-circle" class="w-5 h-5 inline mr-1"></i> 不對喔，請再看一次上方的 A (解答提示)。</span>';
+                fb.innerHTML = '<span class="text-rose-400 font-bold animate-pulse"><i data-lucide="alert-circle" class="w-5 h-5 inline mr-1"></i> 請再讀一次這一步的提示，找出要補上的積木。</span>';
                 lucide.createIcons();
                 setTimeout(() => { if(fb) fb.innerHTML = ''; }, 2500);
             }
@@ -786,13 +786,13 @@
                                         
                                         <!-- 左半：Source Box -->
                                         <div class="flex flex-col gap-2 relative z-10">
-                                            <div class="text-slate-300 text-sm mb-1">請點擊下方片段，把它們依序放入右側的「組裝區」：</div>
+                                            <div class="text-slate-300 text-sm mb-1">依序點選待排片段，放入「組裝區」。</div>
                                             <div id="puzzle1-source" class="flex flex-wrap gap-2 min-h-[60px] p-4 bg-slate-900 rounded-xl border border-slate-700 shadow-inner"></div>
                                         </div>
                                         
                                         <!-- 右半：Target Box -->
                                         <div class="flex flex-col gap-2 relative z-10">
-                                            <div class="text-slate-400 text-xs font-bold uppercase tracking-widest flex items-center gap-1.5 mb-1"><i data-lucide="wrench" class="w-4 h-4"></i> 您的組合區域 (點擊可退回)：</div>
+                                                <div class="text-slate-400 text-xs font-bold uppercase tracking-widest flex items-center gap-1.5 mb-1"><i data-lucide="wrench" class="w-4 h-4"></i> 組裝區（點選片段可退回）</div>
                                             <div id="puzzle1-target" class="flex flex-col gap-2 min-h-[180px] p-4 bg-slate-950/80 rounded-xl border-2 border-dashed border-slate-600"></div>
                                             
                                             <div class="mt-auto pt-4 flex flex-col items-center gap-3">
