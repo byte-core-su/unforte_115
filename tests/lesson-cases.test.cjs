@@ -23,7 +23,7 @@ function loadLesson(filename) {
     toggleAttribute(name, enabled) { if (enabled) this.setAttribute(name, ''); else this.removeAttribute(name); },
     addEventListener(name, callback) { this.listeners[name] = callback; },
     appendChild() {}, append() {}, focus() {}, select() {}, cloneNode() { return node(); },
-    classList: { add() {}, remove() {}, replace() {} }
+    classList: { add() {}, remove() {}, replace() {}, toggle() {} }
   });
   const get = id => {
     if (!elements.has(id)) elements.set(id, node(id));
@@ -293,26 +293,45 @@ test('a finished structure reopens its flow after reload and can be replayed wit
   }
 });
 
-test('polygon transfer is needed after the worked shapes', () => {
+test('polygon progress reports what is missing and accepts any completed open triangle run', () => {
   const { context, get, finishDrawing } = loadLesson('1150703.html');
   const draw = angle => {
     get('poly-angle').value = angle;
     context.runPolygonLab();
     finishDrawing();
   };
+  const progress = get('poly-progress');
+  const next = get('poly-next-task');
+  const complete = () => progress.hasAttribute('data-lesson-activity');
   context.setPolygonPreset(3);
-  draw(90);
   draw(120);
+  assert.match(next.textContent, /試填 90°/);
+  assert.equal(get('poly-progress-trial').textContent, '未完成');
+  draw(100);
+  assert.equal(get('poly-progress-trial').textContent, '已完成');
+  assert.equal(get('poly-progress-triangle').textContent, '未完成');
+  assert.match(next.textContent, /改為 360° ÷ 3/);
+  draw(120);
+  assert.match(next.textContent, /選「正五邊形」/);
   context.setPolygonPreset(5);
   draw(72);
-  const feedback = get('poly-feedback');
-  assert.equal(feedback['data-lesson-activity'], undefined);
+  assert.match(next.textContent, /按「再產生一題」/);
+  context.setPolygonPreset(6);
+  draw(60);
+  assert.equal(complete(), false, 'a preset is not a generated challenge');
   context.newPolygonCase();
   const sides = Number(get('poly-n').value);
+  assert.match(next.textContent, new RegExp(`本次新題是正 ${sides} 邊形`));
   draw(360 / sides + 1);
-  assert.equal(feedback['data-lesson-activity'], undefined);
+  assert.equal(complete(), false);
+  context.setPolygonPreset(4);
+  draw(90);
+  context.setPolygonPreset(sides);
   draw(360 / sides);
-  assert.equal(feedback['data-lesson-activity'], '');
+  assert.equal(complete(), true);
+  assert.match(next.textContent, /可以按「開始積木實作」/);
+  context.setPolygonPreset(3);
+  assert.equal(complete(), true);
 });
 
 test('spiral requires an accurate prediction with the new increment', () => {

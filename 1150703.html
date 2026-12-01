@@ -221,6 +221,16 @@
                         <p class="text-sm text-slate-500 font-light mb-6 leading-relaxed">
                             選一個圖形，設定迴圈的<strong class="text-orange-600">「次數」</strong>與右轉的<strong class="text-indigo-600">「角度」</strong>，用探測車試畫<strong class="text-slate-700">正三角形、正五邊形、正六邊形</strong>。按下啟動後，看看線條能不能回到起點。
                         </p>
+                        <div id="poly-progress" class="mb-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+                            <h5 class="font-bold mb-2">本關進度</h5>
+                            <ol class="list-decimal pl-5 space-y-1">
+                                <li>觀察三角形未閉合 <strong id="poly-progress-trial" class="ml-2">未完成</strong></li>
+                                <li>修正三角形到閉合 <strong id="poly-progress-triangle" class="ml-2">未完成</strong></li>
+                                <li>畫出閉合的正五邊形 <strong id="poly-progress-pentagon" class="ml-2">未完成</strong></li>
+                                <li>按「再產生一題」並畫到閉合 <strong id="poly-progress-challenge" class="ml-2">未完成</strong></li>
+                            </ol>
+                            <p id="poly-next-task" class="mt-3 font-bold text-indigo-700">先選「正三角形」，試填 90°，等繪圖完成後觀察終點。</p>
+                        </div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
                             <!-- 左側：控制面板 -->
@@ -706,27 +716,46 @@
         // ====== 實戰程式設計區 (多邊形挑戰) ======
         let polyInterval = null;
         let polyPreviousSides = null;
-        const closedPolygons = new Set();
         let triangleTrial = false;
         let triangleCorrected = false;
+        let pentagonClosed = false;
         let polygonChallenge = null;
         let polygonChallengePassed = false;
 
+        function updatePolygonProgress() {
+            const steps = [
+                ['trial', triangleTrial, '先選「正三角形」，試填 90°，等繪圖完成後觀察終點。'],
+                ['triangle', triangleCorrected, '把三角形的轉角改為 360° ÷ 3 的結果，再畫一次。'],
+                ['pentagon', pentagonClosed, '選「正五邊形」，算出轉角並畫到閉合。'],
+                ['challenge', polygonChallengePassed, polygonChallenge === null
+                    ? '按「再產生一題」，再算出新圖形的轉角並畫到閉合。'
+                    : `本次新題是正 ${polygonChallenge} 邊形。填入對應的次數和轉角，畫到閉合。`]
+            ];
+            for (const [key, done] of steps) {
+                const label = document.getElementById('poly-progress-' + key);
+                label.textContent = done ? '已完成' : '未完成';
+                label.classList.toggle('text-emerald-700', done);
+            }
+            const next = steps.find(([, done]) => !done);
+            document.getElementById('poly-progress').toggleAttribute('data-lesson-activity', !next);
+            document.getElementById('poly-next-task').textContent = next?.[2] || '本關已達標，可以按「開始積木實作」。';
+        }
+
         function newPolygonCase() {
-            const choices = [6, 8, 10, 12].filter(sides => sides !== polyPreviousSides);
+            const choices = [6, 8, 10, 12].filter(sides => sides !== polyPreviousSides && sides !== polygonChallenge);
             polygonChallenge = choices[Math.floor(Math.random() * choices.length)];
             setPolygonPreset(polygonChallenge);
             document.getElementById('poly-feedback').textContent = `挑戰：畫出正 ${polygonChallenge} 邊形。先填每次的轉角，再啟動繪圖。`;
         }
 
         function setPolygonPreset(sides) {
-            if (polyInterval) clearInterval(polyInterval);
+            clearInterval(polyInterval);
+            polyInterval = null;
             document.getElementById('poly-question').textContent = sides
                 ? `要畫正 ${sides} 邊形，每次要右轉幾度才能閉合？`
                 : '選定邊數後，想想每次要右轉幾度，才能讓圖形閉合？';
             const nInput = document.getElementById('poly-n');
             const angleInput = document.getElementById('poly-angle');
-            if (sides !== polygonChallenge) polygonChallenge = null;
             if (sides) polyPreviousSides = sides;
             
             if (!sides) {
@@ -742,10 +771,12 @@
             const fb = document.getElementById('poly-feedback');
             fb.textContent = `已選擇目標：正 ${sides ? sides : 'N'} 邊形，請填寫旋轉角度！`;
             fb.className = "bg-indigo-600 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md";
+            updatePolygonProgress();
         }
 
         function runPolygonLab() {
-            if (polyInterval) clearInterval(polyInterval);
+            clearInterval(polyInterval);
+            polyInterval = null;
             
             const nInput = parseInt(document.getElementById('poly-n').value);
             const angleInput = parseFloat(document.getElementById('poly-angle').value);
@@ -807,33 +838,33 @@
             sprite.setAttribute("transform", `translate(${points[0].x}, ${points[0].y}) rotate(${points[0].angle})`);
 
             polyInterval = setInterval(() => {
-                if (step >= nInput) {
-                    clearInterval(polyInterval);
-                    const totalRotation = nInput * angleInput;
-                    if (Math.abs(totalRotation - 360) < 0.1 || (totalRotation > 360 && totalRotation % 360 === 0)) {
-                        fb.textContent = `✅ 圖形閉合了。重複 ${nInput} 次，每次轉 ${angleInput}°，一共轉了 ${totalRotation}°。`;
-                        fb.className = "bg-emerald-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
-                        if(formulaReveal) formulaReveal.classList.remove('hidden');
-                        if (Math.abs(totalRotation - 360) < 0.1) {
-                            closedPolygons.add(nInput);
-                            if (nInput === 3 && triangleTrial) triangleCorrected = true;
-                            if (nInput === polygonChallenge) {
-                                polygonChallengePassed = true;
-                                fb.textContent += ' 已完成新圖形挑戰。';
-                            }
-                        }
-                        if (closedPolygons.has(3) && closedPolygons.has(5) && triangleCorrected && polygonChallengePassed) fb.setAttribute('data-lesson-activity', '');
-                    } else {
-                        if (nInput === 3 && angleInput === 90) triangleTrial = true;
-                        fb.textContent = `終點沒有回到起點。用 360 ÷ ${nInput} 算出轉角，再畫一次。`;
-                        fb.className = "bg-amber-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
-                    }
-                    return;
-                }
                 step++;
                 pathString += ` L ${points[step].x} ${points[step].y}`;
                 path.setAttribute("d", pathString);
                 sprite.setAttribute("transform", `translate(${points[step].x}, ${points[step].y}) rotate(${points[step].angle})`);
+                if (step < nInput) return;
+                clearInterval(polyInterval);
+                polyInterval = null;
+                const totalRotation = nInput * angleInput;
+                const turnsOnce = Math.abs(totalRotation - 360) < 0.1;
+                const returned = Math.hypot(x - points[0].x, y - points[0].y) < 0.2;
+                polyPreviousSides = nInput;
+                if (turnsOnce) {
+                    if (nInput === 3 && triangleTrial) triangleCorrected = true;
+                    if (nInput === 5) pentagonClosed = true;
+                    const completedChallenge = nInput === polygonChallenge && !polygonChallengePassed;
+                    if (completedChallenge) polygonChallengePassed = true;
+                    fb.textContent = `✅ 圖形閉合了。重複 ${nInput} 次，每次轉 ${angleInput}°，一共轉了 ${totalRotation}°。` +
+                        (completedChallenge ? ' 已完成新圖形挑戰。' : '');
+                    fb.className = "bg-emerald-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
+                    formulaReveal.classList.remove('hidden');
+                } else {
+                    if (nInput === 3 && !returned) triangleTrial = true;
+                    fb.textContent = (returned ? '終點回到了起點。本題要沿外圍轉完一圈。' : '終點沒有回到起點。') +
+                        `用 360° ÷ ${nInput} 算出轉角，再畫一次。`;
+                    fb.className = "bg-amber-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
+                }
+                updatePolygonProgress();
             }, 600); 
         }
 

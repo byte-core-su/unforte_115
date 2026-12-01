@@ -813,7 +813,9 @@
       const hasResponse = new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4;
       let message = '';
       if (!demo) {
-        if (activity && !document.querySelector(activity.selector)) message = activity.pending;
+        if (activity && !document.querySelector(activity.selector)) {
+          message = typeof activity.pending === 'function' ? activity.pending() : activity.pending;
+        }
         else if (!continuesPart && step.response && !hasResponse) message = '請先在上方寫下一句具體的說明。';
         else if (missing.length) message = '繳交後，請勾選「已到班級平台繳交」。';
       }
