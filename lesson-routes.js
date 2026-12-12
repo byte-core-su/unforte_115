@@ -99,6 +99,7 @@
       parts: [
         { title: `${title}：看懂流程`, todo: demoTodo, nextLabel,
           completionAnchor: `#${name}-flow-completion`,
+          earlyCompletion: { anchor: `#${name}-demo-completion`, until: `#${name}-ipo-msg[data-lesson-activity]` },
           reviewTodo: '可重新排列流程圖，或按流程圖下方的「重做積木實作」。',
           reviewNextLabel: '重做積木實作',
           activity: activity(
@@ -109,9 +110,11 @@
               milestone('#sel-out:is([data-lesson-activity="fail"],[data-lesson-activity="both"])', '算出一次未及格的結果',
                 '換一組成績再按「判斷成績」，讓總分低於 60 分。')
             ] : [milestone(runs, name === 'seq' ? '算出平均數並核對預測' : '執行累加並核對預測',
-              name === 'seq' ? '輸入兩個數，預測平均數後按計算。' : '設定 N，預測總和後執行迴圈。')]),
-            milestone(`#${name}-ipo-msg[data-lesson-activity]`, '完成輸入、處理、輸出的 IPO 配對'),
-            milestone(`#${name}-flow-msg[data-lesson-activity]`, '排好流程圖並通過檢查')
+              name === 'seq' ? '輸入兩個數，預測平均數，再按「計算」核對。' : '設定 N，預測總和，再按「計算」核對。')]),
+            milestone(`#${name}-ipo-msg[data-lesson-activity]`, '完成輸入、處理、輸出的 IPO 配對',
+              '完成下方的「判斷 IPO」，再按「驗證配對」。'),
+            milestone(`#${name}-flow-msg[data-lesson-activity]`, '排好流程圖並通過檢查',
+              '依序排列上方的流程圖，並檢查順序。')
           ]
         ) },
         { title: practiceTitle, anchors: [simulator], resume: true, flowHint: () => window.structureFlowHint(name),
@@ -182,9 +185,9 @@
           milestone('#poly-progress-trial[data-lesson-activity]', '用 90° 畫三角形，觀察未閉合的結果'),
           milestone('#poly-progress-triangle[data-lesson-activity]', '修正轉角，讓三角形閉合'),
           milestone('#poly-progress-pentagon[data-lesson-activity]', '畫出閉合的正五邊形'),
-          milestone('#poly-progress-challenge[data-lesson-activity]', '按「再產生一題」，把新圖形畫到閉合')
+          milestone('#poly-progress-challenge[data-lesson-activity]', '按畫布下方的「3. 再產生一題」，把新圖形畫到閉合')
         ]),
-        todo: '先試畫一次未閉合的三角形，例如右轉 90 度，再修正到閉合。接著畫五邊形，最後按「再產生一題」完成新圖形。「本關進度」會標出還差哪一步。',
+        todo: '先用 90 度試畫三角形，再修正到閉合。接著畫五邊形，最後按畫布下方的「3. 再產生一題」完成新圖形。',
         checks: ['觀察三角形未閉合，再修正到閉合', '五邊形和新抽到的圖形都能畫到閉合'],
         hints: ['每次轉角用 360 ÷ 邊數。'] },
       program({
@@ -198,11 +201,14 @@
         activity: achieved('#spiral-feedback', '畫過示範和新題，再答對新題的移動點數。', [
           milestone('#spiral-feedback:is([data-lesson-count="1"],[data-lesson-count="2"])', '執行並畫完一種角度的螺旋',
             '選一個角度，按「啟動螺旋繪圖」，等圖畫完。'),
-          milestone('#spiral-feedback[data-lesson-challenge]', '用「再產生一題」預測指定輪次的移動點數，再畫圖核對'),
+          milestone('#spiral-feedback[data-lesson-challenge]', '用「再產生一題」預測指定輪次的移動點數，再畫圖核對',
+            () => document.querySelector('#spiral-prediction-task:not([hidden])')
+              ? '填寫這一題的移動點數，再按「啟動螺旋繪圖」核對。'
+              : '按畫布下方的「3. 再產生一題」。頁面會帶你到預測欄。'),
           milestone('#spiral-feedback[data-lesson-count="2"]', '用兩種不同角度完成繪圖',
             '換一個還沒畫過的角度，重新執行並等圖畫完。')
         ]),
-        todo: '先畫一次螺旋，再按「再產生一題」。依照每次增加的點數，預測指定那一輪會走幾點，再執行確認。',
+        todo: '先畫一次螺旋，再按畫布下方的「3. 再產生一題」。預測指定輪次的移動點數後，再按「啟動螺旋繪圖」。',
         checks: ['試過兩種螺旋', '答對新題指定的移動長度'],
         hints: ['從 0 開始，每次用同一個增加量更新長度。'] },
       program({
@@ -214,10 +220,13 @@
       { title: '換參數畫曼陀羅', anchors: [{ up: '#route-mandala-parameters' }],
         activity: achieved('#mandala-feedback', '畫完兩組不同參數的圖形，並答對新題的總邊數。', [
           milestone('#mandala-feedback:is([data-lesson-count="1"],[data-lesson-count="2"])', '選好邊數和圖形數，執行並畫完一組曼陀羅'),
-          milestone('#mandala-feedback[data-lesson-challenge]', '按「再產生一題」，預測新圖形的總邊數並執行核對'),
+          milestone('#mandala-feedback[data-lesson-challenge]', '預測新圖形的總邊數並執行核對',
+            () => document.querySelector('#mandala-prediction-task:not([hidden])')
+              ? '填寫總邊數，再按「執行繪圖」核對。'
+              : '按畫布下方的「3. 再產生一題」。頁面會帶你到預測欄。'),
           milestone('#mandala-feedback[data-lesson-count="2"]', '畫完兩組不同參數的曼陀羅', '更換邊數或圖形數，再執行一次。')
         ]),
-        todo: '先用一組邊數 N 和圖形數 X 畫一次。再按「再產生一題」，比較哪個參數變了，預測新圖形的總邊數。',
+        todo: '先用一組邊數 N 和圖形數 X 畫一次。再按畫布下方的「3. 再產生一題」，預測總邊數並按「執行繪圖」核對。',
         checks: ['畫了兩組不同設定的圖形', '答對新題的總邊數'],
         hints: ['N 決定每個小圖形的邊數，X 決定一圈畫幾個。'] },
       { title: '曼陀羅延伸', anchors: [{ up: '#route-rainbow-mandala' }], optional: true,

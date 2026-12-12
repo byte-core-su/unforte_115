@@ -469,7 +469,10 @@
     (guideHeading || guide || main).before(progress);
 
     const completionSlot = () => {
-      const anchor = viewedPart()?.completionAnchor;
+      const part = viewedPart();
+      const early = part?.earlyCompletion;
+      const anchor = early && viewing === null && !document.querySelector(early.until)
+        ? early.anchor : part?.completionAnchor;
       return anchor ? findAnchor(anchor) : null;
     };
 
@@ -867,6 +870,7 @@
       const part = viewedPart();
       const continuesPart = hasNextPart() && !step.optional;
       const activity = continuesPart ? part.activity : step.activity;
+      if (part?.earlyCompletion) placeControls();
       const boxes = [...completion.querySelectorAll('[data-check]')];
       const hasResponse = new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4;
       const wording = text => typeof text === 'function' ? text() : text;
@@ -900,6 +904,7 @@
       if (status.textContent !== message) status.textContent = message;
       status.toggleAttribute?.('data-ready', !blocked);
       button.disabled = blocked;
+      button.hidden = blocked && Boolean(part?.earlyCompletion);
       return !blocked;
     }
 

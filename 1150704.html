@@ -65,17 +65,16 @@
                     <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
                         <div class="lg:col-span-2 space-y-5">
                             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                                <h5 class="text-sm font-bold text-slate-700 mb-3">1. 選擇特殊角度</h5>
+                                <h5 class="text-sm font-bold text-slate-700 mb-3">1. 選擇轉角</h5>
                                 <div class="flex flex-wrap gap-2 mb-6">
                                     <button onclick="setSpiral(90)" class="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-300 rounded hover:bg-slate-200 transition text-xs font-bold shadow-sm">方形螺旋 (90°)</button>
                                     <button onclick="setSpiral(120)" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded hover:bg-emerald-100 transition text-xs font-bold shadow-sm">三角螺旋 (120°)</button>
                                     <button onclick="setSpiral(72)" class="px-3 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 rounded hover:bg-sky-100 transition text-xs font-bold shadow-sm">五角星螺旋 (72°)</button>
                                     <button onclick="setSpiral(95)" class="px-3 py-1.5 bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 rounded hover:bg-fuchsia-100 transition text-xs font-bold shadow-sm">魔法螺旋 (95°)</button>
-                                    <button onclick="newSpiralCase()" class="px-3 py-1.5 bg-indigo-100 text-indigo-700 border border-indigo-200 rounded hover:bg-indigo-200 transition text-xs font-bold shadow-sm">再產生一題</button>
                                     <button onclick="setSpiral(90)" class="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-300 rounded hover:bg-slate-200 transition text-xs font-bold shadow-sm">固定示範</button>
                                 </div>
 
-                                <h5 class="text-sm font-bold text-slate-700 mb-3">2. 確認本題資料</h5>
+                                <h5 class="text-sm font-bold text-slate-700 mb-3">2. 確認本題資料並繪圖</h5>
                                 <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-sm text-slate-700">
                                     <label for="spiral-angle" class="flex items-center justify-between gap-3 font-bold">
                                         每次右轉
@@ -104,6 +103,10 @@
                             </div>
                             <div id="spiral-feedback" class="bg-slate-800 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md">
                                 選一個轉角，觀察螺旋怎麼變化。
+                            </div>
+                            <div class="lesson-next-case">
+                                <button type="button" id="spiral-new-case" onclick="newSpiralCase()" aria-controls="spiral-prediction-task">3. 再產生一題</button>
+                                <p>看完第一張圖後，換一題預測移動點數。</p>
                             </div>
                         </div>
                     </div>
@@ -137,6 +140,7 @@
             document.getElementById('spiral-prediction-task').hidden = false;
             document.getElementById('spiral-prediction-prompt').textContent = `挑戰：第 ${spiralChallengeRound} 次移動時，會走幾點？`;
             document.getElementById('spiral-feedback').textContent = '依照本題資料填入預測。第一段比長度起始值多一個增加量。';
+            document.getElementById('spiral-prediction').focus();
         }
 
         function setSpiral(angle) {
@@ -221,7 +225,7 @@
                     if (spiralAngles.size >= 2 && spiralChallengePassed) fb.setAttribute('data-lesson-activity', '');
                     fb.textContent = isChallenge
                         ? `預測正確。第 ${spiralChallengeRound} 次移動了 ${spiralChallengeRound * spiralIncrement} 點，螺旋畫好了。`
-                        : `使用 ${angle}° 的螺旋畫好了。接著按「再產生一題」練習預測。`;
+                        : `使用 ${angle}° 的螺旋畫好了。按下方的「3. 再產生一題」練習預測。`;
                     fb.className = "bg-emerald-600 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
                     return;
                 }

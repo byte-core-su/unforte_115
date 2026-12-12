@@ -86,6 +86,9 @@ for (const page of pages) {
       assert.equal(step.parts[0].reviewNextLabel, '重做積木實作');
       assert.equal(step.parts[0].completionAnchor, `#${id}-flow-completion`);
       assert.ok(html.includes(`id="${id}-flow-completion"`));
+      assert.equal(step.parts[0].earlyCompletion.anchor, `#${id}-demo-completion`);
+      assert.equal(step.parts[0].earlyCompletion.until, `#${id}-ipo-msg[data-lesson-activity]`);
+      assert.ok(html.includes(`id="${id}-demo-completion" data-l2-progress`));
       assert.ok(step.parts[0].activity.selector.includes(`#${id}-flow-msg[data-lesson-activity]`));
       assert.equal(step.parts[1].anchors[0], `#${id}-block-program`);
       assert.equal(step.parts[1].resume, true);
@@ -111,6 +114,15 @@ for (const page of pages) {
     assert.ok(html.includes('id="route-spiral-prediction"'));
     assert.ok(spiral.activity.selector.includes('#spiral-feedback[data-lesson-activity]'));
     assert.doesNotMatch(html, /src="spiral-blocks\.js"|id="loop-target-container"/);
+  }
+  const redraw = {
+    '1150703.html': ['poly', 'poly-angle'],
+    '1150704.html': ['spiral', 'spiral-prediction-task'],
+    '1150705.html': ['mandala', 'mandala-prediction-task']
+  }[page];
+  if (redraw) {
+    const [prefix, input] = redraw;
+    assert.match(html, new RegExp(`id="${prefix}-feedback"[^>]*>[^<]*</div>\\s*<div class="lesson-next-case">\\s*<button[^>]*id="${prefix}-new-case"[^>]*aria-controls="${input}"[^>]*>3\\. 再產生一題</button>`));
   }
   for (const answer of ({
     '1150703.html': [/正多邊形積木範例/],

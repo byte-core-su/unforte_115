@@ -564,6 +564,34 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 
 .lesson-route__actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 
+.lesson-next-case {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-top: .75rem;
+  padding: .875rem;
+  border: 1px solid #c7d2fe;
+  border-radius: .75rem;
+  background: #eef2ff;
+}
+
+.lesson-next-case p { margin: 0; color: #334155; font-size: .875rem; }
+
+.lesson-next-case button {
+  min-height: 2.75rem;
+  padding: .55rem 1rem;
+  border-radius: .5rem;
+  background: #4338ca;
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lesson-next-case button:hover { background: #3730a3; }
+.lesson-next-case button:focus-visible { outline: 2px solid #4338ca; outline-offset: 2px; }
+
 .lesson-route__actions button,
 .lesson-route__actions a,
 .lesson-route__hints button {

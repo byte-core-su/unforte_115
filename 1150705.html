@@ -259,8 +259,9 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="flex flex-wrap gap-2 mb-6"><button type="button" onclick="newMandalaCase()" class="text-xs font-bold bg-indigo-100 text-indigo-700 px-3 py-2 rounded">再產生一題</button><button type="button" onclick="setMandalaPreset(4, 12)" class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-2 rounded">固定示範</button></div>
+                                <button type="button" onclick="setMandalaPreset(4, 12)" class="mb-6 text-xs font-bold bg-slate-100 text-slate-700 px-3 py-2 rounded">固定示範</button>
 
+                                <h5 class="text-sm font-bold text-slate-700">2. 執行繪圖</h5>
                                 <div id="mandala-prediction-task" class="mt-4 text-sm font-bold text-slate-700" hidden>
                                     <label for="mandala-prediction" class="lesson-question" data-question-label="預測題">畫完整個曼陀羅，畫筆一共會畫幾條邊？</label>
                                     <input id="mandala-prediction" type="number" min="1" step="1" class="mt-2 block w-28 rounded-lg border border-slate-300 px-3 py-2">
@@ -284,7 +285,11 @@
                                 </div>
                             </div>
                             <div id="mandala-feedback" class="bg-slate-800 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md">
-                                改一個設定，按「執行」，看看畫出的圖形有什麼不同。
+                                選好設定後，按「執行繪圖」。
+                            </div>
+                            <div class="lesson-next-case">
+                                <button type="button" id="mandala-new-case" onclick="newMandalaCase()" aria-controls="mandala-prediction-task">3. 再產生一題</button>
+                                <p>看完第一張圖後，換一題預測總邊數。</p>
                             </div>
                         </div>
                     </div>
@@ -710,7 +715,8 @@
             }
             mandalaChallenge = true;
             document.getElementById('mandala-prediction-task').hidden = false;
-            document.getElementById('mandala-feedback').textContent = '這次換了一個參數。先預測總邊數，再執行。';
+            document.getElementById('mandala-feedback').textContent = '這次換了一個參數。先預測總邊數，再按「執行繪圖」。';
+            document.getElementById('mandala-prediction').focus();
         }
         const shapeNameMap = { 3: '三角形', 4: '方形', 5: '五邊形', 6: '六邊形' };
 
@@ -919,7 +925,7 @@
                             } else {
                                 feedbackElement.textContent = isChallenge
                                     ? `預測正確。一共畫了 ${shapeSides * count} 條邊。`
-                                    : '曼陀羅畫好了。接著按「再產生一題」換一個參數。';
+                                    : '曼陀羅畫好了。接著按下方的「3. 再產生一題」。';
                                 feedbackElement.className = "bg-emerald-600 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
                             }
                         }

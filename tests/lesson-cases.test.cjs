@@ -315,7 +315,7 @@ test('polygon progress reports what is missing and accepts any completed open tr
   assert.match(next.textContent, /選「正五邊形」/);
   context.setPolygonPreset(5);
   draw(72);
-  assert.match(next.textContent, /按「再產生一題」/);
+  assert.match(next.textContent, /按畫布下方的「3\. 再產生一題」/);
   context.setPolygonPreset(6);
   draw(60);
   assert.equal(complete(), false, 'a preset is not a generated challenge');
