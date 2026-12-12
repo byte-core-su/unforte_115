@@ -118,8 +118,9 @@
         frame(drawSquare(1) + drawPentagon(1), '每條邊等長，各轉滿 360°，最後一條邊接回起點。')
       ];
     }],
-    '1150704.html': [12, ([run]) => {
+    '1150704.html': [16, ([run]) => {
       const lengths = run.rows.map(row => row[1]);
+      const { start, growth } = run.input;
       let distance = 0;
       const total = lengths.reduce((sum, value) => sum + value, 0);
       const labels = lengths.map((length, index) => {
@@ -130,13 +131,16 @@
         return label;
       });
       const drawSpiral = (from, to) => plot('螺旋路徑', run, from, to, {
-        labels, parameters: `每次多走 ${run.input.growth} 步、轉 90°，重複 ${lengths.length} 次`
+        labels, parameters: `每輪增加 ${growth} 點、移動後右轉 90°，共 ${lengths.length} 輪`
       });
       return [
-        frame(drawSpiral(0), '用變數記住要走幾步，先從 0 開始，每輪加 10 再走。'),
-        frame(drawSpiral(0, labels[2].at), '前三段走 10、20、30 步。走完一段就轉 90°。'),
-        frame(drawSpiral(labels[2].at, 1), '畫筆繼續往外走，線段加長的規則一樣。'),
-        frame(drawSpiral(1), '看線條旁的數字。八段依序從 10 加到 80 步，畫成一個方形螺旋。')
+        frame(metric('將「長度」設為', `${start} 點`) + drawSpiral(0),
+          '變數「長度」記住這一輪要移動幾點。「設為」會把原來的值換成指定的值。'),
+        frame(metric(`將「長度」增加 ${growth} 點`, `${start} ＋ ${growth} ＝ ${lengths[0]}`) + drawSpiral(0, labels[0].at),
+          `「增加」是在目前的值上加 ${growth}。先加再移動，所以第一段走 ${lengths[0]} 點。`),
+        frame(drawSpiral(labels[0].at, labels[2].at), `每輪都先更新「長度」再移動。前三段走 ${lengths.slice(0, 3).join('、')} 點。`),
+        frame(drawSpiral(labels[2].at, 1), '後面每一段都用同樣的順序，畫筆繼續往外走。'),
+        frame(drawSpiral(1), '接下來先排出逐段移動的積木，再用變數「長度」記住每一段要走幾點。')
       ];
     }],
     '1150705.html': [13, ([triangle, pentagon]) => {
@@ -165,11 +169,12 @@
       ];
     }],
     '1150801.html': [null, ([found, missing]) => {
-      const before = [4, 6];
-      const latest = 5;
-      const after = [...before, latest];
+      const { items, registrationExample } = window.CourseScenarios.active.inventory;
+      const after = registrationExample.map(key => items[key].label);
+      const before = after.slice(0, -1);
+      const latest = after.at(-1);
       const operations = [
-        ['起始清單', after, [], '先讀清單。項次從第 1 項開始。'],
+        ['點數清單', [4, 6, 5], [], '接下來用點數清單練習四種操作。項次從第 1 項開始。'],
         ['添加', [4, 6, 5, 7], [3], '把 7 加到最後，原來的三項都留在原位。'],
         ['插入', [4, 6, 9, 5, 7], [2], '把 9 插在第 3 項，原本在第 3 項的 5 往後移。'],
         ['替換', [4, 7, 9, 5, 7], [1], '把第 2 項的 6 換成 7，項目數不變。'],
@@ -183,10 +188,10 @@
           last ? run.text : `找 ${run.input.target}，第 ${index} 項是 ${value}，繼續往下找。`, 2, '逐項搜尋');
       };
       return [
-        frame(metric('變數「最新點數」', before.at(-1)) + tiles('清單「點數紀錄」', before),
-          '已經有 4、6 兩筆。變數記最新的 6，清單按順序保留兩筆。', 3.5, '變數與清單'),
-        frame(metric('變數「最新點數」', latest) + tiles('清單「點數紀錄」', after, after.length - 1),
-          '又記一筆 5。變數的 6 被換成 5；清單在末端多一筆，第 2 項還是 6。', 4, '變數與清單'),
+        frame(metric('變數「最後登記」', before.at(-1)) + tiles('清單「登記紀錄」', before),
+          '已登記兩件裝備。變數「最後登記」只記最新一件，清單按順序保留兩筆。', 3.5, '變數與清單'),
+        frame(metric('變數「最後登記」', latest) + tiles('清單「登記紀錄」', after, after.length - 1),
+          `登記「${items[registrationExample.at(-1)].name}」後，變數換成這件裝備，清單在末端多一筆，前兩筆都還在。`, 4, '變數與清單'),
         ...operations.map(([label, data, active, caption]) => frame(tiles(label, data, active), caption, 2.4, '清單操作')),
         ...[found, missing].flatMap(run => run.rows.map(([index, value]) => compare(run, index, value))),
         frame(tiles('整理後的清單', found.input.data) + metric('找 7', found.text) + metric('找 8', missing.text),

@@ -7,7 +7,6 @@
     'control-selection': { title: '選擇結構' },
     'control-repetition': { title: '重複結構' },
     'loop-repeat': { title: '重複幾次？把相同動作交給迴圈' },
-    variables: { title: '變數', file: 'series/scratch/videos/scratch-variables-yunjhe-v1.mp4' },
     lists: { title: '清單', file: 'series/scratch/videos/scratch-lists-yunjhe-v1.mp4' },
     'search-linear': { title: '循序搜尋' },
     'bubble-sort': { title: '氣泡排序', file: 'series/sorting/videos/bubble-sort.mp4' },
@@ -23,12 +22,10 @@
       ['control-repetition', '找出每一輪都做的動作，以及輪數做完才做的動作。回到本課，用同樣方法看累加程式。']
     ],
     '1150703.html': [['loop-repeat', '影片中「前進、收星」做完才算一輪。畫多邊形時，一輪做的是「走一段、轉一個角」。']],
-    '1150704.html': [['variables', '比較「設為」和「增加」的效果。再想想本課的邊長要在畫線前還是畫線後增加。']],
     '1150705.html': [['custom-block-repeat', '影片把一整次跳躍重複多遍。本課要先完成一個小圖形，再把整個圖形旋轉重畫。']],
     '1150706.html': [['custom-block-height', '同一套積木，改輸入就能跳出不同高度。回到本課，先只改一個參數，比較防禦網有什麼變化。']],
     '1150801.html': [
       ['lists', '看看背包怎麼依順序保留多件道具。刪掉一件後，後面的道具編號會怎麼變？'],
-      ['variables', '「設為」會換掉變數原先的值。和清單比較，哪一個能保留每筆登記紀錄？'],
       ['search-linear', '沿著清單從第 1 項逐一比對。回到本課，分別試一次找到和找不到的資料。']
     ],
     '1150802.html': [['lists', '刪除或替換道具會影響清單中的位置與內容。回到本課，先預測改動第 3 項會影響哪一個音。']],
@@ -39,6 +36,7 @@
   };
 
   function mountLessonVideos(card, clips, startButton) {
+    if (!clips?.length) return;
     const details = document.createElement('details');
     details.className = 'learning-guide__video';
     const summary = clips.length === 1 ? videos[clips[0][0]].title : `一分鐘認識（${clips.length} 集）`;

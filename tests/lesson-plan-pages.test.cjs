@@ -39,8 +39,13 @@ for (const grade of [7, 8]) {
     const context = vm.createContext({ document, window, location });
     vm.runInContext(assessments, context);
     vm.runInContext(guides, context);
-    assert.match(player.innerHTML, /<video controls playsinline preload="none"><\/video>/, `${id}: optional inline concept video`);
-    assert.equal((player.innerHTML.match(/<option /g) || []).length, ['g7-02', 'g8-01'].includes(id) ? 3 : 0);
+    if (id === 'g7-04') {
+      assert.equal(player.innerHTML, undefined, `${id}: the required spiral preview teaches variables in the lesson context`);
+    } else {
+      assert.match(player.innerHTML, /<video controls playsinline preload="none"><\/video>/, `${id}: optional inline concept video`);
+      assert.equal((player.innerHTML.match(/<option /g) || []).length, ({ 'g7-02': 3, 'g8-01': 2 })[id] ?? 0);
+      assert.doesNotMatch(player.innerHTML, /<option[^>]*>變數<\/option>/);
+    }
     vm.runInContext(fs.readFileSync(path.join(root, 'lesson-labels.js'), 'utf8'), context);
     vm.runInContext(routes, context);
     const steps = window.LessonRoutes[page];

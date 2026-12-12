@@ -196,6 +196,13 @@ for (const page of pages) {
   for (const file of ['block-program-tasks.js', 'block-program.js', 'lesson-preview.js']) vm.runInNewContext(read(file), runtime);
   const host = { append(root) { this.preview = root; } };
   for (const page of pages) assert.ok(window.LessonPreview.mount(page, host), `${page}: the required preview must load`);
+  window.LessonPreview.mount('1150704.html', host);
+  assert.match(host.preview.innerHTML, /將「長度」設為<\/span><strong>0 點/);
+  assert.match(host.preview.innerHTML, /將「長度」增加 10 點<\/span><strong>0 ＋ 10 ＝ 10/);
+  assert.match(host.preview.innerHTML, /前三段走 10、20、30 點/);
+  window.LessonPreview.mount('1150801.html', host);
+  assert.match(host.preview.innerHTML, /變數「最後登記」<\/span><strong>導航晶片<\/strong>[\s\S]*?清單「登記紀錄」/);
+  assert.match(host.preview.innerHTML, /變數「最後登記」<\/span><strong>補給包<\/strong>[\s\S]*?<li>🔫 雷射光槍<\/li><li>導航晶片<\/li><li class="is-active">補給包<\/li>/);
   let completions = 0;
   const preview = window.LessonPreview.mount('1150702.html', host, { required: true, onComplete: () => completions++ });
   assert.match(host.preview.innerHTML, /6 ÷ 3 ＝ 2/);

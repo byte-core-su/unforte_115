@@ -64,6 +64,7 @@
     },
     inventory: {
       kind: '裝備', supplement: '補給',
+      registrationExample: ['tool', 'chip', 'pack'],
       items: {
         supply: item('能量電池', '🔋', { practice: '電池', collect: '收集能量電池' }),
         priority: item('基礎防護罩', '🛡️', { search: '防護罩', practice: '護盾' }),

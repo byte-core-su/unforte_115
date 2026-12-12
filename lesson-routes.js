@@ -33,9 +33,9 @@
   });
 
   function listWarmup() {
-    const { tool, chip, pack } = window.CourseScenarios.active.inventory.items;
+    const { items, registrationExample } = window.CourseScenarios.active.inventory;
     return {
-      items: [tool.label, chip.label, pack.label],
+      items: registrationExample.map(key => items[key].label),
       correct: Math.floor(Math.random() * 2)
     };
   }
