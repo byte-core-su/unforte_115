@@ -695,13 +695,55 @@
   } });
 
   const spiral = tasks['1150704.html'];
+  spiral.draftVersion = 1;
   assembly(spiral, {
-    repeatBlock: controlled('重複 {8} 次', (state, body) => each(8, body, state))
-  }, { repeatBlock: ['update', 'draw'] }, { goal: ['start', 'repeatBlock'], pass: state => {
-    if (!spiral.pass(state)) return false;
-    return state.rows[0][1] === state.input.start + state.input.growth &&
-      state.rows.at(-1)[1] === state.length;
+    pen: command('pen', '清除筆跡', shape),
+    start: command('variable', '變數 [長度] 設為 {□}', (state, _, __, value) => { state.length = value; }, ['長度']),
+    repeatBlock: controlled('重複 {□} 次', (state, body, value) => {
+      if (!Number.isInteger(value) || value < 0 || value > 120) throw new Error('重複次數請使用 0 到 120 的整數。');
+      each(value, body, state);
+    }),
+    update: command('variable', '變數 [長度] 改變 {□}', (state, _, __, value) => {
+      state.length = needs(state.length, '長度') + value;
+    }, ['長度']),
+    draw: command('motion', '移動 {□} 點', (state, _, __, value) => {
+      advance(value)(state);
+      state.rows.push([state.rows.length + 1, value]);
+    }),
+    corner: command('motion', '右轉 {□} 度', (state, _, __, value) => rotate(value)(state))
+  }, { repeatBlock: ['update', 'draw', 'corner'] }, { goal: ['pen', 'start', 'repeatBlock'], pass: state => {
+    if (!spiral.pass(state) || state.rows[0][1] !== state.input.start + state.input.growth ||
+        state.rows.at(-1)[1] !== state.length || Math.abs(state.heading - 4 * Math.PI) > .001) return false;
+    const reference = {};
+    shape(reference);
+    for (const [, length] of state.rows) {
+      move(reference, length);
+      turn(reference, 90);
+    }
+    return shapeSame(state, reference);
   } });
+  const spiralAssembly = spiral.assembly;
+  spiral.assembly = (config, saved) => {
+    const { task, draft } = spiralAssembly(config, saved);
+    task.values = {
+      slots: [['start', '設為的值'], ['repeatBlock', '重複次數'], ['update', '增加的值'], ['draw', '移動點數'], ['corner', '右轉角度']],
+      choices: {
+        start: { label: '初始長度', read: state => state.input.start },
+        growth: { label: '每次增加', read: state => state.input.growth },
+        length: { label: '長度', variable: '長度', read: state => state.length },
+        zero: { label: '0', read: () => 0 },
+        eight: { label: '8', read: () => 8 },
+        ninety: { label: '90', read: () => 90 }
+      },
+      solution: ['start', 'eight', 'growth', 'length', 'ninety']
+    };
+    if (!Array.isArray(draft?.blocks) || draft.version === task.draftVersion) return { task, draft };
+    const blocks = draft.blocks.flatMap(id => id === 'start' ? ['pen', id] : id === 'draw' ? [id, 'corner'] : [id]);
+    const parents = { ...draft.parents };
+    if (parents.start) parents.pen = parents.start;
+    if (parents.draw) parents.corner = parents.draw;
+    return { task, draft: { ...draft, blocks, parents } };
+  };
 
   const design = tasks['1150705.html'];
   assembly(design, {

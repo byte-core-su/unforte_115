@@ -7,10 +7,21 @@
   }
 
   const declarationMessage = names => '請先新增變數：' + names.join('、') + '。';
+  const choiceAt = (choices, id) => typeof id === 'string' && Object.hasOwn(choices, id) ? choices[id] : undefined;
 
   function execute(task, program, input, variables = [], branchChoices, operands, parents = {}) {
     const state = { input, rows: [], text: '' };
     const addition = task.addition;
+    const values = task.values;
+    const declared = new Set(variables);
+    const getValue = slot => {
+      const choice = choiceAt(values.choices, operands?.[slot]);
+      if (!choice) throw new Error(`請在「${values.slots[slot][1]}」的空格放入數值積木。`);
+      if (choice.variable && !declared.has(choice.variable)) throw new Error(declarationMessage([choice.variable]));
+      const value = choice.read(state);
+      if (!Number.isFinite(value)) throw new Error(`「${choice.label}」還沒有可用的數值。`);
+      return value;
+    };
     const run = ids => {
       for (const id of ids) {
         if (state.stopped) break;
@@ -22,13 +33,15 @@
           state.additionCorrect = addition.solution.every(operand => operands.includes(operand));
         }
         const block = task.blocks[id];
-        if (block.control) block.control(state, () => run(program.filter(child => parents[child] === id)));
-        else block.run(state, branchChoices, operands);
+        const slot = values?.slots.findIndex(([blockId]) => blockId === id) ?? -1;
+        const value = slot >= 0 ? getValue(slot) : undefined;
+        if (block.control) block.control(state, () => run(program.filter(child => parents[child] === id)), value);
+        else block.run(state, branchChoices, operands, value);
       }
     };
     try {
       if (!program.length) throw new Error('先加入積木，再執行。');
-      const missing = missingVariables(task, program, new Set(variables));
+      const missing = missingVariables(task, program, declared);
       if (missing.length) throw new Error(declarationMessage(missing));
       if (task.loop) {
         const { before, times } = task.loop;
@@ -70,9 +83,10 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const textLabel = label => label.replace(/[{}\[\]<>]/g, '');
 
-  function labelMarkup(label) {
+  function labelMarkup(label, emptySlot) {
     return label.split(/(\{[^}]+\}|\[[^\]]+\]|<[^>]+>|⚑)/).map(part => {
       if (part === '⚑') return '<span class="block-program__flag" aria-label="綠旗">⚑</span>';
+      if (part === '{□}' && emptySlot) return emptySlot;
       const shape = { '{': 'value', '[': 'menu', '<': 'condition' }[part[0]];
       return shape ? `<span class="block-program__field is-${shape}">${escape(part.slice(1, -1))}</span>` : escape(part);
     }).join('');
@@ -102,7 +116,8 @@
     }));
     const sameBranch = !task.branch || task.branch.solution.every((id, index) => branchChoices?.[index] === id);
     const sameAddition = !task.addition || results.every(({ result }) => result.additionCorrect === true);
-    const sameOrder = sameBranch && sameAddition && task.goal.length === program.length && task.goal.every((id, index) => id === program[index]);
+    const sameValues = !task.values || task.values.solution.every((id, index) => operands?.[index] === id);
+    const sameOrder = sameBranch && sameAddition && sameValues && task.goal.length === program.length && task.goal.every((id, index) => id === program[index]);
     const missing = task.goal.filter(id => !program.includes(id));
     return { results, sameOrder, missing };
   }
@@ -119,6 +134,15 @@
     if (freeAssembly && task.assembly) ({ task, draft } = task.assembly(task, draft));
     const branch = task.branch;
     const addition = task.addition;
+    const values = task.values;
+    const operandSlots = values?.slots || (addition ? operandSides.map(side => [addition.id, side]) : []);
+    const operandChoices = values?.choices || Object.fromEntries(Object.entries(addition?.choices || {})
+      .map(([id, label]) => [id, { label, variable: label }]));
+    const operandLabel = id => choiceAt(operandChoices, id)?.label;
+    const operandReady = id => {
+      const choice = choiceAt(operandChoices, id);
+      return Boolean(choice && (!choice.variable || declared.has(choice.variable)));
+    };
     const palette = Object.entries(task.blocks);
     const variableNames = task.variables || [];
     const savedVariables = Array.isArray(draft?.variables) ? draft.variables : [];
@@ -157,11 +181,11 @@
       return branch && program.includes(branch.id) && typeof id === 'string' && Object.hasOwn(branch.outcomes, id) ? id : null;
     });
     if (branchChoices[0] === branchChoices[1]) branchChoices[1] = null;
-    const operands = operandSides.map((_, index) => {
+    const operands = operandSlots.map(([owner], index) => {
       const id = draft?.operands?.[index];
-      return addition && program.includes(addition.id) && typeof id === 'string' &&
-        Object.hasOwn(addition.choices, id) && declared.has(addition.choices[id]) ? id : null;
+      return program.includes(owner) && operandReady(id) ? id : null;
     });
+    const slotIsPlaced = slot => program.includes(operandSlots[slot]?.[0]);
     const sameExercise = draft?.version === task.draftVersion;
     const runs = sameExercise && Array.isArray(draft?.runs) ? draft.runs.filter(entry =>
       typeof entry?.key === 'string' && entry.key.length <= 1000 &&
@@ -200,9 +224,9 @@
         }).join('')}${branch ? `<div class="block-program__category is-variable"><h5>分支結果</h5>
           <p>拖入分支，或先點結果積木，再點放置位置。</p>
           ${Object.entries(branch.outcomes).map(([id, label]) => `<button type="button" class="block-program__grab" data-program-outcome="${id}" draggable="true" disabled aria-pressed="false">${outcomeMarkup(label)}</button>`).join('')}
-        </div>` : ''}${addition ? `<div class="block-program__category is-variable"><h5>運算用變數</h5>
-          <p>把變數積木拖入加法式，或先點變數，再點空格。</p>
-          ${Object.entries(addition.choices).map(([id, label]) => `<button type="button" class="block-program__grab" data-program-operand="${id}" disabled aria-pressed="false">${reporterMarkup(label)}</button>`).join('')}
+        </div>` : ''}${operandSlots.length ? `<div class="block-program__category is-variable"><h5>${values ? '數值積木' : '運算用變數'}</h5>
+          <p>${values ? '把數字或變數拖進指令的空格，也可以先點數值積木，再點空格。' : '把變數積木拖入加法式，或先點變數，再點空格。'}</p>
+          ${Object.entries(operandChoices).map(([id, { label }]) => `<button type="button" class="block-program__grab" data-program-operand="${id}" disabled aria-pressed="false">${reporterMarkup(label)}</button>`).join('')}
         </div>` : ''}</div></div>
         <div data-program-work><h4 tabindex="-1">程式區・自由組裝</h4>
         <button type="button" class="block-program__jump" data-program-jump="palette">回到積木區</button>
@@ -245,7 +269,7 @@
     const currentInput = () => ({ ...selected().values,
       ...Object.fromEntries(inputs.map(field => [field.dataset.programValue, field.valueAsNumber])) });
     const runKey = input => JSON.stringify([program, input, ...(branch ? [branchChoices] : []),
-      ...(addition ? [operands] : []), ...(task.freeAssembly ? [program.map(id => parents[id] || '')] : [])]);
+      ...(operandSlots.length ? [operands] : []), ...(task.freeAssembly ? [program.map(id => parents[id] || '')] : [])]);
     const hasCurrentTrial = () => Boolean(result) || runs.some(entry => entry.key === runKey(currentInput()));
     const variableForm = variableNames.length ? root.querySelector('[data-program-variable-form]') : null;
 
@@ -254,7 +278,7 @@
         blocks: program, caseIndex: Number(caseSelect.value), runs, variables: [...declared],
         ...(task.draftVersion === undefined ? {} : { version: task.draftVersion }),
         ...(branch ? { branchChoices: [...branchChoices] } : {}),
-        ...(addition ? { operands: [...operands] } : {}),
+        ...(operandSlots.length ? { operands: [...operands] } : {}),
         ...(task.freeAssembly ? { parents: { ...parents } } : {}),
         fields: Object.fromEntries(inputs.map(input => [input.dataset.programValue, input.value]))
       });
@@ -285,6 +309,9 @@
       if (!program.length) return show('先從積木區加入積木。');
       if (addition && program.includes(addition.id) && operands.includes(null)) {
         return show('把變數積木放進加法式的兩個空格。');
+      }
+      if (values && operands.some((choice, slot) => !choice && slotIsPlaced(slot))) {
+        return show('把數字或變數積木放進程式的空格。');
       }
       if (branch && program.includes(branch.id) && branchChoices.includes(null)) {
         return show('把兩塊「分支結果」積木分別放入「那麼」和「否則」。');
@@ -353,12 +380,21 @@
       updateToolbar();
     }
 
+    function renderOperand(index) {
+      const label = operandLabel(operands[index]);
+      return `<button type="button" data-program-operand-slot="${index}" draggable="${Boolean(label)}"
+        aria-label="${escape(operandSlots[index][1])}：${label ? escape(label) : '空格'}" aria-keyshortcuts="Delete Backspace">${reporterMarkup(label || '□')}</button>`;
+    }
+
+    const valueSlot = id => values?.slots.findIndex(([owner]) => owner === id) ?? -1;
+    function valueLabel(id, selections) {
+      const label = task.blocks[id].view[2];
+      const slot = valueSlot(id);
+      return slot < 0 ? label : label.replace('{□}', `{${operandLabel(selections[slot]) || '□'}}`);
+    }
+
     function renderAssignment() {
-      const slots = operandSides.map((side, index) => {
-        const label = addition.choices[operands[index]];
-        return `<button type="button" data-program-operand-slot="${index}" draggable="${Boolean(label)}"
-          aria-label="${side}：${label ? escape(label) : '空格'}" aria-keyshortcuts="Delete Backspace">${reporterMarkup(label || '□')}</button>`;
-      });
+      const slots = operandSides.map((_, index) => renderOperand(index));
       return `<span class="block-program__tile is-variable is-stack">${labelMarkup('變數 [總和] 設為')}
         <span class="block-program__addition">${slots.join('<span aria-hidden="true">＋</span>')}</span></span>`;
     }
@@ -368,12 +404,15 @@
         if (parents[id] !== parent) return '';
         const isBranch = id === branch?.id;
         const isAddition = id === addition?.id;
+        const slot = valueSlot(id);
         const view = task.blocks[id].view;
         const heading = isAddition ? [view[0], 'stack', view[2]] : view;
-        const handle = `<button type="button" class="block-program__grab block-program__pick${picked === index ? ' is-picked' : ''}" data-program-drag="${index}" data-program-pick="${index}" draggable="true" aria-pressed="${picked === index}" aria-keyshortcuts="Delete Backspace" aria-label="第 ${index + 1} 塊：${escape(textLabel(view[2]))}。${picked === null ? '點選後，再點另一塊即可交換位置' : picked === index ? '已選取，再點一次取消' : `點這裡與第 ${picked + 1} 塊交換`}。鍵盤可按 Delete 移除">${blockMarkup(heading)}</button>`;
+        const handle = `<button type="button" class="block-program__grab block-program__pick${picked === index ? ' is-picked' : ''}${slot >= 0 ? ' block-program__handle' : ''}" data-program-drag="${index}" data-program-pick="${index}" draggable="true" aria-pressed="${picked === index}" aria-keyshortcuts="Delete Backspace" aria-label="第 ${index + 1} 塊：${escape(textLabel(valueLabel(id, operands)))}。${picked === null ? '點選後，再點另一塊即可交換位置' : picked === index ? '已選取，再點一次取消' : `點這裡與第 ${picked + 1} 塊交換`}。鍵盤可按 Delete 移除">${slot >= 0 ? '↕' : blockMarkup(heading)}</button>`;
+        const tile = slot >= 0 ? `<span class="block-program__tile is-${view[0]} is-${view[1]} block-program__editable">
+          <span>${labelMarkup(view[2], renderOperand(slot))}</span>${handle}</span>` : handle;
         const control = task.blocks[id].control;
         return `<li data-program-row="${index}" class="block-program__row${isBranch || control ? ' block-program__c is-control block-program__branch' : ''}">
-          ${isAddition && view[3] ? blockMarkup(view, handle, child => child === 1 ? renderAssignment() : undefined) : handle}
+          ${isAddition && view[3] ? blockMarkup(view, handle, child => child === 1 ? renderAssignment() : undefined) : tile}
           ${isAddition && !view[3] ? renderAssignment() : ''}
           ${control ? `<ol class="block-program__c-body" data-program-body="${id}">${renderRows(id).join('')}
             <li><button type="button" data-program-append="${id}">放入這個區塊末端</button></li></ol>
@@ -412,9 +451,9 @@
         button.draggable = !button.disabled;
         button.setAttribute('aria-pressed', String(pickedOutcome === button.dataset.programOutcome));
       }
-      if (addition) for (const button of root.querySelectorAll('[data-program-operand]')) {
+      for (const button of root.querySelectorAll('[data-program-operand]')) {
         const id = button.dataset.programOperand;
-        button.disabled = !program.includes(addition.id) || !declared.has(addition.choices[id]);
+        button.disabled = !operandSlots.some((_, slot) => slotIsPlaced(slot)) || !operandReady(id);
         button.draggable = !button.disabled;
         button.setAttribute('aria-pressed', String(pickedOperand === id));
       }
@@ -448,7 +487,8 @@
       function referenceRows(parent) {
         return task.goal.filter(id => task.goalParents?.[id] === parent).map(id => {
         const view = task.blocks[id].view;
-        const complete = id === branch?.id ? [...view, ...branch.solution.map(choice => [['variable', outcomeLabel(branch.outcomes[choice])]])] : view;
+        const complete = id === branch?.id ? [...view, ...branch.solution.map(choice => [['variable', outcomeLabel(branch.outcomes[choice])]])] :
+          valueSlot(id) >= 0 ? [view[0], view[1], valueLabel(id, values.solution)] : view;
         if (id === addition?.id && view[3]) {
           const [category, shape, label, [increment]] = view;
           const formula = addition.solution.map(key => addition.choices[key]).join(' ＋ ');
@@ -476,8 +516,8 @@
 
     function removeBlock(index) {
       if (program[index] === branch?.id) branchChoices.fill(null);
-      if (program[index] === addition?.id) operands.fill(null);
       const [removed] = program.splice(index, 1);
+      operandSlots.forEach(([owner], slot) => { if (removed === owner) operands[slot] = null; });
       for (const child of program) if (parents[child] === removed) setParent(child, parents[removed]);
       delete parents[removed];
       saveEdit('已移除積木。');
@@ -497,16 +537,15 @@
     }
 
     function placeOperand(id, slot, source) {
-      if (!program.includes(addition.id) || !operandSides[slot] ||
-          !Object.hasOwn(addition.choices, id) || !declared.has(addition.choices[id])) return;
+      if (!slotIsPlaced(slot) || !operandReady(id)) return;
       if (source !== undefined) operands[source] = operands[slot];
       operands[slot] = id;
-      saveEdit(`已將「${addition.choices[id]}」放入${operandSides[slot]}。`);
+      saveEdit(`已將「${operandLabel(id)}」放入「${operandSlots[slot][1]}」。`);
     }
 
     function removeOperand(slot) {
       operands[slot] = null;
-      saveEdit('已移除運算用變數積木。');
+      saveEdit(values ? '已移除數值積木。' : '已移除運算用變數積木。');
     }
 
     const slotSelector = drag => drag.outcome ? '[data-program-branch-slot]' :
@@ -515,7 +554,7 @@
     function clearDrop() {
       script.querySelectorAll('[data-drop]').forEach(row => row.removeAttribute('data-drop'));
       if (branch) script.querySelectorAll('[data-branch-drop]').forEach(slot => slot.removeAttribute('data-branch-drop'));
-      if (addition) script.querySelectorAll('[data-operand-drop]').forEach(slot => slot.removeAttribute('data-operand-drop'));
+      if (operandSlots.length) script.querySelectorAll('[data-operand-drop]').forEach(slot => slot.removeAttribute('data-operand-drop'));
       script.classList.remove('is-drop-end');
       work.classList.remove('is-drop-outside');
     }
@@ -758,7 +797,7 @@
     function describeProgram(parent, depth = 0) {
       return program.filter(id => parents[id] === parent).flatMap((id, index) => {
             const indent = '  '.repeat(depth);
-            const line = `${indent}${index + 1}. ${textLabel(task.blocks[id].view[2])}`;
+            const line = `${indent}${index + 1}. ${textLabel(valueLabel(id, operands))}`;
             if (id === addition?.id) {
               const formula = operands.map(key => addition.choices[key] || '□').join(' ＋ ');
               return [line, `${indent}   總和 = ${formula}`];
@@ -794,15 +833,16 @@
         pickedOutcome = null;
         pickedOperand = pickedOperand === programOperand ? null : programOperand;
         render();
-        feedback.textContent = pickedOperand ? `已選「${addition.choices[pickedOperand]}」，再點加法式的放置位置。` : '已取消選取。';
+        feedback.textContent = pickedOperand ? `已選「${operandLabel(pickedOperand)}」，再點要填的空格。` : '已取消選取。';
         if (pickedOperand && event.detail === 0) {
-          script.querySelector(`[data-program-operand-slot="${operands[0] && !operands[1] ? 1 : 0}"]`)?.focus();
+          (script.querySelector('[data-program-operand-slot][draggable="false"]') ||
+            script.querySelector('[data-program-operand-slot]'))?.focus();
         }
         return;
       }
       if (programOperandSlot !== undefined) {
         if (pickedOperand) placeOperand(pickedOperand, Number(programOperandSlot));
-        else feedback.textContent = '先從積木區選一塊運算用變數積木，或拖曳已放入的積木。';
+        else feedback.textContent = `先從工具箱選一塊${values ? '數值' : '運算用變數'}積木，或拖曳已放入的積木。`;
         script.querySelector(`[data-program-operand-slot="${programOperandSlot}"]`)?.focus({ preventScroll: true });
         return;
       }

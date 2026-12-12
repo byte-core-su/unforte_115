@@ -40,7 +40,7 @@ test('every free assembly uses its own placed blocks to execute preset cases', (
     let rejectsEmptyBodies = false;
     for (const { values } of task.cases) {
       const run = (blocks = task.goal, parents = task.goalParents) => window.BlockProgram.execute(
-        task, blocks, values, task.variables, task.branch?.solution, task.addition?.solution, parents);
+        task, blocks, values, task.variables, task.branch?.solution, task.values?.solution || task.addition?.solution, parents);
       assert.equal(run().passed, true, id);
       assert.equal(run(draft.blocks, draft.parents).passed, true, id + ' upgraded draft');
       if (!run(task.goal, {}).passed) rejectsEmptyBodies = true;
@@ -48,6 +48,50 @@ test('every free assembly uses its own placed blocks to execute preset cases', (
     }
     if (Object.keys(task.goalParents).length) assert.ok(rejectsEmptyBodies, id + ' control bodies must matter');
   }
+});
+
+test('spiral executes the values placed in the slots and compares the path as well as the lengths', () => {
+  const config = window.BlockProgramTasks['1150704.html'];
+  const { task } = config.assembly(config);
+  const { execute, compare } = window.BlockProgram;
+  const { values: input } = task.cases[1];
+  const solution = Array.from(task.values.solution);
+  const run = operands => execute(task, task.goal, input, task.variables, undefined, operands, task.goalParents);
+  const correct = run(solution);
+  assert.equal(correct.passed, true);
+  assert.deepEqual(Array.from(correct.rows, row => row[1]).slice(0, 3), [20, 35, 50]);
+  assert.match(run([null, ...solution.slice(1)]).error, /設為的值.*空格/);
+
+  const swapped = run(['growth', 'eight', 'start', 'length', 'ninety']);
+  assert.equal(swapped.error, undefined);
+  assert.equal(swapped.passed, false);
+  assert.deepEqual(Array.from(swapped.rows, row => row[1]).slice(0, 3), [20, 25, 30]);
+  const wrongTurn = run([...solution.slice(0, 4), 'zero']);
+  assert.equal(wrongTurn.error, undefined);
+  assert.equal(wrongTurn.rows.length, 8);
+  assert.equal(wrongTurn.points.at(-1)[1], 0);
+  assert.equal(wrongTurn.passed, false);
+  const wrongCount = run(['start', 'growth', ...solution.slice(2)]);
+  assert.equal(wrongCount.rows.length, 15);
+  assert.equal(wrongCount.passed, false);
+
+  const { results } = compare(task, task.goal, task.variables, undefined, ['zero', ...solution.slice(1)], task.goalParents);
+  assert.deepEqual(Array.from(results, ({ result }) => result.passed), [true, false]);
+});
+
+test('spiral keeps the arrangement from an older draft and leaves the new value slots to fill', () => {
+  const config = window.BlockProgramTasks['1150704.html'];
+  const { task, draft } = config.assembly(config, {
+    blocks: ['start', 'repeatBlock', 'draw', 'update'],
+    parents: { draw: 'repeatBlock', update: 'repeatBlock' },
+    variables: ['長度']
+  });
+  assert.deepEqual(Array.from(draft.blocks), ['pen', 'start', 'repeatBlock', 'draw', 'corner', 'update']);
+  assert.equal(draft.parents.corner, 'repeatBlock');
+  assert.equal(draft.operands, undefined);
+  const result = window.BlockProgram.execute(task, draft.blocks, task.cases[0].values, draft.variables,
+    undefined, task.values.solution, draft.parents);
+  assert.equal(result.rows[0][1], 0);
 });
 
 test('standalone sequence reads both numbers, then calculates and displays the average', () => {
