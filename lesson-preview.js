@@ -112,7 +112,7 @@
       const drawSquare = polygonPreview('正方形', square, 100);
       const drawPentagon = polygonPreview('五邊形', pentagon, 100);
       return [
-        frame(drawSquare(0) + drawPentagon(0), '先決定邊數。每次走 100 步，再轉 360° ÷ 邊數。'),
+        frame(drawSquare(0) + drawPentagon(0), '本課先畫一段 100 點的直線。組成多邊形時，每畫一段就轉 360° ÷ 邊數。'),
         frame(drawSquare(0, 1) + drawPentagon(0), '正方形走 4 條邊，每畫完一邊轉 90°。'),
         frame(drawSquare(1) + drawPentagon(0, 1), '五邊形走 5 條邊，每畫完一邊轉 72°。'),
         frame(drawSquare(1) + drawPentagon(1), '每條邊等長，各轉滿 360°，最後一條邊接回起點。')
@@ -205,7 +205,7 @@
       frame(tiles('原本', before.notes, 2) + tiles('改完後', after.notes, 2), '比對音符值就能看出哪一項變了。到實作時，也可以播放聽差別。')
     ]],
     '1150803.html': [10, ([run, , empty]) => [
-      frame(tiles('這組資料', run.input.data), '逐筆讀取清單，每讀一筆就更新總和。'),
+      frame(tiles('能源清單', run.input.data), '暖身時，每輪把「序號」加進「累加值」。換成能源清單，就把每一項讀到的值加進總和。'),
       ...run.rows.map(([index, value, total], offset) => frame(
         table(['項次', '讀到的值', '累計總和'], run.rows.slice(0, offset + 1)),
         `讀到第 ${index} 項的 ${value}，累計總和變成 ${total}。`)),

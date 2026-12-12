@@ -326,8 +326,7 @@
       const opening = showAll || (!flowReview && !atEnd() && viewedStep().index === 0);
       preview?.setVisible(opening);
       guideHeading?.toggleAttribute('data-route-locked', !opening);
-      const conceptVideo = !opening && missionCard?.querySelector('.learning-guide__video[open]');
-      if (conceptVideo) conceptVideo.open = false;
+      if (!opening && conceptVideo?.open) conceptVideo.open = false;
       steps.forEach(step => step.regions.forEach(region => {
         region.toggleAttribute('data-route-locked', !visible.some(active => region.contains(active)));
       }));
@@ -404,6 +403,7 @@
     const guide = document.querySelector('#learning-guide');
     const guideHeading = document.getElementById('learning-guide-heading');
     const missionCard = guideHeading?.querySelector('.learning-guide__card');
+    const conceptVideo = missionCard?.querySelector('.learning-guide__video');
     const preview = missionCard && window.LessonPreview?.mount(window.LearningGuide?.page, missionCard, {
       required: !previewReady,
       onComplete() {
@@ -412,6 +412,7 @@
         updateStartControls();
       }
     });
+    if (conceptVideo) missionCard.append(conceptVideo);
     const referenceNodes = (config.references || []).map(findAnchor).filter(Boolean);
     if (missionCard && referenceNodes.length) {
       const references = document.createElement('div');

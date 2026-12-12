@@ -18,6 +18,14 @@ const routes = fs.readFileSync(path.join(root, 'lesson-routes.js'), 'utf8');
 const assessments = fs.readFileSync(path.join(root, 'lesson-assessments.js'), 'utf8');
 execFileSync(process.execPath, [path.join(root, 'scripts/build-lesson-plans.cjs'), '--check'], { cwd: root });
 
+const videoApplications = {
+  'g7-01': [/移動 10 點/], 'g7-02': [/讀入 A、B/, /總分 ≥ 60/, /從 1 加到 N/],
+  'g7-03': [/移動一段、右轉一次/], 'g7-05': [/邊數 N.*圖形數 X/], 'g7-06': [/筆跡寬度.*紅點/],
+  'g8-01': [/登記紀錄.*添加.*插入/, /裝備清單.*全部比完/], 'g8-02': [/第幾個音.*第 3 項/],
+  'g8-03': [/序號.*累加值.*能源清單/], 'g8-04': [/座號.*第幾項.*刪除/],
+  'g8-05': [/先洗牌.*由小到大.*保留/], 'g8-06': [/建立裝備庫、洗牌、分配、對決/]
+};
+
 for (const grade of [7, 8]) {
   const overview = fs.readFileSync(path.join(root, `1150${grade}00.html`), 'utf8');
   assert.doesNotMatch(overview, /href="[^"]*(?:lesson-plan-grade|student-records|teacher-resources)\b/);
@@ -28,7 +36,21 @@ for (const grade of [7, 8]) {
     const videoCard = { append(node) { assert.equal(node, player); } };
     const mission = { setAttribute() {}, querySelector: () => videoCard };
     const section = { setAttribute() {}, querySelector: () => ({ remove() {}, addEventListener() {} }), before(node) { assert.equal(node, mission); } };
-    const player = { querySelector: () => ({ addEventListener() {} }), addEventListener() {} };
+    const playerEvents = {};
+    const selectEvents = {};
+    const video = { addEventListener() {}, getAttribute: () => video.src, setAttribute() {}, pause() {} };
+    const prompt = { classList: { toggle() {} }, setAttribute() {}, removeAttribute() {} };
+    const select = { value: '0', addEventListener: (type, handler) => { selectEvents[type] = handler; } };
+    const example = {};
+    const application = {};
+    const player = {
+      querySelector(selector) {
+        if (selector === 'select') return this.innerHTML.includes('<select>') ? select : null;
+        return { video, '.learning-guide__video-prompt': prompt, '[data-video-example]': example,
+          '[data-video-application]': application, '.learning-guide__video-status': {}, a: {} }[selector];
+      },
+      addEventListener: (type, handler) => { playerEvents[type] = handler; }
+    };
     const main = { parentNode: { insertBefore(node) { assert.equal(node, section); } } };
     const elements = [section, mission, player];
     const document = { querySelector: selector => selector === 'main' ? main : null, createElement: () => elements.shift(), body: { classList: { add() {} } } };
@@ -43,8 +65,24 @@ for (const grade of [7, 8]) {
       assert.equal(player.innerHTML, undefined, `${id}: the required spiral preview teaches variables in the lesson context`);
     } else {
       assert.match(player.innerHTML, /<video controls playsinline preload="none"><\/video>/, `${id}: optional inline concept video`);
-      assert.equal((player.innerHTML.match(/<option /g) || []).length, ({ 'g7-02': 3, 'g8-01': 2 })[id] ?? 0);
+      assert.match(player.innerHTML, /延伸動畫（選看）.*[\s\S]*?影片示範[\s\S]*?本課怎麼用/);
+      const expected = videoApplications[id];
+      assert.equal((player.innerHTML.match(/<option /g) || []).length, expected.length > 1 ? expected.length : 0);
       assert.doesNotMatch(player.innerHTML, /<option[^>]*>變數<\/option>/);
+      player.open = true;
+      playerEvents.toggle();
+      const sources = new Set();
+      for (const [index, check] of expected.entries()) {
+        if (index > 0) {
+          select.value = String(index);
+          selectEvents.change();
+        }
+        assert.ok(example.textContent.length > 8, `${id}: explain the scene in every video`);
+        assert.match(application.textContent, check, `${id}: explain how each clip connects to the activity`);
+        assert.match(video.src, /^https:.*\.mp4$/);
+        sources.add(video.src);
+      }
+      assert.equal(sources.size, expected.length);
     }
     vm.runInContext(fs.readFileSync(path.join(root, 'lesson-labels.js'), 'utf8'), context);
     vm.runInContext(routes, context);

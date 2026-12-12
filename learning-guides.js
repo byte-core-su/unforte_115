@@ -15,24 +15,56 @@
     'custom-block-repeat': { title: '高度與次數，各管一件事' }
   };
   const lessonVideos = {
-    '1150701.html': [['control-sequence', '點綠旗後，看看積木從哪裡開始執行。回到本課，再預測角色會在什麼時候移動。']],
+    '1150701.html': [
+      ['control-sequence', '小廚師按下綠旗後，依序輸入、更新再讀出餐號。',
+        '「綠旗小程式」也從點綠旗開始。執行「移動 10 點」後，看角色的 x 座標怎麼變。']
+    ],
     '1150702.html': [
-      ['control-sequence', '先更新再讀出餐號。想想本課計算平均時，哪一步也得先做。'],
-      ['control-selection', '兩種回答會走不同分支。回到本課，看看 60 分與低於 60 分各走哪一條路。'],
-      ['control-repetition', '找出每一輪都做的動作，以及輪數做完才做的動作。回到本課，用同樣方法看累加程式。']
+      ['control-sequence', '小廚師先輸入、更新餐號，最後才讀出新標籤。',
+        '「循序結構」先讀入 A、B，再算出平均，最後顯示結果。若先顯示，會發生什麼事？'],
+      ['control-selection', '小廚師依「要」或「不要」走到果醬或原味的分支。',
+        '「選擇結構」改用「總分 ≥ 60」判斷。試比較總分 60 和 59 各走哪一條分支。'],
+      ['control-repetition', '每輪放一片吐司。迴圈做完，才說一次「出餐」。',
+        '「重複結構」每輪把下一個數字加進總和。從 1 加到 N 之後，才顯示一次總和。']
     ],
-    '1150703.html': [['loop-repeat', '影片中「前進、收星」做完才算一輪。畫多邊形時，一輪做的是「走一段、轉一個角」。']],
-    '1150705.html': [['custom-block-repeat', '影片把一整次跳躍重複多遍。本課要先完成一個小圖形，再把整個圖形旋轉重畫。']],
-    '1150706.html': [['custom-block-height', '同一套積木，改輸入就能跳出不同高度。回到本課，先只改一個參數，比較防禦網有什麼變化。']],
+    '1150703.html': [
+      ['loop-repeat', '勇者先前進、再收星，兩個動作做完才算一輪。',
+        '先讓探測車畫出一段直線。畫多邊形時，每輪「移動一段、右轉一次」，畫幾條邊就做幾輪。']
+    ],
+    '1150705.html': [
+      ['custom-block-repeat', '「高度」控制每次跳多高，「次數」控制跳幾次。',
+        '畫曼陀羅時，「邊數 N」控制每個小圖形有幾條邊，「圖形數 X」控制小圖形畫幾個。']
+    ],
+    '1150706.html': [
+      ['custom-block-height', '同一個跳躍積木，換「高度」輸入就能跳得更高。',
+        '排好防禦網主程式後，在實作裡改「筆跡寬度」，用同一個紅點比較能否擋住，以及消耗量怎麼變。']
+    ],
     '1150801.html': [
-      ['lists', '看看背包怎麼依順序保留多件道具。刪掉一件後，後面的道具編號會怎麼變？'],
-      ['search-linear', '沿著清單從第 1 項逐一比對。回到本課，分別試一次找到和找不到的資料。']
+      ['lists', '勇者背包把新道具加到末端。刪除一項後，排在後面的道具會往前補位。',
+        '星艦裝備庫也按項次記錄裝備。先完成「登記紀錄」暖身，再比較添加到最後和插入指定位置。'],
+      ['search-linear', '從一串未排序的數字裡找 11，由第 1 項開始逐項比對。',
+        '本課接著在裝備清單裡找指定裝備。找到就停，全部比完才回報找不到。']
     ],
-    '1150802.html': [['lists', '刪除或替換道具會影響清單中的位置與內容。回到本課，先預測改動第 3 項會影響哪一個音。']],
-    '1150803.html': [['loop-repeat', '找出迴圈中每輪會做的動作。回到本課，每讀一筆就更新總和，全部讀完才算平均。']],
-    '1150804.html': [['lists', '注意道具怎麼從清單移除。抽籤時也要移除已抽到的人，下次才能從剩下的人選。']],
-    '1150805.html': [['bubble-sort', '觀察哪一對相鄰數字會交換，哪一對會保留。回到本課，先洗牌，再用這個規則排序。']],
-    '1150806.html': [['custom-block-jump', '注意「定義」積木和「呼叫」積木的時機。再看看本課怎麼分開處理庫存、洗牌、分配和對決。']]
+    '1150802.html': [
+      ['lists', '勇者按項次取出背包道具，替換一項時，清單長度不變。',
+        '《小星星》的清單每項存一個音。「第幾個音」指向要播的位置。只換第 3 項，哪個位置聽起來會變？']
+    ],
+    '1150803.html': [
+      ['loop-repeat', '前進、收星這一組動作每輪做一次，輪數做滿才離開迴圈。',
+        '暖身時，每輪先把「序號」加 1，再把序號加進「累加值」。換成能源清單後，每輪改為加進一筆能源值。']
+    ],
+    '1150804.html': [
+      ['lists', '從背包刪除某一項後，排在後面的道具往前補位。',
+        '抽到隊員時，先找出座號目前在候選清單第幾項，再核對並刪除。下一輪只從留下的人抽。']
+    ],
+    '1150805.html': [
+      ['bubble-sort', '相鄰兩個數字，左邊大於右邊才交換。第一輪結束，最大的數就移到最右端。',
+        '本課先洗牌，再用這個規則把數字由小到大排好。洗牌和排序都要保留原來的每一張牌。']
+    ],
+    '1150806.html': [
+      ['custom-block-jump', '定義「跳一下」只記下做法，呼叫時才會真的跳。',
+        '先跑一次對決，再找主程式在哪裡呼叫「建立裝備庫、洗牌、分配、對決」這四個自訂積木。']
+    ]
   };
 
   function mountLessonVideos(card, clips, startButton) {
@@ -41,30 +73,34 @@
     details.className = 'learning-guide__video';
     const summary = clips.length === 1 ? videos[clips[0][0]].title : `一分鐘認識（${clips.length} 集）`;
     details.innerHTML = `
-      <summary>概念動畫｜${escapeHtml(summary)}</summary>
+      <summary>延伸動畫（選看）｜${escapeHtml(summary)}</summary>
       ${clips.length > 1 ? `<label>選擇影片 <select>${clips.map(([id], index) =>
         `<option value="${index}">${escapeHtml(videos[id].title)}</option>`).join('')}</select></label>` : ''}
-      <p class="learning-guide__video-prompt"></p>
+      <p><strong>影片示範</strong> <span data-video-example></span></p>
+      <p class="learning-guide__video-prompt"><strong>本課怎麼用</strong> <span data-video-application></span></p>
       <video controls playsinline preload="none"></video>
       <p class="learning-guide__video-status" role="status" hidden>影片暫時無法播放。可開啟影片原頁，或繼續本課活動。</p>
       <a target="_blank" rel="noopener">影片原頁、字幕與練習 ↗</a>`;
     const select = details.querySelector('select');
     const video = details.querySelector('video');
+    const example = details.querySelector('[data-video-example]');
+    const application = details.querySelector('[data-video-application]');
     const prompt = details.querySelector('.learning-guide__video-prompt');
     const status = details.querySelector('.learning-guide__video-status');
     const original = details.querySelector('a');
 
     function loadClip() {
-      const [id, takeaway] = clips[select ? Number(select.value) : 0];
+      const [id, scene, takeaway] = clips[select ? Number(select.value) : 0];
       const { title, file = `media/${id}.mp4` } = videos[id];
       const source = `${oneMinute}${file}`;
       if (video.getAttribute('src') === source && !video.error) return;
       video.pause();
       status.hidden = true;
-      prompt.textContent = takeaway;
+      example.textContent = scene;
+      application.textContent = takeaway;
       const asksAQuestion = /[？?]/.test(takeaway);
       prompt.classList.toggle('lesson-question', asksAQuestion);
-      if (asksAQuestion) prompt.setAttribute('data-question-label', '影片思考題');
+      if (asksAQuestion) prompt.setAttribute('data-question-label', '想一想');
       else prompt.removeAttribute('data-question-label');
       video.setAttribute('aria-label', `${title}｜一分鐘認識`);
       video.poster = `${oneMinute}posters/${id}.jpg`;
