@@ -112,6 +112,13 @@ for (const page of pages) {
     assert.ok(spiral.activity.selector.includes('#spiral-feedback[data-lesson-activity]'));
     assert.doesNotMatch(html, /src="spiral-blocks\.js"|id="loop-target-container"/);
   }
+  for (const answer of ({
+    '1150703.html': [/正多邊形積木範例/],
+    '1150704.html': [/設定探測車指令/, /螺旋圖形的積木範例/, /spiral-formula-reveal/],
+    '1150705.html': [/動態變數架構預覽/, /id="v-func-call"/]
+  })[page] || []) {
+    assert.doesNotMatch(html, answer, `${page}: the drawing preview must not reveal an assembly solution`);
+  }
   if (page === '1150802.html') {
     assert.equal(steps[2], lessonProgram);
     assert.equal(steps[3].title, '錄音與素材判斷');

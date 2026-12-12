@@ -131,16 +131,16 @@
         return label;
       });
       const drawSpiral = (from, to) => plot('螺旋路徑', run, from, to, {
-        labels, parameters: `每輪增加 ${growth} 點、移動後右轉 90°，共 ${lengths.length} 輪`
+        labels, parameters: `每段多走 ${growth} 點，每次轉 90°，共 ${lengths.length} 段`
       });
       return [
         frame(metric('將「長度」設為', `${start} 點`) + drawSpiral(0),
           '變數「長度」記住這一輪要移動幾點。「設為」會把原來的值換成指定的值。'),
         frame(metric(`將「長度」增加 ${growth} 點`, `${start} ＋ ${growth} ＝ ${lengths[0]}`) + drawSpiral(0, labels[0].at),
-          `「增加」是在目前的值上加 ${growth}。先加再移動，所以第一段走 ${lengths[0]} 點。`),
-        frame(drawSpiral(labels[0].at, labels[2].at), `每輪都先更新「長度」再移動。前三段走 ${lengths.slice(0, 3).join('、')} 點。`),
-        frame(drawSpiral(labels[2].at, 1), '後面每一段都用同樣的順序，畫筆繼續往外走。'),
-        frame(drawSpiral(1), '接下來先排出逐段移動的積木，再用變數「長度」記住每一段要走幾點。')
+          `「增加」是在目前的值上加 ${growth}。觀察第一段走了幾點。`),
+        frame(drawSpiral(labels[0].at, labels[2].at), `前三段走 ${lengths.slice(0, 3).join('、')} 點，觀察相鄰兩段的差值。`),
+        frame(drawSpiral(labels[2].at, 1), '探測車每往外畫一段，線段就比上一段更長。'),
+        frame(drawSpiral(1), '接下來先試畫並預測點數，再組裝你自己的螺旋程式。')
       ];
     }],
     '1150705.html': [13, ([triangle, pentagon]) => {

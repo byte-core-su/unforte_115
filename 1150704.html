@@ -59,7 +59,7 @@
                         <span class="text-2xl mr-2">🌀</span> 預測螺旋的移動點數
                     </h4>
                     <p class="text-sm text-slate-500 font-light mb-6 leading-relaxed">
-                        只要更改迴圈中每次右轉的<strong class="text-indigo-600">「角度」</strong>，就能用同一組程式碼，畫出完全不同的螺旋圖騰！快來試試看改變旋轉角度吧！
+                        選一個<strong class="text-indigo-600">轉角</strong>試畫，再換一題預測探測車會移動幾點。
                     </p>
 
                     <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
@@ -75,40 +75,16 @@
                                     <button onclick="setSpiral(90)" class="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-300 rounded hover:bg-slate-200 transition text-xs font-bold shadow-sm">固定示範</button>
                                 </div>
 
-                                <h5 class="text-sm font-bold text-slate-700 mb-3">2. 設定探測車指令</h5>
-                                <!-- 仿 巢狀積木群 -->
-                                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-start font-bold text-sm shadow-inner overflow-x-auto">
-                                    <div class="bg-[#FFD500] border-b-[3px] border-[#CC9900] text-slate-800 px-4 py-2 rounded-t-xl rounded-b-md shadow-sm mb-1.5 w-full max-w-[260px] flex items-center gap-2">
-                                        當 🟢 綠旗被點擊
-                                    </div>
-                                    <div class="bg-[#FF6680] border-b-[3px] border-[#FF3355] text-white px-4 py-2 rounded-md shadow-sm mb-1.5 w-full max-w-[260px]">
-                                        畫筆設定
-                                    </div>
-                                    <div class="bg-[#0FBD8C] border-b-[3px] border-[#0B8E69] text-white px-4 py-2 rounded-md shadow-sm mb-1.5 w-full max-w-[260px]">
-                                        下筆
-                                    </div>
-                                    <div class="bg-[#FF8C1A] border-b-[3px] border-[#DB6E00] text-white px-4 py-2 rounded-md shadow-sm mb-1.5 w-full max-w-[260px] flex items-center gap-2">
-                                        變數 <span class="bg-white text-orange-600 px-2 py-0.5 rounded-full text-xs shadow-inner">長度</span> 設為 <span class="bg-white text-slate-700 px-2 py-0.5 rounded-full text-xs shadow-inner">0</span>
-                                    </div>
-                                    
-                                    <div class="bg-[#FFAB19] border-b-[3px] border-[#CF8B17] text-white px-4 py-2 rounded-t-md shadow-sm w-full max-w-[260px] flex items-center gap-2">
-                                        重複執行 40 次
-                                    </div>
-                                    <div class="bg-[#FF8C1A] border-b-[3px] border-[#DB6E00] text-white px-4 py-2 rounded-md shadow-sm ml-4 my-1 w-[calc(100%-1rem)] max-w-[220px] flex items-center gap-2">
-                                        變數 <span class="bg-white text-orange-600 px-2 py-0.5 rounded-full text-xs shadow-inner">長度</span> 改變 <span id="spiral-increment">10</span>
-                                    </div>
-                                    <div class="bg-[#4C97FF] border-b-[3px] border-[#3373CC] text-white px-4 py-2 rounded-md shadow-sm ml-4 mb-1 w-[calc(100%-1rem)] max-w-[220px] flex items-center gap-2">
-                                        移動 <span class="bg-[#FF8C1A] border border-[#DB6E00] px-3 py-0.5 rounded-full shadow-sm text-white text-[11px]">長度</span> 點
-                                    </div>
-                                    <div class="bg-[#4C97FF] border-b-[3px] border-[#3373CC] text-white px-4 py-2 rounded-md shadow-sm ml-4 mb-1 w-[calc(100%-1rem)] max-w-[220px] flex items-center gap-2">
-                                        右轉 ↻
-                                        <input type="number" id="spiral-angle" value="90" class="w-14 text-center border border-transparent rounded-full px-1.5 py-0.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300 shadow-inner"> 度
-                                    </div>
-                                    <div class="bg-[#FFAB19] border-b-[3px] border-[#CF8B17] h-3 rounded-b-md w-full max-w-[260px] shadow-sm mb-1.5"></div>
-                                    
-                                    <div class="bg-[#0FBD8C] border-b-[3px] border-[#0B8E69] text-white px-4 py-2 rounded-md shadow-sm w-full max-w-[260px]">
-                                        停筆
-                                    </div>
+                                <h5 class="text-sm font-bold text-slate-700 mb-3">2. 確認本題資料</h5>
+                                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-sm text-slate-700">
+                                    <label for="spiral-angle" class="flex items-center justify-between gap-3 font-bold">
+                                        每次右轉
+                                        <span><input type="number" id="spiral-angle" value="90" class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right"> 度</span>
+                                    </label>
+                                    <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 mt-3">
+                                        <dt>長度起始值</dt><dd class="font-bold">0 點</dd>
+                                        <dt>每段增加</dt><dd class="font-bold"><span id="spiral-increment">10</span> 點</dd>
+                                    </dl>
                                 </div>
 
                                 <div id="spiral-prediction-task" class="mt-4 text-sm font-bold text-slate-700" hidden>
@@ -128,60 +104,6 @@
                             </div>
                             <div id="spiral-feedback" class="bg-slate-800 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md">
                                 選一個轉角，觀察螺旋怎麼變化。
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 螺旋圖形的積木範例 -->
-                    <div id="spiral-formula-reveal" class="hidden mt-8 slide-up-fade">
-                        <div class="bg-white/90 backdrop-blur-sm p-6 rounded-2xl border-2 border-indigo-200 shadow-lg flex flex-col items-center">
-                            <h5 class="text-xl font-bold text-indigo-900 mb-5 flex items-center gap-2">
-                                <span>🧩</span> 螺旋圖形的積木範例
-                            </h5>
-                            <p class="text-sm text-slate-600 mb-6 text-center max-w-lg">我們將剛才組裝的所有積木合而為一，加上「詢問」與「變數」，這就是一個完整的螺旋繪圖程式碼！</p>
-                            
-                            <div class="flex flex-col items-start font-bold text-sm w-full max-w-sm">
-                                <div class="bg-[#FFD500] border-b-[3px] border-[#CC9900] text-slate-800 px-4 py-2 rounded-t-xl rounded-b-md shadow-sm mb-1.5 w-full flex items-center gap-2">
-                                    當 🟢 綠旗被點擊
-                                </div>
-                                
-                                <div class="bg-[#FF6680] border-b-[3px] border-[#FF3355] text-white px-4 py-2 rounded-md shadow-sm mb-1.5 w-full">
-                                    畫筆設定
-                                </div>
-                                
-                                <div class="bg-[#0FBD8C] border-b-[3px] border-[#0B8E69] text-white px-4 py-2 rounded-md shadow-sm mb-1.5 w-full">
-                                    下筆
-                                </div>
-                                
-                                <div class="bg-[#FF8C1A] border-b-[3px] border-[#DB6E00] text-white px-4 py-2 rounded-md shadow-sm mb-1.5 w-full flex items-center gap-2">
-                                    變數 <span class="bg-white text-orange-600 px-2 py-0.5 rounded-full text-xs shadow-inner">長度</span> 設為 <span class="bg-white text-slate-700 px-2 py-0.5 rounded-full text-xs shadow-inner">0</span>
-                                </div>
-
-                                <div class="bg-[#5CB1D6] border-b-[3px] border-[#2E8EB8] text-white px-4 py-2 rounded-md shadow-sm mb-1.5 w-full flex items-center gap-2">
-                                    詢問 <span class="bg-white text-slate-700 px-2 py-0.5 rounded-full text-xs shadow-inner">輸入螺旋旋轉角度</span> 並等待
-                                </div>
-                                
-                                <div class="bg-[#FFAB19] border-b-[3px] border-[#CF8B17] text-white px-4 py-2 rounded-t-md shadow-sm w-full flex items-center gap-2">
-                                    重複執行 <span class="bg-white text-slate-700 px-2 py-0.5 rounded-full text-xs shadow-inner">40</span> 次
-                                </div>
-                                
-                                <div class="bg-[#FF8C1A] border-b-[3px] border-[#DB6E00] text-white px-4 py-2 rounded-md shadow-sm ml-4 my-1 w-[calc(100%-1rem)] flex items-center gap-2">
-                                    變數 <span class="bg-white text-orange-600 px-2 py-0.5 rounded-full text-xs shadow-inner">長度</span> 改變 <span class="bg-white text-slate-700 px-2 py-0.5 rounded-full text-xs shadow-inner">10</span>
-                                </div>
-
-                                <div class="bg-[#4C97FF] border-b-[3px] border-[#3373CC] text-white px-4 py-2 rounded-md shadow-sm ml-4 mb-1 w-[calc(100%-1rem)] flex items-center gap-2">
-                                    移動 <span class="bg-[#FF8C1A] border border-[#DB6E00] px-3 py-0.5 rounded-full shadow-sm text-white text-[11px]">長度</span> 點
-                                </div>
-                                
-                                <div class="bg-[#4C97FF] border-b-[3px] border-[#3373CC] text-white px-4 py-2 rounded-md shadow-sm ml-4 mb-1 w-[calc(100%-1rem)] flex items-center gap-2">
-                                    右轉 ↻ <span class="bg-[#5CB1D6] border border-[#2E8EB8] px-2 py-0.5 rounded-full text-xs shadow-sm">詢問的答案</span> 度
-                                </div>
-                                
-                                <div class="bg-[#FFAB19] border-b-[3px] border-[#CF8B17] h-3 rounded-b-md w-full shadow-sm mb-1.5"></div>
-                                
-                                <div class="bg-[#0FBD8C] border-b-[3px] border-[#0B8E69] text-white px-4 py-2 rounded-md shadow-sm mb-1 w-full">
-                                    停筆
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -214,7 +136,7 @@
             document.getElementById('spiral-increment').textContent = spiralIncrement;
             document.getElementById('spiral-prediction-task').hidden = false;
             document.getElementById('spiral-prediction-prompt').textContent = `挑戰：第 ${spiralChallengeRound} 次移動時，會走幾點？`;
-            document.getElementById('spiral-feedback').textContent = '先從積木讀出長度起始值和每次增加的點數，再填預測。';
+            document.getElementById('spiral-feedback').textContent = '依照本題資料填入預測。第一段比長度起始值多一個增加量。';
         }
 
         function setSpiral(angle) {
@@ -230,7 +152,6 @@
                 angleEl.value = angle;
             }
             document.getElementById('spiral-svg').innerHTML = '';
-            document.getElementById('spiral-formula-reveal').classList.add('hidden');
             document.getElementById('spiral-feedback').textContent = `角度設為 ${angle}°。先預測圖案，再啟動螺旋繪圖。`;
         }
 
@@ -242,13 +163,12 @@
             const angleEl = document.getElementById('spiral-angle');
             const svg = document.getElementById('spiral-svg');
             const fb = document.getElementById('spiral-feedback');
-            const reveal = document.getElementById('spiral-formula-reveal');
             
             if(!angleEl || !svg) return;
 
             const isChallenge = spiralChallengeRound > 0;
             if (isChallenge && Number(document.getElementById('spiral-prediction').value) !== spiralChallengeRound * spiralIncrement) {
-                fb.textContent = '再試一次。長度從 0 開始，每次先增加，再移動。';
+                fb.textContent = '再試一次。用長度起始值和每段增加的點數，推算題目指定的那一段。';
                 return;
             }
             const angle = parseFloat(angleEl.value) || 90;
@@ -256,10 +176,6 @@
             
             fb.textContent = `🚀 正在繪製旋轉 ${angle}° 的漸變螺旋...`;
             fb.className = "bg-indigo-600 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md";
-
-            if (reveal) {
-                reveal.classList.remove('hidden');
-            }
 
             let x = 100, y = 75;
             let currentAngle = 0; 
