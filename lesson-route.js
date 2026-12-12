@@ -68,6 +68,35 @@
     return order;
   }
 
+  function migrateAssemblyRoute(previous, steps, secondStart, version) {
+    if (!previous?.version || previous.version === version) return previous;
+    let priorSteps;
+    try { priorSteps = JSON.parse(previous.version); } catch { return previous; }
+    if (!Array.isArray(priorSteps) || !Number.isInteger(previous.current) ||
+        !priorSteps[previous.current] || !Array.isArray(priorSteps[0]?.[1]) ||
+        !priorSteps[0][1].includes('#learning-guide')) return previous;
+    const mapped = priorSteps.map(entry => {
+      if (!Array.isArray(entry)) return -1;
+      const [title, anchors, optional] = entry;
+      const direct = steps.findIndex(step => step.title === title && Boolean(step.optional) === optional);
+      if (direct >= 0) return direct;
+      if (!Array.isArray(anchors)) return -1;
+      if (anchors.some(anchor => anchor?.up === '#route-variable-spiral')) {
+        return steps.findIndex(step => step.anchors?.includes('#route-spiral-prediction'));
+      }
+      return steps.findIndex(step => Boolean(step.optional) === optional &&
+        JSON.stringify(step.anchors) === JSON.stringify(anchors));
+    });
+    if (mapped[0] !== 0 || mapped.at(-1) !== steps.length - 1) return previous;
+    const current = mapped.slice(previous.current).find(index => index >= 0);
+    if (current === undefined) return previous;
+    const answers = Object.fromEntries(Object.entries(previous.answers || {}).flatMap(([key, answer]) =>
+      steps[mapped[key]]?.response ? [[mapped[key], answer]] : []));
+    const skipped = Array.isArray(previous.skipped) ? previous.skipped.map(index => mapped[index]).filter(index => steps[index]?.optional) : [];
+    return { ...previous, version, current, answers, skipped, part: steps[current].parts ? previous.part : 0,
+      startAt: previous.startAt > 1 && current >= secondStart ? secondStart : 1 };
+  }
+
   function start(config) {
     let showAll = demo && teacher.showAll();
     const steps = config.steps.map((step, index) => ({
@@ -90,8 +119,8 @@
       } catch { return false; }
     }
     const saved = readSaved();
-    const route = saved.route;
     const secondStart = steps.findIndex(step => step.period === 2);
+    const route = config.freeAssembly ? migrateAssemblyRoute(saved.route, steps, secondStart, version) : saved.route;
     const validRoute = route?.version === version && Number.isInteger(route.current) && route.current >= 0 && route.current < steps.length;
     const savedMakeup = validRoute && secondStart > 1 && route.current < secondStart && route.startAt === 1 &&
       route.finished === false && typeof route.makeupFirst?.submitted === 'boolean';
@@ -390,9 +419,9 @@
         simulator.className = 'block-program';
         main.after(simulator);
         const draftKey = id === 'block-program' ? 'program' : id;
-        window.BlockProgram.mount(simulator, task, demo ? undefined : {
-          draft: saved[draftKey],
-          onSave: program => save({ [draftKey]: program })
+        window.BlockProgram.mount(simulator, task, {
+          freeAssembly: config.freeAssembly,
+          ...(!demo ? { draft: saved[draftKey], onSave: program => save({ [draftKey]: program }) } : {})
         });
       }
     }

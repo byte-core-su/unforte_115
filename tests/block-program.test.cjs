@@ -33,6 +33,23 @@ test('all lesson programs run their cases and each required block matters', () =
   }
 });
 
+test('every free assembly uses its own placed blocks to execute preset cases', () => {
+  for (const [id, config] of Object.entries({ ...window.BlockProgramTasks, ...window.BlockProgramPractice })) {
+    const { task, draft } = config.assembly(config, { blocks: config.goal, variables: config.variables });
+    assert.equal(task.freeAssembly, true, id);
+    let rejectsEmptyBodies = false;
+    for (const { values } of task.cases) {
+      const run = (blocks = task.goal, parents = task.goalParents) => window.BlockProgram.execute(
+        task, blocks, values, task.variables, task.branch?.solution, task.addition?.solution, parents);
+      assert.equal(run().passed, true, id);
+      assert.equal(run(draft.blocks, draft.parents).passed, true, id + ' upgraded draft');
+      if (!run(task.goal, {}).passed) rejectsEmptyBodies = true;
+      assert.ok(!run([]).passed, id + ' empty workspace');
+    }
+    if (Object.keys(task.goalParents).length) assert.ok(rejectsEmptyBodies, id + ' control bodies must matter');
+  }
+});
+
 test('standalone sequence reads both numbers, then calculates and displays the average', () => {
   const task = window.BlockProgramPractice['seq-block-program'];
   assert.deepEqual(Array.from(task.cases, ({ values }) => execute(task, task.goal, values).text), ['平均數是 19', '平均數是 12.5']);

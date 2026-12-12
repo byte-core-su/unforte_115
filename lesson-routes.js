@@ -40,7 +40,7 @@
     };
   }
   const program = step => ({
-    title: '積木程式實作',
+    title: '積木實作｜自由組裝',
     anchors: ['#block-program'],
     activity: activity('#block-program[data-program-passed]', '排好積木後按「比對檢查」，所有預設測試通過就能繼續。'),
     ...step,
@@ -106,7 +106,7 @@
         todo: '按「開始測驗」完成 10 題積木診斷，看完結果。',
         checks: ['完成 10 題並看完結果', '選一塊積木，寫下何時執行、會改變什麼'],
         hints: ['先看積木顏色：黃色是事件、藍色是動作、橘色是控制、紫色是外觀、橘紅色是變數。', '答錯沒關係，診斷是用來找起點，不影響進入下一課。'] },
-      program({ title: '綠旗小程式',
+      program({ title: '綠旗小程式｜自由組裝',
         todo: '在模擬器排好事件和動作積木，執行後確認角色往前移動。',
         checks: ['執行後角色移動 10 點', '能說出哪塊積木讓程式開始'],
         hints: ['從黃色「當綠旗被點擊」開始，下面接藍色「移動 10 點」。'] }),
@@ -121,7 +121,7 @@
         runs: '#seq-out[data-lesson-activity]',
         demoTodo: '先預測平均數，再計算核對。完成 IPO 配對後排好流程圖，接著開始平均數實作。',
         pending: '先計算核對、答對 IPO 配對，再排好流程圖。',
-        practiceTitle: '循序結構：平均數實作', nextLabel: '開始平均數實作',
+        practiceTitle: '循序結構：自由組裝平均數程式', nextLabel: '開始平均數實作',
         practiceTodo: '排好積木，讀取 A、B 並顯示平均數。執行一組資料，再按「比對檢查」。',
         checks: ['程式能顯示整數和小數兩組平均數'],
         hints: ['想想哪些變數要先取得數值，才能拿來計算。']
@@ -130,7 +130,7 @@
         runs: '#sel-out[data-lesson-activity="both"]',
         demoTodo: '試出一次及格、一次不及格，完成 IPO 配對，再排出兩條分支的流程。',
         pending: '先試出兩種結果、答對 IPO 配對，再排好流程圖。',
-        practiceTitle: '選擇結構：及格判斷實作', nextLabel: '開始及格判斷實作',
+        practiceTitle: '選擇結構：自由組裝及格判斷', nextLabel: '開始及格判斷實作',
         practiceTodo: '排積木算出加權總分，再把兩塊設定結果的積木分別放進「那麼」和「否則」。試跑後按「比對檢查」。',
         checks: ['剛好 60 分顯示及格，低於 60 分顯示未及格'],
         hints: ['先算總分，再判斷它是否大於或等於 60。']
@@ -139,7 +139,7 @@
         runs: '#iter-out[data-lesson-activity]',
         demoTodo: '先預測 1 加到 N 的總和，再執行、完成 IPO 配對並排好流程圖。',
         pending: '先執行核對、答對 IPO 配對，再排好流程圖。',
-        practiceTitle: '重複結構：累加實作', nextLabel: '開始累加實作',
+        practiceTitle: '重複結構：自由組裝累加程式', nextLabel: '開始累加實作',
         practiceTodo: '新增變數 N，用積木把輸入值存入 N。把數字與總和歸零，再重複 N 次。把用來累加的兩塊變數積木放進加法式，試跑後按「比對檢查」。',
         checks: ['N 為 1 和 5 時，兩組累加結果都正確'],
         hints: ['每一輪先讓數字加 1，再將總和設為「原來的總和 ＋ 目前的數字」。']
@@ -150,21 +150,6 @@
         hints: ['先把數字和總和歸零。每一輪讓數字加 1，再將總和設為「原來的總和 ＋ 目前的數字」。重複 N 次後，用總和 ÷ N 算平均。'] })
     ]),
     '1150703.html': route([], [
-      { title: '畫出直線', anchors: [{ up: '#route-pen-line' }],
-        activity: achieved('#pen-flow-msg', '先把六塊積木依序排好，讓探測車畫出直線。'),
-        todo: '看「程式組裝區」的空位提示，依序點選待排積木。排好後，看直線動畫和程式步驟。',
-        checks: ['畫筆積木組裝正確，看到動畫畫出直線'],
-        hints: ['順序：先清除舊圖、設定顏色和粗細、下筆、移動、停筆。', '點錯的積木可以再點一下退回。'] },
-      { title: '比較兩種正方形程式', anchors: ['#route-square-manual-panel', '#route-square-loop-panel'],
-        parts: [
-          { title: '手動畫正方形', todo: '把移動和右轉積木排好，畫出正方形。',
-            activity: achieved('#sq-flow-msg', '先用移動和右轉積木畫出正方形。') },
-          { title: '用迴圈畫正方形', todo: '找出反覆執行的兩個動作，填好迴圈次數和每次的轉角。' }
-        ],
-        activity: activity('body:has(#sq-flow-msg[data-lesson-activity]):has(#lesson-3-feedback[data-lesson-activity])', '先用移動和右轉排出正方形，再填好迴圈的次數和角度。'),
-        todo: '先排積木畫正方形，再把重複的動作用一個迴圈表示。',
-        checks: ['手動程式畫出正方形', '迴圈的重複次數和每次轉角都正確'],
-        hints: ['找出一直重複的兩個動作。重複次數等於邊數，每次轉角是 360 ÷ 邊數。'] },
       { title: '畫三角形、五邊形與修正', anchors: [{ up: '#route-polygon' }],
         activity: achieved('#poly-progress', () => document.getElementById('poly-next-task')?.textContent || '依照「本關進度」完成繪圖。'),
         todo: '先試畫一次未閉合的三角形，例如右轉 90 度，再修正到閉合。接著畫五邊形，最後按「再產生一題」完成新圖形。「本關進度」會標出還差哪一步。',
@@ -177,24 +162,13 @@
         hints: ['把三角形的轉角暫改為 90 度，就會看到圖形未閉合。'] })
     ]),
     '1150704.html': route([], [
-      { title: '第一階段：手動畫螺旋', anchors: [{ up: '#route-manual-spiral' }],
-        activity: achieved('#var-flow-msg', '先排好移動和轉向積木，讓模擬器畫出手動螺旋。'),
-        todo: '把積木由短到長（10 → 20 → 30 → 40 點）排好，手動畫出螺旋。',
-        checks: ['手動螺旋畫出來'],
-        hints: ['每條邊都比上一條長 10 點。', '每畫完一條邊都要右轉 90 度。'] },
-      { title: '第二階段：用變數畫螺旋', anchors: [{ up: '#route-variable-spiral' }],
-        todo: '先排出螺旋迴圈，再畫出兩種螺旋並預測新題的移動點數。',
-        parts: [
-          { title: '排出螺旋迴圈', todo: '把 6 塊積木排入程式，找出每一輪都會執行的動作。',
-            activity: achieved('#loop-flow-msg', '先排好迴圈積木。'), nextLabel: '開始預測螺旋' },
-          { title: '預測螺旋的移動點數', anchors: ['#route-spiral-prediction'],
-            todo: '先畫一次螺旋，再按「再產生一題」。依照每次增加的點數，預測指定那一輪會走幾點，再執行確認。' }
-        ],
-        activity: activity('body:has(#loop-flow-msg[data-lesson-activity]):has(#spiral-feedback[data-lesson-activity])', '先排好迴圈積木，畫過示範和新題，再答對新題的移動點數。'),
-        checks: ['變數版螺旋畫出來', '試過另一種角度的螺旋', '答對新題指定的移動長度'],
-        hints: ['「長度」要先設為 0，再在迴圈裡每次改變 10。', '「改變 10」放在移動之前或之後，第一圈的長度會不一樣。'] },
+      { title: '預測螺旋的移動點數', anchors: ['#route-spiral-prediction'],
+        activity: achieved('#spiral-feedback', '畫過示範和新題，再答對新題的移動點數。'),
+        todo: '先畫一次螺旋，再按「再產生一題」。依照每次增加的點數，預測指定那一輪會走幾點，再執行確認。',
+        checks: ['試過兩種螺旋', '答對新題指定的移動長度'],
+        hints: ['從 0 開始，每次用同一個增加量更新長度。'] },
       program({
-        todo: '在模擬器畫螺旋。把增加長度的積木分別放在「移動」前後，各執行一次，比較第一輪移動的長度。',
+        todo: '把增加長度的積木分別放在「移動」前後，各執行一次。比較第一輪後，留下先增加再移動的程式，按「比對檢查」。',
         checks: ['螺旋作品完成', '追蹤表寫出前三圈的變數值', '說得出更新積木換位置後的差異'],
         hints: ['從執行結果抄下前三輪移動長度。'] })
     ]),
@@ -204,16 +178,12 @@
         todo: '先用一組邊數 N 和圖形數 X 畫一次。再按「再產生一題」，比較哪個參數變了，預測新圖形的總邊數。',
         checks: ['畫了兩組不同設定的圖形', '答對新題的總邊數'],
         hints: ['N 決定每個小圖形的邊數，X 決定一圈畫幾個。'] },
-      { title: '曼陀羅延伸', anchors: [{ up: '#route-define-polygon' }, { up: '#route-assemble-mandala' },
-          { up: '#route-nested-block' }, { up: '#route-rainbow-mandala' }], optional: true,
+      { title: '曼陀羅延伸', anchors: [{ up: '#route-rainbow-mandala' }], optional: true,
         parts: [
-          { title: '定義多邊形積木', todo: '觀察自訂積木怎麼用邊數決定重複次數與轉角。' },
-          { title: '呼叫自訂積木畫曼陀羅', todo: '找出畫完一個多邊形後，哪個積木讓畫筆轉向。' },
-          { title: '用自訂積木重複畫圖', todo: '找出參數 X 怎麼控制一圈畫幾個圖形。' },
           { title: '彩虹曼陀羅', todo: '播放換色示範，找出每次換色應放在哪一個迴圈裡。' }
         ],
         response: '記下你選的一項：自訂積木的參數控制什麼，或顏色積木該放在哪裡？',
-        todo: '選一項來試：定義多邊形積木、改用自訂積木重複畫圖，或讓每個小圖形換色。',
+        todo: '看換色示範，想想把換色放在不同迴圈時會得到什麼結果。',
         checks: ['寫下一項做法與原因'],
         hints: ['N 控制邊數；要讓每個圖形換一次顏色，就把換色放在畫圖形的迴圈裡。'] },
       program({
@@ -222,11 +192,6 @@
         hints: ['先畫出一個正多邊形，再把它重複並旋轉。'] })
     ]),
     '1150706.html': route([{ up: '#defense-briefing-title' }], [
-      { title: '改排防禦網主程式', anchors: [{ up: '#route-defense-program' }],
-        activity: achieved('#main-flow-msg', '先排好六塊主程式積木，開啟一鍵啟動。'),
-        todo: '先在紙上想好流程，再把積木依序排好，讓防禦網不用詢問就能一鍵啟動。',
-        checks: ['積木組裝完成，防禦網能一鍵啟動'],
-        hints: ['把「詢問並等待」換成「變數 設為 數字」。', '先設定筆跡寬度、邊數和圖形數量，再下筆、呼叫「畫幾個圖形」，最後停筆。'] },
       { title: '資料分析', anchors: ['#curriculum-lab'],
         activity: achieved('#curriculum-lab', '請在練習題先查詢一筆資料，再回到「全部」正確預測一次。'),
         todo: '先查詢一筆測試資料，再預測哪一組有效又最省資源。答錯時先看分析，再產生一題重試。',
@@ -299,7 +264,7 @@
         todo: '按「找出重複的步驟」，看具體的計算怎麼改寫成用「編號」變數的迴圈。',
         checks: ['說得出「第 1 項、第 2 項…」怎麼改寫成「第 編號 項」'],
         hints: ['找出每一行哪個數字在變，那個數字就適合變成變數。'] },
-      program({ title: '積木程式：總和與平均',
+      program({ title: '總和與平均｜自由組裝',
         todo: '排好積木後按「比對檢查」，核對多筆、單筆和空清單三組結果。切換資料後，也可以按「執行本組」看逐筆累計。',
         checks: ['總和與平均正確', '單筆資料結果正確', '空清單時程式不會出錯（有先判斷）'],
         hints: ['算平均前先用「如果 清單的長度 > 0 那麼」判斷。'] })
@@ -311,16 +276,6 @@
         questions: { before: draw.questions.before, during: draw.questions.during },
         checks: ['抽完 4 輪，且每輪都驗證過清單項次', '看得出座號和項次的差別，也核對了兩份清單的人數'],
         hints: ['抽到的人如果不刪掉，下一次可能又被抽到。'] },
-      { title: '從建立名單到抽籤', anchors: [{ up: '#route-initialize-list' }, { up: '#route-draw-and-remove' }],
-        parts: [
-          { title: '建立初始名單', todo: '把建立座號清單的步驟排好，再檢查 1 到 30 是否都加入。',
-            activity: achieved('#route-initialize-list', '先通過建立初始名單的排序檢查。') },
-          { title: '抽籤並刪除座號', todo: '排好抽取和刪除積木，確認下一輪會從剩下的人選中抽取。' }
-        ],
-        activity: activity('body:has(#route-initialize-list[data-lesson-activity]):has(#scratch-puzzle-container[data-lesson-activity])', '完成建立名單的排序檢查，再排好抽籤積木。'),
-        todo: '先排好建立名單的步驟，再組裝隨機抽取與刪除的積木。',
-        checks: ['名單從 1 建到 30', '抽籤積木能移除已抽中的人'],
-        hints: ['可按「切換為中文」。先清空清單，再重複「座號加 1、加入清單」。'] },
       program({
         todo: draw.practice,
         questions: { after: draw.questions.after },
@@ -334,7 +289,7 @@
           { title: '洗牌示範：核對每張牌', todo: '看示範如何移走一張牌，再找出保留原牌堆每張牌的結果。',
             activity: achieved('#curriculum-lab', '請先選出保留每張牌的洗牌結果。'), nextLabel: '開始洗牌實作',
             reviewNextLabel: '重做洗牌實作' },
-          { title: '洗牌實作：排積木並執行', anchors: ['#shuffle-block-program'],
+          { title: '洗牌實作：自由組裝', anchors: ['#shuffle-block-program'],
             todo: '排好積木，每輪抽一張牌、放進新牌堆，再從原牌堆刪除。執行一組並複製洗牌紀錄，再按「比對檢查」。',
             activity: activity('#shuffle-block-program[data-program-passed]', '用「比對檢查」確認兩副牌都沒有多牌或少牌。'),
             nextLabel: '開始相鄰比較' },
@@ -367,11 +322,6 @@
         todo: '做完練習題，看看程式怎麼避免抽到同一件裝備。',
         checks: ['答對練習題並看過程式範例'],
         hints: ['看完後，用自己的話說說程式怎麼避免抽到一樣的裝備。'] },
-      { title: '自訂積木分工', anchors: ['#curriculum-lab'],
-        activity: achieved('#curriculum-lab', '依序點選四個自訂積木，排出正確的主程式。'),
-        todo: '依序選出四個自訂積木的呼叫順序，排出正確的主程式。',
-        checks: ['呼叫順序正確'],
-        hints: ['先有裝備庫才能洗牌，洗好才能分配，分配完才能對決。'] },
       program({
         todo: '排好四個自訂積木，測「足夠有剩」「數量不足」「剛好分完」。畫清單流程圖，修正一次再重測。',
         checks: ['四個自訂積木能運作，清單流程圖標出各積木的分工', '數量不足就停止；分配成功時，檢查兩隊沒有重複裝備，並記下剩餘數量', '記下修正後的重測結果'],
@@ -401,6 +351,6 @@
   const extraPrograms = Object.fromEntries((practiceIds[page] || []).map(id => [id, window.BlockProgramPractice?.[id]]));
   if (routes[page] && window.LessonRoute) window.LessonRoute.start({
     lesson: { id: page, title: window.LessonAssessments[page].title },
-    steps: routes[page], references: references[page], program: window.BlockProgramTasks?.[page], extraPrograms, next, teacherFinish
+    steps: routes[page], references: references[page], program: window.BlockProgramTasks?.[page], freeAssembly: true, extraPrograms, next, teacherFinish
   });
 })();

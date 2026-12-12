@@ -42,6 +42,10 @@ for (const page of pages) {
   assert.equal(started.lesson.id, page);
   assert.equal(started.lesson.title, catalog.window.LessonAssessments[page].title);
   const { steps, references = [], program, extraPrograms, next, teacherFinish } = started;
+  assert.equal(started.freeAssembly, true);
+  for (const exercise of [program, ...Object.values(extraPrograms || {})]) {
+    assert.equal(exercise.assembly(exercise).task.freeAssembly, true);
+  }
   assert.equal(steps[0].title, '認識任務');
   assert.equal(steps[0].anchors[0], '#learning-guide');
   assert.equal(steps[0].checks, undefined, `${page}: introduction has no completion checklist`);
@@ -90,12 +94,11 @@ for (const page of pages) {
     assert.ok(!lessonProgram.optional);
   }
   if (page === '1150704.html') {
-    const spiral = steps.find(step => step.title === '第二階段：用變數畫螺旋');
-    assert.equal(spiral.anchors[0].up, '#route-variable-spiral');
-    assert.equal(spiral.parts[0].activity.selector, '#loop-flow-msg[data-lesson-activity]');
-    assert.equal(spiral.parts[1].anchors[0], '#route-spiral-prediction');
+    const spiral = steps[1];
+    assert.equal(spiral.anchors[0], '#route-spiral-prediction');
     assert.ok(html.includes('id="route-spiral-prediction"'));
     assert.ok(spiral.activity.selector.includes('#spiral-feedback[data-lesson-activity]'));
+    assert.doesNotMatch(html, /src="spiral-blocks\.js"|id="loop-target-container"/);
   }
   if (page === '1150802.html') {
     assert.equal(steps[2], lessonProgram);
@@ -136,7 +139,9 @@ for (const page of pages) {
       assert.ok(step.parts.every(part => part.title && part.todo));
     }
   }
-  if (html.includes('curriculum-labs.js')) assert.ok(steps.some(step => (step.anchors || []).includes('#curriculum-lab')));
+  if (html.includes('curriculum-labs.js') && page !== '1150806.html') {
+    assert.ok(steps.some(step => (step.anchors || []).includes('#curriculum-lab')));
+  }
   const simulators = new Set(['#block-program', ...Object.keys(extraPrograms || {}).map(id => '#' + id)]);
   const generated = new Map([['#learning-guide', 'learning-guides.js'], ['#adaptive-practice', 'adaptive-practice.js'], ['#curriculum-lab', 'curriculum-labs.js'], ['#sorting-lab', 'curriculum-labs.js']]);
   for (const locator of steps.flatMap(step => [...(step.anchors || []), ...(step.parts || []).flatMap(part => part.anchors || [])])) {
@@ -614,6 +619,17 @@ for (const page of pages) {
   assert.deepEqual(completed.route.skipped, secondResult.route.skipped);
   assert.deepEqual(completed.route.answers, secondResult.route.answers);
   assert.deepEqual(completed.program, programDraft);
+
+  const legacySteps = JSON.parse(completed.route.version);
+  legacySteps.splice(1, 0, ['依序點選積木', ['#legacy'], false]);
+  savedRoute = JSON.stringify({ ...completed, route: { ...completed.route,
+    current: completed.route.current + 1, version: JSON.stringify(legacySteps) } });
+  const migratedOffset = created.length;
+  window.LessonRoute.start({ ...config, freeAssembly: true });
+  for (const kind of ['first', 'second', 'course']) {
+    assert.match(created[migratedOffset].innerHTML, new RegExp(`data-proof="${kind}"`));
+  }
+  assert.deepEqual(JSON.parse(savedRoute).program, programDraft);
 
   // A route with a first-period entry activity still requires it when students make up that period.
   config.steps[0].entry = { items: ['裝備', '工具', '芯片'], correct: 1 };

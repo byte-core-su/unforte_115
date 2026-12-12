@@ -597,6 +597,231 @@
     { label: `連續移牌 ${shuffleTask.loop.times} 次，直到原牌堆清空`, loop: ['隨機選一張牌', '加入新牌堆', '從原牌堆刪除這張牌'] },
     '核對每種牌的張數'];
 
+  const command = (category, label, run, variables = []) => ({
+    view: [category, 'stack', label], run, variables
+  });
+  const controlled = (label, control, variables = []) => ({
+    view: ['control', 'stack', label], control, variables
+  });
+  const each = (count, body, state) => {
+    for (let index = 0; index < count && !state.stopped; index++) body(index);
+  };
+  const needs = (value, name) => {
+    if (value === undefined) throw new Error(`請先準備「${name}」需要的資料。`);
+    return value;
+  };
+
+  function assembly(config, replacements = {}, children = {}, options = {}) {
+    const goal = [];
+    const goalParents = {};
+    function addGoal(id, parent) {
+      goal.push(id);
+      if (parent) goalParents[id] = parent;
+      for (const child of children[id] || []) addGoal(child, id);
+    }
+    (options.goal || config.goal).forEach(id => addGoal(id));
+    const available = { ...config.blocks, ...replacements };
+    const blocks = Object.fromEntries(goal.map(id => [id, available[id]]));
+    const workspace = {
+      ...config, assembly: undefined, freeAssembly: true, loop: undefined, shufflePalette: true,
+      blocks, goal, goalParents, pass: options.pass || config.pass, addition: options.addition || config.addition,
+      toolbar: { ...config.toolbar, compareFirst: false }
+    };
+    config.assembly = (_, draft) => {
+      if (!draft || draft.parents || !Array.isArray(draft.blocks)) return { task: workspace, draft };
+      const mapped = draft.blocks.flatMap(id => config.legacyBlocks?.[id] || [id]);
+      const parents = {};
+      const upgraded = [];
+      const add = (id, parent) => {
+        if (!Object.hasOwn(blocks, id)) return;
+        upgraded.push(id);
+        if (parent) parents[id] = parent;
+        for (const child of children[id] || []) add(child, id);
+      };
+      if (config.loop) {
+        const { before } = config.loop;
+        mapped.slice(0, before.length).forEach(id => add(id));
+        if (mapped.length > before.length) {
+          upgraded.push('repeatBlock');
+          mapped.slice(before.length).forEach(id => add(id, 'repeatBlock'));
+        }
+      } else mapped.forEach(id => add(id));
+      return { task: workspace, draft: { ...draft, blocks: upgraded, parents } };
+    };
+  }
+
+  function makeAccumulator(config, loopId) {
+    assembly(config, {
+      [loopId]: controlled('重複 {N} 次', (state, body) => each(needs(state.n, 'N'), body, state), ['N']),
+      increment: command('variable', '變數 [數字] 改變 {1}', state => {
+        state.number = needs(state.number, '數字') + 1;
+      }, ['數字']),
+      accumulate: command('variable', '用兩個值更新 [總和]', (state, _, [left, right]) => {
+        state.total = needs(state[left], '加法左側') + needs(state[right], '加法右側');
+        state.rows.push([state.number, state.total]);
+      }, ['總和', '數字'])
+    }, { [loopId]: ['increment', 'accumulate'] }, { addition: addition('accumulate'),
+      pass: state => config.pass(state) && state.rows.every(([number, total], index) =>
+        number === index + 1 && total === (index + 1) * (index + 2) / 2) });
+  }
+  makeAccumulator(repeatTask, 'addNumbers');
+  makeAccumulator(tasks['1150702.html'], 'loop');
+
+  const advance = (length, read) => state => {
+    if (!state.points) throw new Error('請先準備畫筆。');
+    move(state, read ? needs(state[length], length === 'length' ? '長度' : length) : length);
+  };
+  const rotate = (angle, read) => state => {
+    if (state.heading === undefined) throw new Error('請先準備畫筆。');
+    turn(state, read ? needs(state[angle], '每次轉角') : angle);
+  };
+  const shapeSame = (state, reference) => state.points?.length === reference.points?.length &&
+    state.points.every(([x, y], index) => Math.hypot(x - reference.points[index][0], y - reference.points[index][1]) < .001);
+
+  const regular = tasks['1150703.html'];
+  assembly(regular, {
+    draw: controlled('重複 {邊數} 次', (state, body) => {
+      each(needs(state.edges, '邊數'), body, state);
+      if (state.points) state.text = `走了 ${state.points.length - 1} 條邊｜圖形${closed(state.points) ? '閉合' : '未閉合'}`;
+    }, ['邊數']),
+    side: command('motion', '移動 {35} 點', advance(35)),
+    corner: command('motion', '右轉 {每次轉角} 度', rotate('angle', true), ['每次轉角'])
+  }, { draw: ['side', 'corner'] }, { pass: state => {
+    if (!regular.pass(state)) return false;
+    const reference = {};
+    shape(reference);
+    polygon(reference, state.input.edges, state.input.angle);
+    return shapeSame(state, reference);
+  } });
+
+  const spiral = tasks['1150704.html'];
+  assembly(spiral, {
+    repeatBlock: controlled('重複 {8} 次', (state, body) => each(8, body, state))
+  }, { repeatBlock: ['update', 'draw'] }, { goal: ['start', 'repeatBlock'], pass: state => {
+    if (!spiral.pass(state)) return false;
+    return state.rows[0][1] === state.input.start + state.input.growth &&
+      state.rows.at(-1)[1] === state.length;
+  } });
+
+  const design = tasks['1150705.html'];
+  assembly(design, {
+    draw: controlled('重複 {X} 次', (state, body) => {
+      each(needs(state.copies, 'X'), body, state);
+      if (state.points) state.text = `共畫出 ${state.points.length - 1} 段線。`;
+    }, ['X']),
+    nextShape: command('motion', '右轉 {360 ÷ X} 度', state => {
+      if (state.heading === undefined) throw new Error('請先準備畫筆。');
+      turn(state, 360 / needs(state.copies, 'X'));
+    }, ['X'])
+  }, { draw: ['single', 'nextShape'] }, { pass: state => {
+    if (!design.pass(state)) return false;
+    const reference = {};
+    shape(reference);
+    repeat(state.input.copies, () => {
+      polygon(reference, state.input.edges, 360 / state.input.edges);
+      turn(reference, 360 / state.input.copies);
+    });
+    return shapeSame(state, reference);
+  } });
+
+  const search = tasks['1150801.html'];
+  assembly(search, {
+    compare: controlled('重複直到 <找到目標或比完清單>', (state, body) => {
+      needs(state.index, '位置');
+      for (let i = 0; i < state.input.data.length && !state.found && state.index <= state.input.data.length; i++) body(i);
+    }, ['位置']),
+    inspect: command('list', '比對 [清單] 的第 {位置} 項', state => {
+      const index = needs(state.index, '位置');
+      const value = state.input.data[index - 1];
+      state.rows.push([index, value ?? '超出清單']);
+      if (value === state.input.target) state.found = index;
+    }, ['位置']),
+    forward: command('variable', '找不到時，[位置] 改變 {1}', state => {
+      if (!state.found) state.index = needs(state.index, '位置') + 1;
+    }, ['位置'])
+  }, { compare: ['inspect', 'forward'] }, { pass: state => {
+    const match = state.input.data.indexOf(state.input.target) + 1;
+    return search.pass(state) && (state.found || 0) === match &&
+      state.rows.every(([index, value], i) => index === i + 1 && value === state.input.data[i]);
+  } });
+
+  const music = tasks['1150802.html'];
+  assembly(music, {
+    play: controlled('重複 {音符清單的長度} 次', (state, body) => {
+      each(needs(state.melody, '音符清單').length, body, state);
+      state.text = `讀取了 ${state.notes.length} 個音符。`;
+    }),
+    sound: command('music', '演奏音符 {清單第 索引 項}', state => {
+      const index = needs(state.index, '索引');
+      const note = needs(state.melody?.[index - 1], '目前音符');
+      state.notes.push(note);
+      state.rows.push([index, note]);
+    }, ['索引']),
+    nextNote: command('variable', '變數 [索引] 改變 {1}', state => {
+      state.index = needs(state.index, '索引') + 1;
+    }, ['索引'])
+  }, { play: ['sound', 'nextNote'] }, { pass: state => music.pass(state) && state.index === state.melody.length + 1 });
+
+  const statistics = tasks['1150803.html'];
+  assembly(statistics, {
+    sum: controlled('重複 {清單的長度} 次', (state, body) => each(state.input.data.length, index => {
+      state.itemIndex = index;
+      body();
+    }, state)),
+    addItem: command('variable', '[總和] 設為 {總和 ＋ 目前項目}', state => {
+      const value = needs(state.input.data[state.itemIndex], '目前項目');
+      state.total = needs(state.total, '總和') + value;
+      state.rows.push([state.itemIndex + 1, value, state.total]);
+    }, ['總和']),
+    guard: controlled('如果 <清單的長度 = 0> 那麼', (state, body) => {
+      if (!state.input.data.length) body();
+    }),
+    emptyMessage: command('looks', '說出 {沒有資料，無法計算平均}', state => { state.text = '沒有資料，無法計算平均。'; }),
+    stop: command('control', '停止 [這個程式]', state => { state.stopped = true; })
+  }, { sum: ['addItem'], guard: ['emptyMessage', 'stop'] }, { pass: state => statistics.pass(state) &&
+    (state.input.data.length > 0 || state.text === '沒有資料，無法計算平均。') });
+
+  for (const [config, times] of [[tasks['1150804.html'], 4], [shuffleTask, null]]) {
+    assembly(config, {
+      repeatBlock: controlled(times ? `重複 {${times}} 次` : '重複 {原牌堆最初的張數} 次',
+        (state, body) => each(times ?? state.input.data.length, body, state))
+    }, { repeatBlock: config.goal.slice(1) }, { goal: ['setup', 'repeatBlock'] });
+  }
+
+  const sorting = tasks['1150805.html'];
+  assembly(sorting, {
+    sort: controlled('重複 {清單長度減 1} 輪', (state, body) => {
+      const { length } = needs(state.values, '待排序清單');
+      state.unsortedEnd = length - 1;
+      each(length - 1, i => { state.sortRound = i + 1; body(); }, state);
+    }),
+    pairs: controlled('逐對處理 <尚未排序的相鄰項>', (state, body) => {
+      each(needs(state.unsortedEnd, '未排序範圍'), index => {
+        state.sortIndex = index;
+        const [left, right] = state.values.slice(index, index + 2);
+        state.swapDone = false;
+        body();
+        state.rows.push([state.sortRound, `${left}、${right}`, state.swapDone ? '交換' : '不交換', list(state.values)]);
+      }, state);
+      delete state.sortIndex;
+    }),
+    ifSwap: controlled('如果 <左項大於右項> 那麼', (state, body) => {
+      const index = needs(state.sortIndex, '目前比較的位置');
+      if (state.values[index] > state.values[index + 1]) body();
+    }),
+    swap: command('list', '交換 {目前的相鄰兩項}', state => {
+      const i = needs(state.sortIndex, '目前比較的位置');
+      [state.values[i], state.values[i + 1]] = [state.values[i + 1], state.values[i]];
+      state.swapDone = true;
+    }),
+    shorten: command('list', '下輪少比較 {1 對}', state => {
+      state.unsortedEnd = needs(state.unsortedEnd, '未排序範圍') - 1;
+    })
+  }, { sort: ['pairs', 'shorten'], pairs: ['ifSwap'], ifSwap: ['swap'] }, { pass: state =>
+    sorting.pass(state) && state.rows.length === state.values.length * (state.values.length - 1) / 2 });
+
+  for (const config of [sequenceAverage, branchTask, tasks['1150701.html'], tasks['1150706.html'], tasks['1150806.html']]) assembly(config);
+
   window.BlockProgramTasks = tasks;
   window.BlockProgramPractice = {
     'seq-block-program': sequenceAverage, 'sel-block-program': branchTask,
