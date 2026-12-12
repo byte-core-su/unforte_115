@@ -273,7 +273,10 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   list-style: none;
   background: #f8fafc radial-gradient(#dbe4ed 1px, transparent 1px) 0 0 / 13px 13px;
 }
-[data-program-work].is-drop-outside [data-program-script] { border-color: #b91c1c; }
+[data-program-work].is-drop-outside [data-program-script] {
+  border-color: #b91c1c;
+  box-shadow: inset 0 0 0 2px #fecaca;
+}
 .block-program .is-motion { --block-color: #4c97ff; --block-edge: #3373cc; }
 .block-program .is-looks { --block-color: #9966ff; --block-edge: #774dcb; }
 .block-program .is-event { --block-color: #ffbf00; --block-edge: #c99000; }
@@ -447,6 +450,13 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 }
 .block-program__branch > .block-program__editable { width: 100%; }
 .block-program__editable > span { min-width: 0; }
+.block-program__drag-label {
+  display: inline-block;
+  max-width: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
 .block-program__editable .block-program__handle {
   min-width: 2.5rem;
   min-height: 2.5rem;

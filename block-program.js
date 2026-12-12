@@ -89,10 +89,9 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const textLabel = label => label.replace(/[{}\[\]<>]/g, '');
 
-  function labelMarkup(label, emptySlot) {
+  function labelMarkup(label) {
     return label.split(/(\{[^}]+\}|\[[^\]]+\]|<[^>]+>|⚑)/).map(part => {
       if (part === '⚑') return '<span class="block-program__flag" aria-label="綠旗">⚑</span>';
-      if (part === '{□}' && emptySlot) return emptySlot;
       const shape = { '{': 'value', '[': 'menu', '<': 'condition' }[part[0]];
       return shape ? `<span class="block-program__field is-${shape}">${escape(part.slice(1, -1))}</span>` : escape(part);
     }).join('');
@@ -211,7 +210,7 @@
       copyBeforeCheck } = task.toolbar || {};
     root.innerHTML = `
       <h3>${escape(task.title ? `自由組裝｜${task.title}` : '積木實作｜自由組裝')}</h3>
-      <p>拖曳或點選積木來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。拖出放置區即可移除。先試跑，再用「比對檢查」測所有預設資料。</p>
+      <p>拖曳或點選積木來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。先試跑，再用「比對檢查」測所有預設資料。</p>
       ${task.fields.length > 1 ? '<p>各欄的數值可分開修改，填好後按「執行本組」。</p>' : ''}
       <div class="block-program__cases">
         <label>測試資料 <select data-program-case>${task.cases.map(({ name }, index) => `<option value="${index}">${name}</option>`).join('')}</select></label>
@@ -242,6 +241,7 @@
         </div>` : ''}</div></div>
         <div data-program-work><h4 tabindex="-1">程式區・自由組裝</h4>
         <button type="button" class="block-program__jump" data-program-jump="palette">回到積木區</button>
+        <p>把積木拖出下方虛線框再放開，即可移除。</p>
         ${task.loop ? `<p>初始化後，後續積木會放在「重複 ${task.loop.times} 次」中。</p>` : ''}
         <ol data-program-script></ol></div>
       </div>
@@ -427,6 +427,14 @@
         <span class="block-program__addition">${slots.join('<span aria-hidden="true">＋</span>')}</span></span>`;
     }
 
+    function renderValueBlock(view, index, slot, handle) {
+      const [before, after] = view[2].split('{□}');
+      const dragLabel = label => label
+        ? `<span class="block-program__drag-label" data-program-drag="${index}" draggable="true">${labelMarkup(label)}</span>` : '';
+      return `<span class="block-program__tile is-${view[0]} is-${view[1]} block-program__editable">
+        <span>${dragLabel(before)}${renderOperand(slot)}${dragLabel(after)}</span>${handle}</span>`;
+    }
+
     function render() {
       const renderRows = (parent = undefined) => program.map((id, index) => {
         if (parents[id] !== parent) return '';
@@ -435,9 +443,8 @@
         const slot = valueSlot(id);
         const view = task.blocks[id].view;
         const heading = isAddition ? [view[0], 'stack', view[2]] : view;
-        const handle = `<button type="button" class="block-program__grab block-program__pick${picked === index ? ' is-picked' : ''}${slot >= 0 ? ' block-program__handle' : ''}" data-program-drag="${index}" data-program-pick="${index}" draggable="true" aria-pressed="${picked === index}" aria-keyshortcuts="Delete Backspace" aria-label="第 ${index + 1} 塊：${escape(textLabel(valueLabel(id, operands)))}。${picked === null ? '點選後，再點另一塊即可交換位置' : picked === index ? '已選取，再點一次取消' : `點這裡與第 ${picked + 1} 塊交換`}。鍵盤可按 Delete 移除">${slot >= 0 ? '↕' : blockMarkup(heading)}</button>`;
-        const tile = slot >= 0 ? `<span class="block-program__tile is-${view[0]} is-${view[1]} block-program__editable">
-          <span>${labelMarkup(view[2], renderOperand(slot))}</span>${handle}</span>` : handle;
+        const handle = `<button type="button" class="block-program__grab block-program__pick${picked === index ? ' is-picked' : ''}${slot >= 0 ? ' block-program__handle' : ''}" data-program-drag="${index}" data-program-pick="${index}" draggable="true" aria-pressed="${picked === index}" aria-keyshortcuts="Delete Backspace" aria-label="第 ${index + 1} 塊：${escape(textLabel(valueLabel(id, operands)))}。${picked === null ? '點選後，再點另一塊即可交換位置' : picked === index ? '已選取，再點一次取消' : `點這裡與第 ${picked + 1} 塊交換`}。鍵盤可按 Delete 移除">${slot >= 0 ? '<span aria-hidden="true">↕</span>' : blockMarkup(heading)}</button>`;
+        const tile = slot >= 0 ? renderValueBlock(view, index, slot, handle) : handle;
         const control = task.blocks[id].control;
         return `<li data-program-row="${index}" class="block-program__row${isBranch || control ? ' block-program__c is-control block-program__branch' : ''}">
           ${isAddition && view[3] ? blockMarkup(view, handle, child => child === 1 ? renderAssignment() : undefined) : tile}
@@ -598,11 +605,11 @@
       clearDrop();
       const selector = slotSelector(drag);
       if (selector) {
-        if (work.contains(target)) target.closest(selector)?.setAttribute(drag.outcome ? 'data-branch-drop' : 'data-operand-drop', '');
+        if (script.contains(target)) target.closest(selector)?.setAttribute(drag.outcome ? 'data-branch-drop' : 'data-operand-drop', '');
         else if (drag.slot !== undefined) work.classList.add('is-drop-outside');
         return;
       }
-      if (!work.contains(target)) {
+      if (!script.contains(target)) {
         if (drag.index !== undefined) work.classList.add('is-drop-outside');
         return;
       }
@@ -615,7 +622,7 @@
       if (!target) return false;
       const selector = slotSelector(drag);
       if (selector) {
-        if (!work.contains(target)) {
+        if (!script.contains(target)) {
           if (drag.slot === undefined) return false;
           if (drag.outcome) removeOutcome(drag.slot);
           else removeOperand(drag.slot);
@@ -629,7 +636,7 @@
         else placeOperand(drag.operand, index, drag.slot);
         return true;
       }
-      if (!work.contains(target)) {
+      if (!script.contains(target)) {
         if (drag.index === undefined) return false;
         removeBlock(drag.index);
         return true;
@@ -684,7 +691,7 @@
       const fromPalette = drag.id || (selector && drag.slot === undefined);
       const accepts = target => {
         if (!source.isConnected || source.disabled) return false;
-        if (!work.contains(target)) return !fromPalette;
+        if (!script.contains(target)) return !fromPalette;
         return !selector || Boolean(target.closest(selector));
       };
       const effect = fromPalette ? 'copy' : 'move';
@@ -718,9 +725,11 @@
       if (touch?.pointer !== event.pointerId) return;
       if (!touch.preview) {
         if (Math.hypot(event.clientX - touch.x, event.clientY - touch.y) < 8) return;
-        touch.preview = touch.source.firstElementChild.cloneNode(true);
+        const editable = touch.index !== undefined && touch.source.closest?.('.block-program__editable');
+        touch.preview = (editable || touch.source.firstElementChild || touch.source).cloneNode(true);
         touch.preview.classList.add('block-program__drag-preview');
         touch.preview.setAttribute('aria-hidden', 'true');
+        touch.preview.inert = true;
         touch.source.classList.add('is-dragging');
         root.append(touch.preview);
       }
@@ -974,11 +983,12 @@
       saveDraft();
     });
     root.addEventListener('keydown', event => {
-      const { programPick: focused, programBranchSlot: slot, programOperandSlot: operandSlot } = event.target.dataset;
+      const { programPick: focused, programBranchSlot: slot, programNumberDrag } = event.target.dataset;
+      const operandSlot = programNumberDrag ?? event.target.dataset.programOperandSlot;
       const deleting = event.key === 'Delete' || event.key === 'Backspace';
       if (deleting && operandSlot !== undefined) {
         event.preventDefault();
-        if (operands[operandSlot]) {
+        if (operands[operandSlot] !== null) {
           removeOperand(Number(operandSlot));
           focusOperand(operandSlot, { preventScroll: true });
         }

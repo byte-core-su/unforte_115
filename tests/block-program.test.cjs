@@ -266,7 +266,7 @@ test('branch placement starts empty on old drafts, can be fixed, and survives re
     get('[data-program-script]').querySelector = get;
     get('[data-program-script]').querySelectorAll = () => [];
     get('[data-program-variable-form]').querySelector = get;
-    get('[data-program-work]').contains = () => false;
+    get('[data-program-script]').contains = () => false;
     const outcomeButtons = Object.fromEntries(Object.keys(activeTask.branch.outcomes).map(id => [id, {
       dataset: { programOutcome: id }, setAttribute() {}
     }]));
@@ -461,11 +461,12 @@ test('dropping outside removes a program block, while ordering, taps and cancell
   });
   const work = get('[data-program-work]');
   const script = get('[data-program-script]');
-  work.contains = target => target === work || Boolean(target?.inWork);
+  script.contains = target => target === script || Boolean(target?.inScript);
   script.querySelectorAll = () => [];
   script.querySelector = () => null;
   const outside = { closest: () => null };
   work.closest = () => null;
+  script.closest = () => null;
   let point = outside;
   let preview;
   const drafts = [];
@@ -508,10 +509,11 @@ test('dropping outside removes a program block, while ordering, taps and cancell
   assert.equal(drafts.length, 0);
   assert.ok(!work.classList.contains('is-drop-outside'));
   drag(programBlock(0));
-  eventOn('drop', work);
+  eventOn('drop', script);
   assert.deepEqual(drafts.at(-1), ['move', 'flag']);
   drag(programBlock(1));
-  eventOn('drop', outside);
+  assert.equal(eventOn('dragover', work).prevented, true, 'the margin past the dashed border is outside the drop list');
+  eventOn('drop', work);
   assert.deepEqual(drafts.at(-1), ['move']);
   assert.equal(flags.has('data-program-passed'), false);
   assert.equal(palette[0].disabled, false);
@@ -520,7 +522,7 @@ test('dropping outside removes a program block, while ordering, taps and cancell
   eventOn('drop', outside);
   assert.deepEqual(drafts.at(-1), ['move']);
   drag(palette[0]);
-  eventOn('drop', work);
+  eventOn('drop', script);
   assert.deepEqual(drafts.at(-1), ['move', 'flag']);
 
   const source = programBlock(0);
@@ -533,7 +535,7 @@ test('dropping outside removes a program block, while ordering, taps and cancell
   touch('pointercancel', source, 30);
   assert.ok(!preview.isConnected && !work.classList.contains('is-drop-outside'));
   assert.deepEqual(drafts.at(-1), ['move', 'flag']);
-  point = work;
+  point = script;
   touch('pointerdown', source, 5);
   touch('pointermove', source, 30);
   touch('pointerup', source, 30);
