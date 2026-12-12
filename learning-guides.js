@@ -222,6 +222,7 @@
     <div class="learning-guide__card">
       <div class="learning-guide__grid">
         <div class="learning-guide__item"><strong>從哪裡開始</strong>${guide.missionGoal ? `<div>${escapeHtml(guide.action)}</div>` : ''}
+          <div data-opening-criteria></div>
           <button type="button" class="learning-guide__start" data-lesson-start disabled>載入活動中…</button>
           <button type="button" class="learning-guide__start learning-guide__start--second" data-lesson-second disabled>開始第二節</button>
           <p class="learning-guide__status" role="status"></p>

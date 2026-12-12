@@ -300,6 +300,8 @@
                     clearInterval(spiralInterval);
                     spiralAngles.add(angle);
                     if (isChallenge) spiralChallengePassed = true;
+                    fb.setAttribute('data-lesson-count', String(Math.min(2, spiralAngles.size)));
+                    fb.toggleAttribute('data-lesson-challenge', spiralChallengePassed);
                     if (spiralAngles.size >= 2 && spiralChallengePassed) fb.setAttribute('data-lesson-activity', '');
                     fb.textContent = isChallenge
                         ? `預測正確。第 ${spiralChallengeRound} 次移動了 ${spiralChallengeRound * spiralIncrement} 點，螺旋畫好了。`

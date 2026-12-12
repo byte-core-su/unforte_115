@@ -374,7 +374,9 @@
 
         function recordSimCase(kind) {
             simCases.add(kind);
-            if (simCases.size === 3) document.getElementById('sim-btn-next').setAttribute('data-lesson-activity', '');
+            const next = document.getElementById('sim-btn-next');
+            next.setAttribute('data-lesson-cases', [...simCases].join(' '));
+            if (simCases.size === 3) next.setAttribute('data-lesson-activity', '');
         }
 
         function simNextStep() {

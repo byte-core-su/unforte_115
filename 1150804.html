@@ -593,6 +593,9 @@
             isAnimating = true;
             classList = [];
             drawnCount = 0;
+            const simulator = document.getElementById('route-draw-simulator');
+            simulator.removeAttribute('data-lesson-activity');
+            simulator.removeAttribute('data-lesson-cases');
             highlightedIndex = -1;
             
             const modal = document.getElementById('sim-modal-overlay');
@@ -625,6 +628,7 @@
             btnCreate.disabled = false;
             btnCreate.classList.remove('opacity-50', 'cursor-not-allowed');
             btnDraw.disabled = false;
+            simulator.setAttribute('data-lesson-cases', 'ready');
             btnDraw.classList.remove('opacity-50', 'cursor-not-allowed');
             isAnimating = false;
         }
@@ -704,7 +708,9 @@
 
             classList.splice(indexOfItem, 1);
             drawnCount += 1;
-            if (drawnCount === 4) document.getElementById('route-draw-simulator').setAttribute('data-lesson-activity', '');
+            const simulator = document.getElementById('route-draw-simulator');
+            simulator.setAttribute('data-lesson-cases', ['ready', ...Array.from({ length: drawnCount }, (_, index) => index + 1)].join(' '));
+            if (drawnCount === 4) simulator.setAttribute('data-lesson-activity', '');
             highlightedIndex = -1; 
             
             renderClassListUI();
@@ -890,7 +896,7 @@
                             </section>
 
                             <!-- ⭐ 虛擬碼拼圖挑戰 (階段一：恢復原始左右排版) -->
-                            <section class="mb-4">
+                            <section hidden data-retired-assembly class="mb-4">
                                 <div class="flex items-center gap-3 mb-6">
                                     <span class="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-black text-sm shadow-sm">1</span>
                                     <h3 id="route-initialize-list" class="text-xl font-bold text-slate-800">建立初始資料</h3>
@@ -948,7 +954,7 @@
                             </section>
 
                             <!-- ⭐ 雙重闖關挑戰 (階段二：虛擬碼拼圖 + 互動積木組裝) -->
-                            <section>
+                            <section hidden data-retired-assembly>
                                 <div class="flex items-center gap-3 mb-6">
                                     <span class="flex items-center justify-center w-8 h-8 rounded-full bg-orange-100 text-orange-700 font-black text-sm shadow-sm">2</span>
                                     <h3 id="route-draw-and-remove" class="text-xl font-bold text-slate-800">隨機抽籤與刪除</h3>

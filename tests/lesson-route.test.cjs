@@ -11,6 +11,12 @@ vm.runInNewContext(read('lesson-assessments.js'), catalog);
 vm.runInNewContext(read('lesson-labels.js'), catalog);
 const pages = [7, 8].flatMap(grade => [1, 2, 3, 4, 5, 6].map(lesson => `1150${grade}0${lesson}.html`));
 const LessonProofs = require('../lesson-proofs.js');
+const retiredAssembly = {
+  '1150703.html': ['route-pen-line', 'route-square-manual-panel', 'route-square-loop-panel'],
+  '1150705.html': ['route-define-polygon', 'route-assemble-mandala', 'route-nested-block'],
+  '1150706.html': ['route-defense-program'],
+  '1150804.html': ['route-initialize-list', 'route-draw-and-remove']
+};
 
 new vm.Script(read('lesson-route.js'), { filename: 'lesson-route.js' });
 
@@ -42,6 +48,12 @@ for (const page of pages) {
   assert.equal(started.lesson.id, page);
   assert.equal(started.lesson.title, catalog.window.LessonAssessments[page].title);
   const { steps, references = [], program, extraPrograms, next, teacherFinish } = started;
+  for (const id of retiredAssembly[page] || []) {
+    const index = html.indexOf(`id="${id}"`);
+    assert.ok(index >= 0 && html.slice(Math.max(0, index - 480), index).includes('hidden data-retired-assembly'),
+      `${page}: keep ${id} outside the student activities even when an active region contains it`);
+    assert.ok(!steps.some(step => JSON.stringify(step.anchors || []).includes(`#${id}"`)));
+  }
   assert.equal(started.freeAssembly, true);
   for (const exercise of [program, ...Object.values(extraPrograms || {})]) {
     assert.equal(exercise.assembly(exercise).task.freeAssembly, true);
@@ -250,6 +262,8 @@ for (const page of pages) {
     const listeners = {};
     const button = {};
     const message = {};
+    const criteria = {};
+    const criteriaCount = {};
     const flowContent = {};
     const countdown = {};
     const proofControl = { addEventListener() {} };
@@ -268,6 +282,7 @@ for (const page of pages) {
       append(child) { child.parentElement = node; },
       before() {}, focus() {}, querySelectorAll: selector => selector === '[data-entry-position]' ? entryPositions : [],
       querySelector: selector => ({ '[data-action="done"]': button, '.lesson-route__msg': message,
+        '[data-route-criteria]': criteria, '[data-route-criteria-count]': criteriaCount,
         '[data-flow-hint-content]': flowContent, '[data-flow-hint-seconds]': countdown,
         '[data-proof-download]': proofControl, '[data-proof-check]': proofControl,
         '[data-entry-add]': entryAdd, '[data-entry-value]': entryStatus, '[data-entry-prompt]': entryStatus })[selector],
@@ -350,7 +365,10 @@ for (const page of pages) {
           activity: { selector: '#first-passed', pending: '先完成第一項。' } },
         { title: '第二項', anchors: ['#second'], resume: true }
       ],
-      activity: { selector: '#both-passed', pending: '先完成兩項。' } },
+      activity: { selector: '#both-passed', pending: '先完成兩項。', criteria: [
+        { selector: '#first-passed', label: '完成第一項', pending: '先完成第一項。' },
+        { selector: '#both-passed', label: '完成第二項', pending: '再完成第二項。' }
+      ] } },
     { title: '再做一題' },
     { title: '積木程式實作', period: 2, anchors: ['#block-program'], activity: { selector: '#practice-passed', pending: '先比對積木。' } },
     { title: '選做', optional: true },
@@ -381,6 +399,8 @@ for (const page of pages) {
   assert.equal(completion.parentElement, flowControls);
   assert.match(completion.innerHTML, /開始實作/);
   assert.equal(completion.button.disabled, true);
+  assert.match(completion.querySelector('[data-route-criteria]').innerHTML, /criterion-number[^>]*>1<.*[\s\S]*?待完成/);
+  assert.match(completion.querySelector('.lesson-route__msg').textContent, /下一步做第 1 項/);
   lookup.set('#first-passed', first);
   refresh();
   assert.equal(completion.button.disabled, false);
@@ -391,6 +411,8 @@ for (const page of pages) {
   assert.equal(hidden(first), true);
   assert.equal(hidden(second), false);
   assert.equal(completion.button.disabled, true);
+  assert.equal(completion.querySelector('[data-route-criteria-count]').textContent, '已完成 1／2 項');
+  assert.match(completion.querySelector('.lesson-route__msg').textContent, /下一步做第 2 項.*再完成第二項/);
   completion.action('previous-part');
   assert.equal(reviewed.at(-1), true);
   assert.match(panel.innerHTML, /重新排列流程圖/);
@@ -681,6 +703,6 @@ for (const folder of ['codegame', 'pythonlab']) {
   assert.match(read(`${folder}/index.html`), /src="teacher-demo\.js"/);
 }
 assert.match(read('teacher-resources.html'), /id="teacher-demo-toggle"/);
-assert.match(read('lesson-route.js'), /const missing = demo \? \[\]/, 'demo mode should not require ticking completion checks');
+assert.match(read('lesson-route.js'), /const blocked = !demo && firstPending >= 0/, 'demo mode should not require ticking completion checks');
 
 console.log('learning routes: 12 block programming lessons and CodeGame use guided paths; Python Lab keeps teacher-demo support');

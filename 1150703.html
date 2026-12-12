@@ -54,7 +54,7 @@
         <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 md:p-12 mb-8 slide-up-fade">
             <div class="space-y-16">
                 <!-- 第一階段：互動組裝畫線積木 -->
-                <div class="border-b-2 border-dashed border-slate-100 pb-16">
+                <div hidden data-retired-assembly class="border-b-2 border-dashed border-slate-100 pb-16">
                     <div class="flex items-center mb-8">
                         <span class="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center font-bold mr-3">1</span>
                         <h3 id="route-pen-line" class="text-2xl font-bold text-slate-800">用畫筆畫直線</h3>
@@ -109,7 +109,7 @@
                 </div>
 
                 <!-- 第二階段：手動繪製正方形遊戲 -->
-                <div id="route-square-manual-panel" class="border-b-2 border-dashed border-slate-100 pb-10">
+                <div hidden data-retired-assembly id="route-square-manual-panel" class="border-b-2 border-dashed border-slate-100 pb-10">
                     <div class="flex items-center mb-8">
                         <span class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center font-bold mr-3">2</span>
                         <h3 id="route-manual-square" class="text-2xl font-bold text-slate-800">手動畫正方形</h3>
@@ -169,7 +169,7 @@
                 </div>
 
                 <!-- 第三階段：用迴圈畫正方形 -->
-                <div id="route-square-loop-panel">
+                <div hidden data-retired-assembly id="route-square-loop-panel">
                     <div class="flex items-center mb-8">
                         <span class="bg-orange-100 text-orange-600 w-8 h-8 rounded-full flex items-center justify-center font-bold mr-3">3</span>
                         <h3 id="route-repeat-square" class="text-2xl font-bold text-slate-800">把重複動作放進迴圈</h3>
@@ -735,6 +735,7 @@
                 const label = document.getElementById('poly-progress-' + key);
                 label.textContent = done ? '已完成' : '未完成';
                 label.classList.toggle('text-emerald-700', done);
+                label.toggleAttribute('data-lesson-activity', done);
             }
             const next = steps.find(([, done]) => !done);
             document.getElementById('poly-progress').toggleAttribute('data-lesson-activity', !next);

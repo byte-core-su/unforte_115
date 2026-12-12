@@ -65,7 +65,7 @@
             <div class="space-y-16">
                 
                 <!-- 第一階段：自訂函式組裝與測試 -->
-                <div class="border-b-2 border-dashed border-slate-100 pb-16">
+                <div hidden data-retired-assembly class="border-b-2 border-dashed border-slate-100 pb-16">
                     <div class="flex items-center mb-8">
                         <span class="bg-pink-100 text-pink-600 w-8 h-8 rounded-full flex items-center justify-center font-bold mr-3">1</span>
                         <h3 id="route-define-polygon" class="text-2xl font-bold text-slate-800">第一階段：定義「畫一個正N邊形」自訂積木</h3>
@@ -116,7 +116,7 @@
                 </div>
 
                 <!-- 第二階段：主程式積木組裝 -->
-                <div class="border-b-2 border-dashed border-slate-100 pb-16">
+                <div hidden data-retired-assembly class="border-b-2 border-dashed border-slate-100 pb-16">
                     <div class="flex items-center mb-8">
                         <span class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center font-bold mr-3">2</span>
                         <h3 id="route-assemble-mandala" class="text-2xl font-bold text-slate-800">第二階段：呼叫自訂積木，畫出曼陀羅</h3>
@@ -167,7 +167,7 @@
                 </div>
 
                 <!-- 第三階段：定義第二層函式 -->
-                <div class="border-b-2 border-dashed border-slate-100 pb-16">
+                <div hidden data-retired-assembly class="border-b-2 border-dashed border-slate-100 pb-16">
                     <div class="flex items-center mb-8">
                         <span class="bg-pink-100 text-pink-600 w-8 h-8 rounded-full flex items-center justify-center font-bold mr-3">3</span>
                         <h3 id="route-nested-block" class="text-2xl font-bold text-slate-800">第三階段：再做一個自訂積木「畫幾個圖形 (X)」</h3>
@@ -226,7 +226,7 @@
                 <!-- 第四階段：實戰區 -->
                 <section class="bg-slate-50 border border-slate-200 rounded-2xl p-6 md:p-8 mt-12 slide-up-fade">
                     <h4 id="route-mandala-parameters" class="text-xl font-bold text-slate-800 mb-3 flex items-center">
-                        <span class="text-2xl mr-2">🌀</span> 第四階段：換參數畫曼陀羅
+                        <span class="text-2xl mr-2">🌀</span> 換參數畫曼陀羅
                     </h4>
                     <p class="text-sm text-slate-500 font-light mb-6 leading-relaxed">
                         主程式先問你要畫幾邊形、畫幾個，再把答案存進變數，交給自訂積木。一次只改一個數值，看看改的是形狀還是數量。
@@ -997,6 +997,8 @@
                         if (!isRainbow) {
                             mandalaCases.add(`${shapeSides}:${count}`);
                             if (isChallenge) mandalaChallengePassed = true;
+                            feedbackElement?.setAttribute('data-lesson-count', String(Math.min(2, mandalaCases.size)));
+                            feedbackElement?.toggleAttribute('data-lesson-challenge', mandalaChallengePassed);
                             if (mandalaCases.size >= 2 && mandalaChallengePassed) feedbackElement?.setAttribute('data-lesson-activity', '');
                         }
                         if(feedbackElement) {

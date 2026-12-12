@@ -246,6 +246,7 @@
       ...Object.fromEntries(inputs.map(field => [field.dataset.programValue, field.valueAsNumber])) });
     const runKey = input => JSON.stringify([program, input, ...(branch ? [branchChoices] : []),
       ...(addition ? [operands] : []), ...(task.freeAssembly ? [program.map(id => parents[id] || '')] : [])]);
+    const hasCurrentTrial = () => Boolean(result) || runs.some(entry => entry.key === runKey(currentInput()));
     const variableForm = variableNames.length ? root.querySelector('[data-program-variable-form]') : null;
 
     function saveDraft() {
@@ -268,11 +269,13 @@
       copyAll.disabled = runs.length === 0;
       copyAll.textContent = runs.length ? `複製多組試跑紀錄（${runs.length} 筆）` : '複製多組試跑紀錄';
       const count = recordedInputs(true).size;
+      if (root.getAttribute?.('data-program-successful-runs') !== String(count)) root.setAttribute?.('data-program-successful-runs', String(count));
       if (requiredRuns === 2) root.toggleAttribute('data-program-two-runs', count >= 2);
       root.toggleAttribute('data-program-three-runs', count >= 3);
     }
 
     function updateToolbar() {
+      if (task.freeAssembly) root.toggleAttribute('data-program-trial', hasCurrentTrial());
       const show = (message, button) => {
         if (nextHint.textContent !== message) nextHint.textContent = message;
         toolbar.className = `block-program__actions${button ? ' is-' + button : ''}`;
@@ -430,7 +433,7 @@
         feedback.textContent = '先加入積木，再比對檢查。';
         return;
       }
-      if (task.freeAssembly && !result && !runs.some(entry => entry.key === runKey(currentInput()))) {
+      if (task.freeAssembly && !hasCurrentTrial()) {
         feedback.textContent = '請先執行本組，看看目前程式會產生什麼結果。';
         return;
       }

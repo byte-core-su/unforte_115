@@ -11,6 +11,17 @@
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const questionBox = (text, label = '題目', focusable = false) =>
     `<p class="lesson-question" data-question-label="${escapeHtml(label)}"${focusable ? ' tabindex="-1"' : ''}>${escapeHtml(text)}</p>`;
+  const stepsMarkup = steps => `<ol class="lesson-route__criteria" role="list">${steps.map(({ label, done }, index) =>
+    `<li><span class="lesson-route__criterion-number" aria-hidden="true">${index + 1}</span>
+      <span>${escapeHtml(label)}</span><strong class="${done === null ? 'is-self-check' : done ? 'is-met' : 'is-pending'}">${done === null ? '自行確認' : done ? '已完成' : '待完成'}</strong></li>`).join('')}</ol>`;
+  const renderedCriteria = new WeakMap();
+  function showCriteria(container, steps) {
+    if (!container) return;
+    const markup = stepsMarkup(steps);
+    if (renderedCriteria.get(container) === markup) return;
+    renderedCriteria.set(container, markup);
+    container.innerHTML = markup;
+  }
   const isProgram = step => Boolean(step?.anchors?.some(anchor => /^#(?:[\w-]+-)?block-program$/.test(anchor)));
   const teacher = window.TeacherDemo;
   const demo = teacher.isOn();
@@ -401,7 +412,10 @@
         apply();
         updateCompletion();
       }, 300);
-    }).observe(document.body, { childList: true, subtree: true, attributeFilter: ['data-lesson-activity', 'data-program-passed', 'data-program-two-runs', 'data-program-three-runs'] });
+    }).observe(document.body, { childList: true, subtree: true, attributeFilter: [
+      'data-lesson-activity', 'data-lesson-count', 'data-lesson-challenge', 'data-lesson-cases',
+      'data-program-passed', 'data-program-trial', 'data-program-two-runs', 'data-program-three-runs', 'data-program-successful-runs'
+    ] });
 
     const panel = document.createElement('section');
     panel.className = 'lesson-route';
@@ -502,6 +516,13 @@
       }
       const question = guide?.querySelector('.lesson-route__entry');
       if (question) question.disabled = !previewReady || entryReady || current > 0;
+      const opening = guide?.querySelector('[data-opening-criteria]');
+      if (opening) {
+        const items = [{ label: '看完「先看程式怎麼做」', done: previewReady }];
+        if (steps[0].entry?.items) items.push({ label: '開始第一節前，完成登記與找項次的暖身', done: entryReady });
+        items.push({ label: '按「開始第一節」或「開始第二節」', done: current > 0 });
+        showCriteria(opening, items);
+      }
       if (status && current === 0) status.textContent = previewReady ? '' : preview
         ? '請先看完「先看程式怎麼做」，再開始上課。'
         : '示範未能載入。請重新整理頁面。';
@@ -746,13 +767,19 @@
       const action = completesMakeup ? '完成第一節' : (continuesPart && part.nextLabel) || (next ? next.startLabel || `前往${next.title}` : '完成本課');
       completion.innerHTML = `
         <div class="lesson-route__body">
-          ${checks.length ? `<p class="lesson-route__todo"><b>怎樣算達標</b></p><ul class="evidence-list" role="list">${checks.map(check => `<li>${escapeHtml(check)}</li>`).join('')}</ul>` : ''}
+          <div class="lesson-route__requirements">
+            <h3>怎樣算達標</h3>
+            <p class="lesson-route__criteria-count" data-route-criteria-count></p>
+            <div data-route-criteria></div>
+          </div>
           ${step.response && !continuesPart ? `<div class="lesson-route__response">
             <label for="lesson-route-response" class="lesson-question" data-question-label="${step.submission ? '離堂題目' : '題目'}">${escapeHtml(step.response)}</label>
             <textarea id="lesson-route-response" data-response rows="2" maxlength="300" placeholder="寫下一句具體的觀察或說明">${escapeHtml(answer)}</textarea>
           </div>` : ''}
           ${step.submission ? `<label class="lesson-route__submit"><input type="checkbox" data-check="0" ${ticked[0] ? 'checked' : ''}> 已到班級平台繳交</label>` : ''}
           <p class="lesson-route__msg" role="status"></p>
+          ${checks.length ? `<details class="lesson-reference"><summary>成果檢查重點</summary>
+            <ul class="evidence-list" role="list">${checks.map(check => `<li>${escapeHtml(check)}</li>`).join('')}</ul></details>` : ''}
           <div class="lesson-route__actions">
             ${backControl}
             ${choice && hasNextPart() ? '<button type="button" data-action="next-part">看下一項選做</button>' : ''}
@@ -774,6 +801,8 @@
         </div>
         <div class="lesson-route__body">
           ${questionBox('依執行順序點選步驟。要調整時，點「你的流程圖」中已排好的步驟，把它放回待排區。', '排序題')}
+          ${stepsMarkup([{ label: `排入所有步驟（${selected.length}／${flow.length}）`, done: remaining.length === 0 },
+            { label: '按「檢查順序」並通過檢查', done: passed }, { label: '按「開始積木實作」', done: false }])}
           <div class="lesson-flow-review">
             <section>
               <h3>待排步驟</h3>
@@ -839,20 +868,39 @@
       const continuesPart = hasNextPart() && !step.optional;
       const activity = continuesPart ? part.activity : step.activity;
       const boxes = [...completion.querySelectorAll('[data-check]')];
-      const missing = demo ? [] : boxes.filter(box => !box.checked);
       const hasResponse = new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4;
-      let message = '';
-      if (!demo) {
-        if (activity && !document.querySelector(activity.selector)) {
-          message = typeof activity.pending === 'function' ? activity.pending() : activity.pending;
+      const wording = text => typeof text === 'function' ? text() : text;
+      const criteria = [];
+      if (activity) {
+        const passed = Boolean(document.querySelector(activity.selector));
+        for (const item of activity.criteria || [{ selector: activity.selector, label: activity.label || activity.pending }]) {
+          criteria.push({ label: wording(item.label), done: passed || Boolean(document.querySelector(item.selector)), hint: item.pending || activity.pending });
         }
-        else if (!continuesPart && step.response && !hasResponse) message = '請先在上方寫下一句具體的說明。';
-        else if (missing.length) message = '繳交後，請勾選「已到班級平台繳交」。';
+        if (!passed && criteria.every(item => item.done)) {
+          criteria.push({ label: wording(activity.pending), done: false, hint: activity.pending });
+        }
       }
+      if (!continuesPart && step.response) criteria.push({ label: '在題目下方寫一句具體的說明', done: hasResponse,
+        hint: '請先在上方寫下一句具體的說明。' });
+      if (boxes.length) criteria.push({ label: '到班級平台繳交後，勾選繳交確認', done: boxes.every(box => box.checked),
+        hint: '繳交後，請勾選「已到班級平台繳交」。' });
+      const firstPending = criteria.findIndex(item => !item.done);
+      const checklist = completion.querySelector('[data-route-criteria]');
+      const count = completion.querySelector('[data-route-criteria-count]');
+      showCriteria(checklist, criteria.length ? criteria : [{ label: '看完這一步的內容', done: null }]);
+      if (count) {
+        const summary = criteria.length ? `已完成 ${criteria.filter(item => item.done).length}／${criteria.length} 項` : '';
+        if (count.textContent !== summary) count.textContent = summary;
+      }
+      const blocked = !demo && firstPending >= 0;
+      const message = demo ? '教師示範模式可直接繼續。' : blocked
+        ? `下一步做第 ${firstPending + 1} 項。 ${wording(criteria[firstPending].hint)}`
+        : button.textContent?.trim() ? `${criteria.length ? '已達標' : '閱讀完畢後'}，可以按「${button.textContent.trim()}」。` : '';
       const status = completion.querySelector('.lesson-route__msg');
       if (status.textContent !== message) status.textContent = message;
-      button.disabled = Boolean(message);
-      return !message;
+      status.toggleAttribute?.('data-ready', !blocked);
+      button.disabled = blocked;
+      return !blocked;
     }
 
     function handleClick(event) {
