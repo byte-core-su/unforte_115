@@ -731,9 +731,9 @@
         start: { label: '初始長度', read: state => state.input.start },
         growth: { label: '每次增加', read: state => state.input.growth },
         length: { label: '長度', variable: '長度', read: state => state.length },
-        zero: { label: '0', read: () => 0 },
-        eight: { label: '8', read: () => 8 },
-        ninety: { label: '90', read: () => 90 }
+        zero: { label: '0', number: 0 },
+        eight: { label: '8', number: 8 },
+        ninety: { label: '90', number: 90 }
       },
       solution: ['start', 'eight', 'growth', 'length', 'ninety']
     };

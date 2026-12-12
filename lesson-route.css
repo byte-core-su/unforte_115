@@ -404,6 +404,33 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   border-color: transparent;
   background: transparent;
 }
+.block-program .block-program__number-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  vertical-align: middle;
+}
+.block-program input[data-program-number-slot] {
+  width: 5.2rem;
+  min-height: 2.2rem;
+  border: 0;
+  padding: .15rem .3rem;
+  color: #172033;
+  text-align: center;
+  appearance: textfield;
+}
+.block-program input[data-program-number-slot]::-webkit-inner-spin-button,
+.block-program input[data-program-number-slot]::-webkit-outer-spin-button { appearance: none; }
+.block-program [data-program-number-drag]:not([hidden]) {
+  min-width: 1.85rem;
+  min-height: 2.2rem;
+  border: 1px solid #fdba74;
+  border-radius: .4rem;
+  background: #fff7ed;
+  color: #7c2d12;
+  cursor: grab;
+  touch-action: none;
+}
 .block-program [data-program-operand-slot][data-operand-drop],
 .block-program [data-program-operand][aria-pressed="true"] { outline: 2px solid #2563eb; outline-offset: 2px; }
 .block-program [data-program-operand][draggable="true"],

@@ -77,6 +77,18 @@ test('spiral executes the values placed in the slots and compares the path as we
 
   const { results } = compare(task, task.goal, task.variables, undefined, ['zero', ...solution.slice(1)], task.goalParents);
   assert.deepEqual(Array.from(results, ({ result }) => result.passed), [true, false]);
+
+  const edited = run([0, 3, 2.5, 'length', -45]);
+  assert.equal(edited.error, undefined);
+  assert.deepEqual(Array.from(edited.rows, row => row[1]), [2.5, 5, 7.5]);
+  assert.equal(edited.heading, -3 * Math.PI / 4);
+  assert.equal(edited.passed, false);
+  assert.match(run(['start', 2.5, 'growth', 'length', 90]).error, /重複次數.*整數/);
+  assert.match(run([Infinity, 8, 'growth', 'length', 90]).error, /設為的值.*空格/);
+  const typedSolution = compare(task, task.goal, task.variables, undefined,
+    ['start', 8, 'growth', 'length', 90], task.goalParents);
+  assert.equal(typedSolution.sameOrder, true);
+  assert.ok(typedSolution.results.every(({ result }) => result.passed));
 });
 
 test('spiral keeps the arrangement from an older draft and leaves the new value slots to fill', () => {
