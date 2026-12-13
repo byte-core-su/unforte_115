@@ -108,6 +108,203 @@
       startAt: previous.startAt > 1 && current >= secondStart ? secondStart : 1 };
   }
 
+  function mountBook(title, progress, overview) {
+    const book = document.createElement('div');
+    book.className = 'lesson-book';
+    book.innerHTML = `
+      <header class="lesson-book__top">
+        <div>${overview ? `<a class="lesson-book__home" href="${escapeHtml(overview)}">課程總覽</a>` : ''}
+          <strong>${escapeHtml(title)}</strong></div>
+        <details class="lesson-book__progress"><summary>學習進度</summary></details>
+      </header>
+      <div class="lesson-book__viewport" role="region" aria-label="教材內頁">
+        <div class="lesson-book__surface"></div><div data-book-spacer aria-hidden="true"></div>
+      </div>
+      <footer class="lesson-book__footer">
+        <details class="lesson-book__assistant">
+          <summary><span class="lesson-book__sprite" aria-hidden="true"></span><span>小助手</span></summary>
+          <div class="lesson-book__speech">
+            <p data-book-help role="status"></p>
+            <div data-book-hint hidden></div>
+            <div class="lesson-book__help-actions">
+              <button type="button" data-book-more hidden>看提示</button>
+              <button type="button" data-action="flow-hint" aria-haspopup="dialog" hidden>流程圖提示</button>
+            </div>
+          </div>
+        </details>
+        <p class="lesson-book__glance" aria-hidden="true"></p>
+        <nav aria-label="教材翻頁">
+          <button type="button" data-book-prev>← 上一頁</button>
+        <span data-book-page role="status" aria-label="教材頁碼"></span>
+          <button type="button" data-book-next>下一頁 →</button>
+        </nav>
+      </footer>`;
+    const content = book.querySelector('.lesson-book__surface');
+    const viewport = content.parentElement;
+    const spacer = book.querySelector('[data-book-spacer]');
+    const menu = book.querySelector('.lesson-book__progress');
+    const assistant = book.querySelector('.lesson-book__assistant');
+    const sprite = assistant.querySelector('.lesson-book__sprite');
+    const help = assistant.querySelector('[data-book-help]');
+    const glance = book.querySelector('.lesson-book__glance');
+    const hint = assistant.querySelector('[data-book-hint]');
+    const more = assistant.querySelector('[data-book-more]');
+    const flow = assistant.querySelector('[data-action="flow-hint"]');
+    const previous = book.querySelector('[data-book-prev]');
+    const next = book.querySelector('[data-book-next]');
+    const counter = book.querySelector('[data-book-page]');
+    menu.append(progress);
+    [...document.body.children].filter(element => !element.matches('script, link, style, footer, dialog'))
+      .forEach(element => content.append(element));
+    document.body.append(book);
+    document.body.classList.add('lesson-book-active');
+
+    const controls = 'a[href],summary,button,input,textarea,select';
+    const keepTogether = `${controls},h1,h2,h3,h4,h5,p,video,iframe,canvas,tr,.learning-guide,.lesson-question,.block-program__row:not(.block-program__c)`;
+    let offsets = [0];
+    let page = 0;
+    let size = 1;
+    let length = 1;
+    let refresher = 0;
+    let snapTimer = 0;
+    let revealed = 0;
+    let tips = [];
+    function wave() {
+      sprite.classList.remove('is-waving');
+      void sprite.offsetWidth;
+      sprite.classList.add('is-waving');
+    }
+    function show(index) {
+      page = Math.max(0, Math.min(offsets.length - 1, index));
+      const top = offsets[page];
+      const bottom = offsets[page + 1] ?? length;
+      viewport.scrollTop = top;
+      viewport.style.setProperty('--book-clip', `${Math.max(0, size - (bottom - top))}px`);
+      previous.disabled = page === 0;
+      next.disabled = page === offsets.length - 1;
+      const label = `${page + 1} / ${offsets.length}`;
+      if (counter.textContent !== label) counter.textContent = label;
+    }
+    function pageAt(top) {
+      const after = offsets.findIndex(offset => offset > top);
+      return after < 0 ? offsets.length - 1 : Math.max(0, after - 1);
+    }
+    function avoidSplit(items, limit, floor) {
+      let boundary = limit;
+      let previous;
+      do {
+        previous = boundary;
+        for (const { top, bottom } of items) {
+          if (top >= floor && top < boundary && bottom > boundary) boundary = top;
+        }
+      } while (boundary < previous);
+      return boundary;
+    }
+    function measure(keepFocus = true) {
+      const oldTop = offsets[page];
+      size = Math.max(1, viewport.clientHeight);
+      const rect = content.getBoundingClientRect();
+      length = Math.max(1, Math.ceil(rect.height));
+      const items = [...content.querySelectorAll(keepTogether)].filter(element => element.getClientRects().length)
+        .map(element => {
+          const bounds = element.getBoundingClientRect();
+          return { top: Math.floor(bounds.top - rect.top) - 5, bottom: Math.ceil(bounds.bottom - rect.top) + 5,
+            control: element.matches(controls) };
+        });
+      const actionable = items.filter(item => item.control);
+      offsets = [0];
+      while (offsets.at(-1) + size < length) {
+        const start = offsets.at(-1);
+        const boundary = avoidSplit(items, start + size, start + size * .55);
+        const end = avoidSplit(actionable, boundary, start + Math.max(1, size * .15));
+        offsets.push(end);
+      }
+      spacer.style.height = `${Math.max(0, offsets.at(-1) + size - length)}px`;
+      show(pageAt(oldTop + 6));
+      if (keepFocus) reveal(document.activeElement);
+    }
+    function update() {
+      if (refresher) return;
+      refresher = requestAnimationFrame(() => { refresher = 0; measure(); });
+    }
+    function reveal(target) {
+      if (!target || !content.contains(target)) return false;
+      const rect = target.getBoundingClientRect();
+      const top = rect.top - content.getBoundingClientRect().top;
+      const pageEnd = offsets[page + 1] ?? length;
+      if (top < offsets[page] || top + Math.min(rect.height, size) > pageEnd + 1) show(pageAt(top + 4));
+      return true;
+    }
+    function turn(amount) {
+      measure(false);
+      if (page + amount < 0 || page + amount >= offsets.length) return;
+      show(page + amount);
+    }
+    previous.addEventListener('click', () => turn(-1));
+    next.addEventListener('click', () => turn(1));
+    book.addEventListener('click', event => {
+      if (assistant.open && !assistant.contains(event.target)) assistant.open = false;
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
+    book.addEventListener('keydown', event => {
+      if (event.defaultPrevented || assistant.open || menu.open || event.target.closest('button,input,textarea,select,summary,[contenteditable]')) return;
+      if (event.key !== 'PageDown' && event.key !== 'PageUp') return;
+      event.preventDefault();
+      turn(event.key === 'PageDown' ? 1 : -1);
+    });
+    book.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      const opened = event.target.closest('details[open]');
+      if (opened !== assistant && opened !== menu) return;
+      opened.open = false;
+      opened.querySelector('summary').focus();
+    });
+    content.addEventListener('focusin', event => reveal(event.target));
+    content.addEventListener('lessonbookreveal', event => {
+      if (reveal(event.target)) event.preventDefault();
+    });
+    viewport.addEventListener('scroll', () => {
+      clearTimeout(snapTimer);
+      if (Math.abs(viewport.scrollTop - offsets[page]) < 2) return;
+      snapTimer = setTimeout(() => {
+        const top = viewport.scrollTop;
+        show(offsets.reduce((best, value, index) => Math.abs(value - top) < Math.abs(offsets[best] - top) ? index : best, 0));
+      }, 100);
+    });
+    const resize = new ResizeObserver(update);
+    resize.observe(content);
+    resize.observe(viewport);
+    document.fonts?.ready.then(update);
+    content.addEventListener('toggle', update, true);
+    content.addEventListener('animationend', update, true);
+    assistant.addEventListener('toggle', () => { if (assistant.open) { menu.open = false; wave(); } });
+    menu.addEventListener('toggle', () => { if (menu.open) assistant.open = false; });
+    more.addEventListener('click', () => {
+      hint.hidden = false;
+      hint.textContent = tips[revealed++ % tips.length];
+      more.textContent = tips.length > 1 ? '下一則提示' : '再看提示';
+      wave();
+    });
+    return {
+      content, assistant, reveal, update,
+      reset() { menu.open = false; page = 0; offsets = [0]; measure(); wave(); },
+      setHelp(message, hints, hasFlow) {
+        if (help.textContent !== message) {
+          help.textContent = message;
+          glance.textContent = message;
+        }
+        if (tips !== hints) {
+          tips = hints;
+          revealed = 0;
+          hint.hidden = true;
+          more.textContent = '看提示';
+        }
+        more.hidden = !hints.length;
+        flow.hidden = !hasFlow;
+      }
+    };
+  }
+
   function start(config) {
     let showAll = demo && teacher.showAll();
     const steps = config.steps.map((step, index) => ({
@@ -411,6 +608,7 @@
         }
         apply();
         updateCompletion();
+        book?.update();
       }, 300);
     }).observe(document.body, { childList: true, subtree: true, attributeFilter: [
       'data-lesson-activity', 'data-lesson-count', 'data-lesson-challenge', 'data-lesson-cases',
@@ -467,6 +665,22 @@
     progress.className = 'lesson-route lesson-route--progress';
     progress.setAttribute('aria-label', '本課進度');
     (guideHeading || guide || main).before(progress);
+    const book = !demo && config.lesson && typeof ResizeObserver === 'function'
+      ? mountBook(config.lesson.title, progress, window.LearningGuide?.overview) : null;
+    const noHints = [];
+
+    function updateAssistant() {
+      if (!book) return;
+      const step = viewedStep();
+      const part = viewedPart();
+      const opening = viewedStep().index === 0 && !flowReview;
+      const message = flowReview ? flowReview.feedback || '依照程式執行的順序排列流程圖。' : atEnd()
+        ? '本節已完成。你可以下載完成證明，或回看已做過的步驟。' : opening
+          ? status?.textContent || (entryReady ? '準備好了就選擇要開始的課節。' : '先完成登記與找項次的暖身。')
+          : completion.querySelector('.lesson-route__msg')?.textContent || part?.reviewTodo || part?.todo || step.todo || '';
+      book.setHelp(message, !flowReview && !atEnd() && viewing === null ? part?.hints || step.hints || noHints : noHints,
+        !flowReview && !atEnd() && Boolean(part?.flowHint || programFlow(part || step)));
+    }
 
     const completionSlot = () => {
       const part = viewedPart();
@@ -478,7 +692,9 @@
 
     function placeControls() {
       if (flowReview) {
-        if (progress.nextElementSibling !== panel) progress.after(panel);
+        if (book) {
+          if (book.content.firstElementChild !== panel) book.content.prepend(panel);
+        } else if (progress.nextElementSibling !== panel) progress.after(panel);
         return;
       }
       const unique = [...new Set(viewedRegions().map(region => main.contains(region) ? main : region))];
@@ -503,6 +719,7 @@
     function reveal(target, block = 'nearest') {
       if (!target) return;
       target.focus({ preventScroll: true });
+      if (book?.reveal(target)) return;
       const { top, bottom } = target.getBoundingClientRect();
       if (top < 0 || bottom > window.innerHeight - (block === 'start' ? 120 : 0)) {
         target.scrollIntoView({ behavior: 'instant', block });
@@ -529,6 +746,7 @@
       if (status && current === 0) status.textContent = previewReady ? '' : preview
         ? '請先看完「先看程式怎麼做」，再開始上課。'
         : '示範未能載入。請重新整理頁面。';
+      updateAssistant();
     }
 
     function beginLesson(index, button) {
@@ -537,6 +755,7 @@
       const first = steps[index];
       if (!first.optional && first.missing && !first.regions.length) {
         if (status) status.textContent = '活動未能載入。請確認網路後重新整理。';
+        updateAssistant();
         return;
       }
       if (status) status.textContent = '';
@@ -637,7 +856,7 @@
         }
         if (panel.hidden) heading?.setAttribute('tabindex', '-1');
         heading?.focus({ preventScroll: true });
-        progress.scrollIntoView({ behavior: 'instant', block: 'start' });
+        if (!book) progress.scrollIntoView({ behavior: 'instant', block: 'start' });
       });
     }
 
@@ -646,6 +865,8 @@
       renderProgress();
       render();
       placeControls();
+      book?.reset();
+      updateAssistant();
       window.dispatchEvent(new Event('resize'));
     }
 
@@ -730,12 +951,12 @@
       const step = viewedStep();
       const part = viewedPart();
       const backControl = part?.flowHint || programFlow(part || step)
-        ? '<button type="button" data-action="flow-hint" aria-haspopup="dialog">流程圖提示</button>'
+        ? book ? '' : '<button type="button" data-action="flow-hint" aria-haspopup="dialog">流程圖提示</button>'
         : part && partIndex() > 0 ? previousPartButton : '';
       const choice = part && step.optional;
       const continuesPart = hasNextPart() && !choice;
       const checks = continuesPart ? [] : step.checks || [];
-      const hints = viewing === null ? part?.hints || step.hints || [] : [];
+      const hints = !book && viewing === null ? part?.hints || step.hints || [] : [];
       const { before, during, after } = step.questions || {};
       const todo = (viewing !== null && part?.reviewTodo) || part?.todo || step.todo;
       panel.innerHTML = `
@@ -859,6 +1080,7 @@
         focus = flowReview.passed ? '[data-action="review-flow-start"]' : `[data-card="${selected[firstError]}"]`;
       } else return;
       renderFlowReview();
+      updateAssistant();
       panel.querySelector(focus)?.focus({ preventScroll: true });
     }
 
@@ -905,6 +1127,7 @@
       status.toggleAttribute?.('data-ready', !blocked);
       button.disabled = blocked;
       button.hidden = blocked && Boolean(part?.earlyCompletion);
+      updateAssistant();
       return !blocked;
     }
 
@@ -974,6 +1197,7 @@
     progress.addEventListener('click', handleClick);
     panel.addEventListener('click', handleClick);
     completion.addEventListener('click', handleClick);
+    book?.assistant.addEventListener('click', handleClick);
 
     completion.addEventListener('change', event => {
       const box = event.target.closest('[data-check]');

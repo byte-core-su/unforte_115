@@ -263,7 +263,9 @@
     root.querySelector('h3').tabIndex = -1;
     const jumpTo = heading => {
       heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ behavior: 'instant', block: 'start' });
+      if (heading.dispatchEvent(new Event('lessonbookreveal', { bubbles: true, cancelable: true }))) {
+        heading.scrollIntoView({ behavior: 'instant', block: 'start' });
+      }
     };
     root.querySelector('[data-program-jump="work"]').addEventListener('click', () => jumpTo(work.querySelector('h4')));
     root.querySelector('[data-program-jump="palette"]').addEventListener('click', () => jumpTo(root.querySelector('[data-program-palette-heading]')));
