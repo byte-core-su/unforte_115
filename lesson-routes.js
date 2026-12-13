@@ -42,7 +42,7 @@
   const exitQuestions = {
     '1150701.html': '選一塊積木。它[[何時執行]]，會[[改變什麼]]？',
     '1150702.html': '你改了[[哪一個條件或次數]]？[[執行結果有什麼變化]]？',
-    '1150703.html': '你畫了[[幾邊形]]？[[重複幾次]]、[[每次轉幾度]]才會閉合？',
+    '1150703.html': '比較三角形和五邊形，你發現[[總轉角]]有什麼共同點？通用程式怎麼用[[邊數算出每次轉角]]？',
     '1150704.html': '把[[「長度增加」移到「移動」前後]]，[[第一輪移動距離]]有什麼差異？',
     '1150705.html': '你[[改了哪個數值]]？[[圖形有什麼變化]]？',
     '1150706.html': '三組實測中，哪組[[有效又最省資源]]？你[[改了哪個參數]]，[[重測結果]]如何？',
@@ -218,12 +218,36 @@
         ]),
         todo: '先填入三角形的[[邊數與 90 度]]試畫，再依序修正三角形、畫五邊形和新圖形。換圖形時，[[重新填寫兩格]]。',
         checks: ['觀察三角形未閉合，再修正到閉合', '五邊形和新圖形的邊數與題目相符，且圖形閉合'],
-        hints: ['[[每畫一條邊就重複一次]]。每次轉角用 [[360 ÷ 邊數]]。'] },
+        hints: ['[[每畫一條邊就重複一次]]。讓探測車繞一圈，觀察終點和方向。'] },
       program({
+        title: '積木實作｜用固定數值畫圖',
+        anchors: ['#polygon-fixed-block-program'],
+        replaces: '積木實作｜自由組裝',
+        secondPeriod: true,
         startLabel: '開始積木實作',
-        todo: '新增「邊數」和「每次轉角」，用積木分別讀入數值。用重複積木畫三角形和五邊形，記下邊數與轉角，附上前一步的修正紀錄。',
-        checks: ['三角形與五邊形都閉合，並標出重複次數和轉角', '記下轉角改錯及修正後的差異'],
-        hints: ['把三角形的轉角[[暫改為 90 度]]，就會看到圖形未閉合。'] })
+        activity: activity('#polygon-fixed-block-program[data-program-two-runs]', () =>
+          document.querySelector('#polygon-fixed-block-program [data-program-next]')?.textContent || '兩個圖形都要用固定數值試跑成功。'),
+        todo: '組裝畫筆、重複、移動和右轉積木。先把三角形的[[固定重複次數與轉角]]填進積木，執行後再換成五邊形的兩個數字。',
+        checks: ['三角形、五邊形各有一次閉合的試跑紀錄'],
+        hints: ['用上一節的試畫結果。三角形[[重複 3 次、每次轉 120°]]，五邊形[[重複 5 次、每次轉 72°]]。'] }),
+      { title: '整理紀錄並歸納公式', anchors: ['#polygon-rule'],
+        startLabel: '比較總轉角',
+        focusTarget: '#polygon-rule h4',
+        taskActions: [
+          press('#polygon-rule-observe', { when: '#polygon-rule:not([data-task-state])' }),
+          press('#polygon-rule-check', { when: '#polygon-rule[data-task-state="formula"]' })
+        ],
+        activity: achieved('#polygon-rule', '先核對兩組總轉角，再寫出每次轉角的公式。'),
+        todo: '先比較兩組試畫的[[總轉角]]。找出共同點後，推算任意邊數的[[每次轉角]]。',
+        checks: ['算出兩組總轉角並驗證公式'],
+        hints: ['先用[[重複次數 × 每次轉角]]算總轉角，再想想怎麼把總角度平均分給每一條邊。'] },
+      program({
+        title: '積木實作｜公式與變數',
+        startLabel: '用變數寫通用程式',
+        activity: programActivity('#block-program', 2, '用兩種不同邊數驗證通用程式'),
+        todo: '新增「[[邊數]]」和「[[每次轉角]]」。讀入邊數，用剛才的公式算角度，再用同一組積木試畫不同圖形。',
+        checks: ['兩種不同邊數都試跑成功', '三角形、五邊形與七邊形的預設測試都通過'],
+        hints: ['先讀入[[邊數]]，再把每次轉角設為[[360 ÷ 邊數]]。迴圈每次移動一段並右轉這個角度。'] })
     ]),
     '1150704.html': route([], [
       { title: '預測螺旋的移動點數', anchors: ['#route-spiral-prediction'],
@@ -244,7 +268,7 @@
       program({
         todo: '把繪圖指令分開組裝。空格可以直接輸入數字，也可以放入變數積木。交換「增加長度」和「移動」的位置各跑一次，留下第一段比起始長度多一個增加量的程式，再按「比對檢查」。',
         checks: ['螺旋作品完成', '追蹤表寫出前三圈的變數值', '說得出更新積木換位置後的差異'],
-        hints: ['從執行結果抄下[[前三輪移動長度]]。'] })
+        hints: ['[[長度]]每輪都會更新。角度與次數可以在這一次試跑中用固定數字。從結果抄下[[前三輪移動長度]]。'] })
     ]),
     '1150705.html': route([], [
       { title: '換參數畫曼陀羅', anchors: [{ up: '#route-mandala-parameters' }],
@@ -271,7 +295,7 @@
       program({
         todo: '新增 N 和 X，分別讀入邊數和圖形數。重複 X 次呼叫「畫正 N 邊形」。執行兩組設定，寫下改了什麼數值，以及圖形怎麼變。',
         checks: ['兩組不同設定的圖形完成', '寫出迴圈或變數如何控制圖形'],
-        hints: ['先畫出一個正多邊形，再把它[[重複並旋轉]]。'] })
+        hints: ['沿用上一課的正多邊形畫法。[[邊數 N]]和[[圖形數 X]]是兩筆可更換的輸入，同一組設定在單次繪圖時固定。'] })
     ]),
     '1150706.html': route([{ up: '#defense-briefing-title' }], [
       { title: '資料分析', anchors: ['#curriculum-lab'],
@@ -477,6 +501,7 @@
   window.LessonRoutes = routes;
   const practiceIds = {
     '1150702.html': ['seq-block-program', 'sel-block-program', 'rep-block-program'],
+    '1150703.html': ['polygon-fixed-block-program'],
     '1150805.html': ['shuffle-block-program']
   };
   const extraPrograms = Object.fromEntries((practiceIds[page] || []).map(id => [id, window.BlockProgramPractice?.[id]]));

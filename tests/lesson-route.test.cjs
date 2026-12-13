@@ -90,7 +90,15 @@ for (const page of pages) {
   assert.ok(steps.slice(1).some(step => step.period === 1 && !step.optional), `${page}: first period has required work`);
   const secondPeriod = steps.findIndex(step => step.period === 2);
   assert.ok(secondPeriod > 1 && steps.slice(secondPeriod).every(step => step.period === 2), `${page}: clear second period boundary`);
-  assert.equal(steps[secondPeriod].anchors.includes('#block-program'), !['1150701.html', '1150803.html'].includes(page));
+  if (page === '1150703.html') {
+    assert.equal(steps[secondPeriod].anchors[0], '#polygon-fixed-block-program');
+    assert.equal(steps[secondPeriod].activity.selector, '#polygon-fixed-block-program[data-program-two-runs]');
+    assert.equal(steps[secondPeriod + 1].anchors[0], '#polygon-rule');
+    assert.equal(steps[secondPeriod + 2].anchors[0], '#block-program');
+    assert.equal(extraPrograms['polygon-fixed-block-program'].variables, undefined);
+  } else {
+    assert.equal(steps[secondPeriod].anchors.includes('#block-program'), !['1150701.html', '1150803.html'].includes(page));
+  }
   const firstOptional = steps.findIndex(step => step.optional);
   if (firstOptional >= 0) assert.ok(steps.slice(firstOptional, -1).every(step => step.optional), `${page}: extensions follow required activities`);
   if (page === '1150702.html') {

@@ -148,6 +148,7 @@
     const operandSlots = values?.slots || (addition ? operandSides.map(side => [addition.id, side]) : []);
     const operandChoices = values?.choices || Object.fromEntries(Object.entries(addition?.choices || {})
       .map(([id, label]) => [id, { label, variable: label }]));
+    const hasOperandChoices = Object.keys(operandChoices).length > 0;
     const operandLabel = id => isLiteral(id) ? String(id) : choiceAt(operandChoices, id)?.label;
     const operandReady = id => {
       if (values && isLiteral(id)) return true;
@@ -206,7 +207,7 @@
     let checked;
     let copiedReport = '';
     let currentReport = '';
-    const { requiredRuns, runTarget = requiredRuns || 1, change = '換一組測試資料', compareEdits, compareFirst, copy: copyMode,
+    const { requiredRuns, runTarget = requiredRuns || 1, change = '換一組測試資料', compareEdits, compareFirst, compare: compareCases = true, copy: copyMode,
       copyBeforeCheck } = task.toolbar || {};
     root.innerHTML = `
       <h3>${escape(task.title ? `自由組裝｜${task.title}` : '積木實作｜自由組裝')}</h3>
@@ -219,7 +220,7 @@
         </div>
         <p data-program-variable-status role="status"></p>
       </form>` : ''}
-      <p class="block-program__assembly-intro">拖曳或點選積木來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。先試跑，再用「比對檢查」測所有預設資料。</p>
+      <p class="block-program__assembly-intro">拖曳或點選積木來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。${compareCases ? '先試跑，再用「比對檢查」測所有預設資料。' : '把固定的次數與角度直接填入積木，再執行本組。'}</p>
       <div class="block-program__workspace">
         <div><h4 data-program-palette-heading tabindex="-1">積木工具箱</h4><button type="button" class="block-program__jump" data-program-jump="work">前往程式區</button><div class="block-program__palette">${Object.entries(categories).map(([category, name]) => {
           const group = palette.filter(([, block]) => block.view[0] === category);
@@ -228,7 +229,7 @@
         }).join('')}${branch ? `<div class="block-program__category is-variable"><h5>分支結果</h5>
           <p>拖入分支，或先點結果積木，再點放置位置。</p>
           ${Object.entries(branch.outcomes).map(([id, label]) => `<button type="button" class="block-program__grab" data-program-outcome="${id}" draggable="true" disabled aria-pressed="false">${outcomeMarkup(label)}</button>`).join('')}
-        </div>` : ''}${operandSlots.length ? `<div class="block-program__category is-variable"><h5>${values ? '數值積木' : '運算用變數'}</h5>
+        </div>` : ''}${hasOperandChoices ? `<div class="block-program__category is-variable"><h5>${values ? '數值積木' : '運算用變數'}</h5>
           <p>${values ? '可直接在空格輸入或修改數字。也可把數值積木拖進空格，或先點積木再點空格。' : '把變數積木拖入加法式，或先點變數，再點空格。'}</p>
           ${Object.entries(operandChoices).map(([id, { label }]) => `<button type="button" class="block-program__grab" data-program-operand="${id}" disabled aria-pressed="false">${reporterMarkup(label)}</button>`).join('')}
         </div>` : ''}</div></div>
@@ -248,11 +249,11 @@
         ${task.fields.map(({ key, label, min, max }) => `<label>${label} <input data-program-value="${key}" type="number" min="${min}" max="${max}" required></label>`).join('')}
       </div>
       <p data-program-input></p>
-      <p class="block-program__toolbar-note">執行本組看一組結果，比對檢查測所有預設資料。清空可重排，複製可把單次或多次結果貼到作業。</p>
+      <p class="block-program__toolbar-note">${compareCases ? '執行本組看一組結果，比對檢查測所有預設資料。' : '選擇測試圖形，執行核對積木裡的數字。'} 清空可重排，複製可把單次或多次結果貼到作業。</p>
       <p class="block-program__toolbar-hint" role="status"><strong>現在要做的事</strong> <span data-program-next></span></p>
       <div class="block-program__actions" data-program-toolbar>
         <button type="button" data-program-run>執行本組</button>
-        <button type="button" data-program-compare>比對檢查</button>
+        ${compareCases ? '<button type="button" data-program-compare>比對檢查</button>' : ''}
         <button type="button" data-program-reset>清空積木</button>
         <button type="button" data-program-copy disabled>複製程式與結果</button>
         <button type="button" data-program-copy-all disabled>複製多組試跑紀錄</button>
@@ -332,7 +333,8 @@
         return show('把變數積木放進加法式的兩個空格。', null, 'values');
       }
       if (values && operands.some((choice, slot) => choice === null && slotIsPlaced(slot))) {
-        return show('在程式的空格輸入數字，或放入變數積木。', null, 'values');
+        const message = hasOperandChoices ? '在程式的空格輸入數字，或放入變數積木。' : '把固定數字直接填入積木空格。';
+        return show(message, null, 'values');
       }
       if (branch && program.includes(branch.id) && branchChoices.includes(null)) {
         return show('把兩塊「分支結果」積木分別放入「那麼」和「否則」。', null, 'branches');
@@ -341,6 +343,7 @@
       if (result && !result.passed && checked !== true) return show('看下方結果，調整積木或測試資料，再按「執行本組」重試。', 'run', 'edit');
       const inputsRun = recordedInputs(requiredRuns);
       const count = compareEdits ? runs.length : inputsRun.size;
+      if (!compareCases && count >= runTarget) return show('兩個圖形都試畫成功。接著比較它們的總轉角。');
       const needsMore = count < runTarget && (checked !== true || runTarget > 1 || copyMode);
       const input = currentInput();
       const trialKey = runKey(input);

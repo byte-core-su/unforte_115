@@ -13,7 +13,7 @@ const compare = (task, program, operands = task.addition?.solution) =>
   window.BlockProgram.compare(task, program, task.variables, task.branch?.solution, operands);
 const keys = {
   '1150701.html': ['flag','move'], '1150702.html': ['readN','reset','loop','calculate','branch','report'],
-  '1150703.html': ['readEdges','readAngle','pen','draw'], '1150704.html': ['start','update','draw'],
+  '1150703.html': ['readEdges','calculateAngle','pen','draw'], '1150704.html': ['start','update','draw'],
   '1150705.html': ['readEdges','readCopies','pen','draw'], '1150706.html': ['readEdges','readCopies','readWidth','draw','report'],
   '1150801.html': ['start','compare','report'], '1150802.html': ['notes','play'],
   '1150803.html': ['reset','sum','guard','average'], '1150804.html': ['setup','pick','add','remove'],
@@ -39,14 +39,42 @@ test('every free assembly uses its own placed blocks to execute preset cases', (
     assert.equal(task.freeAssembly, true, id);
     let rejectsEmptyBodies = false;
     for (const { values } of task.cases) {
+      const operands = id === 'polygon-fixed-block-program' ? [values.edges, values.angle] : task.values?.solution || task.addition?.solution;
       const run = (blocks = task.goal, parents = task.goalParents) => window.BlockProgram.execute(
-        task, blocks, values, task.variables, task.branch?.solution, task.values?.solution || task.addition?.solution, parents);
+        task, blocks, values, task.variables, task.branch?.solution, operands, parents);
       assert.equal(run().passed, true, id);
       assert.equal(run(draft.blocks, draft.parents).passed, true, id + ' upgraded draft');
       if (!run(task.goal, {}).passed) rejectsEmptyBodies = true;
       assert.ok(!run([]).passed, id + ' empty workspace');
     }
     if (Object.keys(task.goalParents).length) assert.ok(rejectsEmptyBodies, id + ' control bodies must matter');
+  }
+});
+
+test('fixed polygons need two correct literal values before the general program computes its turn from the edge count', () => {
+  const fixedConfig = window.BlockProgramPractice['polygon-fixed-block-program'];
+  const { task: fixed } = fixedConfig.assembly(fixedConfig);
+  assert.equal(fixed.variables, undefined);
+  assert.equal(fixed.toolbar.compare, false);
+  assert.equal(fixed.toolbar.requiredRuns, 2);
+  const draw = (testCase, operands) => window.BlockProgram.execute(fixed, fixed.goal, testCase.values, [], undefined, operands, fixed.goalParents);
+  assert.equal(draw(fixed.cases[0], [3, 120]).passed, true);
+  assert.equal(draw(fixed.cases[0], [4, 90]).passed, false);
+  assert.equal(draw(fixed.cases[1], [3, 120]).passed, false);
+  assert.equal(draw(fixed.cases[1], [5, 144]).passed, false);
+  assert.equal(draw(fixed.cases[1], [5, 72]).passed, true);
+
+  const genericConfig = window.BlockProgramTasks['1150703.html'];
+  const { task, draft } = genericConfig.assembly(genericConfig, {
+    blocks: ['readEdges', 'readAngle', 'pen', 'draw', 'side', 'corner'], parents: { side: 'draw', corner: 'draw' },
+    variables: ['邊數', '每次轉角']
+  });
+  assert.deepEqual(Array.from(task.fields, field => field.key), ['edges']);
+  assert.deepEqual(Array.from(draft.blocks), Array.from(task.goal));
+  for (const edges of [3, 5, 7, 11, 12]) {
+    const result = window.BlockProgram.execute(task, draft.blocks, { edges }, draft.variables, undefined, undefined, draft.parents);
+    assert.equal(result.angle, 360 / edges);
+    assert.equal(result.passed, true);
   }
 });
 

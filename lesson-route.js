@@ -104,6 +104,8 @@
     const mapped = priorSteps.map(entry => {
       if (!Array.isArray(entry)) return -1;
       const [title, anchors, optional] = entry;
+      const replacement = steps.findIndex(step => step.replaces === title && Boolean(step.optional) === optional);
+      if (replacement >= 0) return replacement;
       const direct = steps.findIndex(step => step.title === title && Boolean(step.optional) === optional);
       if (direct >= 0) return direct;
       if (!Array.isArray(anchors)) return -1;
@@ -965,6 +967,8 @@
           reveal(simulator.querySelector(selector), 'start');
           return;
         }
+        const taskHeading = book && viewedStep().focusTarget && document.querySelector(viewedStep().focusTarget);
+        if (taskHeading) { reveal(taskHeading, 'start'); return; }
         const heading = panel.hidden ? (guideHeading || guide)?.querySelector('h1') : panel.querySelector('.lesson-route__title');
         if (panel.hidden) heading?.setAttribute('tabindex', '-1');
         heading?.focus({ preventScroll: true });
@@ -997,7 +1001,7 @@
       updateStartControls();
       updateView();
       if (typeof step.enter === 'function') { try { step.enter(); } catch (error) { console.warn('lesson-route enter', error); } }
-      if (focus || (book && activeProgram())) focusStep();
+      if (focus || (book && (activeProgram() || step.focusTarget))) focusStep();
     }
 
     function renderProgress() {

@@ -933,6 +933,20 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book__surface #poly-drawing-result .sim-window { min-height: 0; }
 .lesson-book__surface #poly-svg { height: clamp(12rem, 39vh, 20rem); }
 .lesson-book__surface #poly-formula-reveal { margin-top: .85rem; }
+.polygon-rule {
+  margin-block: 1rem;
+  padding: .9rem 1rem;
+  border: 1px solid #d1dfed;
+  border-radius: .85rem;
+  background: #fff;
+}
+.polygon-rule h4 { margin-block: 0 .55rem; font-size: 1.15rem; font-weight: 800; }
+.polygon-rule__fields, .polygon-rule__fields label { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.polygon-rule__fields { margin-block: .75rem; }
+.polygon-rule :is(input, select, button) { padding: .35rem .65rem; border: 1px solid #94a3b8; border-radius: .45rem; }
+.polygon-rule input { width: 5rem; }
+.polygon-rule button { background: #1d4ed8; color: #fff; font-weight: 750; }
+.polygon-rule [role="status"]:not(:empty) { margin-block-start: .55rem; color: #92400e; }
 [data-polygon-guided] :is(.polygon-book-targets, #poly-drawing-result .lesson-next-case:not([data-polygon-actions])) { display: none; }
 .lesson-book__surface .learning-guide__grid:has(.lesson-route__entry) { grid-template-columns: minmax(0, 1fr); }
 .lesson-book__surface .learning-guide__item:has(.lesson-route__entry) { padding: .75rem; }

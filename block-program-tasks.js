@@ -183,11 +183,14 @@
 
     '1150703.html': task({
       readEdges: readInput('edges', '邊數'),
-      readAngle: readInput('angle', '每次轉角'),
+      calculateAngle: state => {
+        if (!Number.isInteger(state.edges) || state.edges < 3 || state.edges > 12) throw new Error('請先讀入 3 到 12 的整數邊數。');
+        state.angle = 360 / state.edges;
+      },
       pen: shape,
       draw: state => {
         const { edges, angle } = state;
-        if (edges === undefined || angle === undefined) throw new Error('請先把輸入值分別存入「邊數」和「每次轉角」。');
+        if (edges === undefined || angle === undefined) throw new Error('請先讀入邊數，再算出每次轉角。');
         if (!state.points) throw new Error('請先清除筆跡並下筆。');
         polygon(state, edges, angle);
         state.text = `走了 ${edges} 條邊｜圖形${closed(state.points) ? '閉合' : '未閉合'}`;
@@ -197,9 +200,9 @@
         if (!state.points) throw new Error('請先清除筆跡並下筆。');
         polygon(state, 1, state.angle);
       }
-    }, [example('三角形', { edges: 3, angle: 120 }), example('五邊形', { edges: 5, angle: 72 })],
-    state => closed(state.points) && state.points.length === state.input.edges + 1 && state.input.angle * state.input.edges === 360, [],
-    [field('edges', '邊數', 3, 12), field('angle', '每次轉角', 0, 360)]),
+    }, [example('三角形', { edges: 3 }), example('五邊形', { edges: 5 }), example('七邊形', { edges: 7 })],
+    state => closed(state.points) && state.points.length === state.input.edges + 1 && state.angle === 360 / state.input.edges, [],
+    [field('edges', '邊數', 3, 12)]),
 
     '1150704.html': task({
       start: state => { shape(state); state.length = state.input.start; },
@@ -416,9 +419,9 @@
       report: ['looks', 'stack', '說出 {總和、平均與達標結果}']
     },
     '1150703.html': {
-      goal: ['readEdges', 'readAngle', 'pen', 'draw'],
+      goal: ['readEdges', 'calculateAngle', 'pen', 'draw'],
       readEdges: ['variable', 'stack', '讀取邊數，存入 [邊數]'],
-      readAngle: ['variable', 'stack', '讀取轉角，存入 [每次轉角]'],
+      calculateAngle: ['variable', 'stack', '變數 [每次轉角] 設為 {360 ÷ 邊數}'],
       pen: ['pen', 'stack', '筆跡全部清除並下筆'],
       draw: ['control', 'loop', '重複 {邊數} 次', [['motion', '移動 {35} 點'], ['motion', '右轉 ↻ {每次轉角} 度']]],
       drawOnce: ['motion', 'stack', '移動 {35} 點，再右轉 ↻ {每次轉角} 度']
@@ -528,7 +531,7 @@
     branch: ['平均', '結果'], report: ['總和', '平均', '結果']
   });
   declareFor(tasks['1150703.html'], {
-    readEdges: ['邊數'], readAngle: ['每次轉角'], draw: ['邊數', '每次轉角'], drawOnce: ['每次轉角']
+    readEdges: ['邊數'], calculateAngle: ['邊數', '每次轉角'], draw: ['邊數', '每次轉角'], drawOnce: ['每次轉角']
   });
   declareFor(tasks['1150704.html'], { start: ['長度'], update: ['長度'], draw: ['長度'] });
   declareFor(tasks['1150705.html'], {
@@ -547,7 +550,7 @@
   tasks['1150702.html'].addition = addition('loop');
   tasks['1150702.html'].toolbar = { runTarget: 2 };
   tasks['1150702.html'].draftVersion = 1;
-  tasks['1150703.html'].toolbar = { runTarget: 2, change: '換成另一個圖形的邊數與轉角' };
+  tasks['1150703.html'].toolbar = { requiredRuns: 2, change: '換成另一個圖形的邊數' };
   tasks['1150704.html'].toolbar = { runTarget: 2, compareEdits: true, change: '把增加長度的積木換到「移動」的另一側' };
   tasks['1150705.html'].toolbar = { runTarget: 2, change: '換一組繪圖參數' };
   tasks['1150706.html'].toolbar = { requiredRuns: 3, change: '換一組防禦網參數', copy: 'copy-all' };
@@ -568,7 +571,7 @@
       '用總和 ÷ N 算出平均',
       { label: `平均是否大於或等於 ${averageTarget}？`, branches: ['是 → 達標', '否 → 未達標'] },
       '顯示總和、平均和達標結果'],
-    '1150703.html': ['讀取輸入，分別存入邊數和每次轉角', '清除舊筆跡並下筆',
+    '1150703.html': ['讀取輸入，存入邊數', '將每次轉角設為 360 ÷ 邊數', '清除舊筆跡並下筆',
       { label: '重複指定的邊數', loop: ['畫一條邊', '轉向下一條邊'] }, '確認圖形是否閉合'],
     '1150704.html': ['設定起始長度和每次增加量', '清除筆跡並初始化長度',
       { label: '重複繪圖 8 次', loop: ['更新長度', '前進並右轉 90 度'] }, '觀察每輪移動長度'],
@@ -679,10 +682,14 @@
     state.points.every(([x, y], index) => Math.hypot(x - reference.points[index][0], y - reference.points[index][1]) < .001);
 
   const regular = tasks['1150703.html'];
+  regular.draftVersion = 1;
   assembly(regular, {
     draw: controlled('重複 {邊數} 次', (state, body) => {
       each(needs(state.edges, '邊數'), body, state);
-      if (state.points) state.text = `走了 ${state.points.length - 1} 條邊｜圖形${closed(state.points) ? '閉合' : '未閉合'}`;
+      if (state.points) {
+        const angle = state.angle === undefined ? '尚未算出轉角' : `每次轉角 ${Number(state.angle.toFixed(3))}°`;
+        state.text = `走了 ${state.points.length - 1} 條邊｜${angle}｜圖形${closed(state.points) ? '閉合' : '未閉合'}`;
+      }
     }, ['邊數']),
     side: command('motion', '移動 {35} 點', advance(35)),
     corner: command('motion', '右轉 {每次轉角} 度', rotate('angle', true), ['每次轉角'])
@@ -690,9 +697,46 @@
     if (!regular.pass(state)) return false;
     const reference = {};
     shape(reference);
-    polygon(reference, state.input.edges, state.input.angle);
+    polygon(reference, state.input.edges, 360 / state.input.edges);
     return shapeSame(state, reference);
   } });
+  const assembleRegular = regular.assembly;
+  regular.assembly = (config, draft) => {
+    if (Array.isArray(draft?.blocks) && draft.blocks.includes('readAngle')) {
+      const rename = id => id === 'readAngle' ? 'calculateAngle' : id;
+      draft = { ...draft, blocks: draft.blocks.map(rename),
+        ...(draft.parents ? { parents: Object.fromEntries(Object.entries(draft.parents).map(([id, parent]) =>
+          [rename(id), rename(parent)])) } : {}) };
+    }
+    return assembleRegular(config, draft);
+  };
+
+  const fixedPolygon = task({
+    pen: command('pen', '筆跡全部清除並下筆', shape),
+    draw: controlled('重複 {□} 次', (state, body, count) => {
+      if (!Number.isInteger(count) || count < 3 || count > 12) throw new Error('重複次數請填 3 到 12 的整數。');
+      each(count, body, state);
+      if (state.points) state.text = `走了 ${state.points.length - 1} 條邊｜圖形${closed(state.points) ? '閉合' : '未閉合'}`;
+    }),
+    side: command('motion', '移動 {35} 點', advance(35)),
+    corner: command('motion', '右轉 {□} 度', (state, _, __, angle) => {
+      state.angle = angle;
+      rotate(angle)(state);
+    })
+  }, [example('三角形', { edges: 3, angle: 120 }), example('五邊形', { edges: 5, angle: 72 })], state => {
+    if (state.angle !== state.input.angle || !closed(state.points)) return false;
+    const reference = {};
+    shape(reference);
+    polygon(reference, state.input.edges, state.input.angle);
+    return shapeSame(state, reference);
+  }, []);
+  fixedPolygon.title = '用固定數值畫圖';
+  fixedPolygon.goal = ['pen', 'draw'];
+  fixedPolygon.values = { slots: [['draw', '重複次數'], ['corner', '每次右轉角度']], choices: {}, solution: [3, 120] };
+  fixedPolygon.flow = ['清除筆跡並下筆',
+    { label: '按圖形的邊數重複固定次數', loop: ['畫一條邊', '右轉固定角度'] }, '觀察圖形是否閉合'];
+  fixedPolygon.toolbar = { compare: false, requiredRuns: 2, change: '切換測試圖形，再修改積木裡的固定數字' };
+  assembly(fixedPolygon, {}, { draw: ['side', 'corner'] });
 
   const spiral = tasks['1150704.html'];
   spiral.draftVersion = 1;
@@ -867,6 +911,7 @@
   window.BlockProgramTasks = tasks;
   window.BlockProgramPractice = {
     'seq-block-program': sequenceAverage, 'sel-block-program': branchTask,
-    'rep-block-program': repeatTask, 'shuffle-block-program': shuffleTask
+    'rep-block-program': repeatTask, 'shuffle-block-program': shuffleTask,
+    'polygon-fixed-block-program': fixedPolygon
   };
 })();

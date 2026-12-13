@@ -415,6 +415,27 @@ test('guided polygons require the requested side count and angle before the next
   assert.deepEqual(transitions, ['lessonbookadvance']);
 });
 
+test('polygon rule requires both observations before unlocking the general formula', () => {
+  const { context, get } = loadLesson('1150703.html');
+  const event = { preventDefault() {} };
+  const rule = get('polygon-rule');
+  get('polygon-rule-triangle').value = '360';
+  get('polygon-rule-pentagon').value = '365';
+  context.checkPolygonObservation(event);
+  assert.equal(rule.getAttribute('data-task-state'), null);
+  get('polygon-rule-pentagon').value = '360';
+  context.checkPolygonObservation(event);
+  assert.equal(rule.getAttribute('data-task-state'), 'formula');
+  get('polygon-rule-total').value = '360';
+  get('polygon-rule-operation').value = 'multiply';
+  context.checkPolygonRule(event);
+  assert.equal(rule.hasAttribute('data-lesson-activity'), false);
+  get('polygon-rule-operation').value = 'divide';
+  context.checkPolygonRule(event);
+  assert.equal(rule.hasAttribute('data-lesson-activity'), true);
+  assert.equal(get('polygon-rule-result').hidden, false);
+});
+
 test('spiral requires an accurate prediction with the new increment', () => {
   const { context, get, finishDrawing } = loadLesson('1150704.html');
   context.setSpiral(90);
