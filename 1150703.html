@@ -220,7 +220,7 @@
                             <span class="text-2xl mr-2" aria-hidden="true">📐</span> 試畫正多邊形
                         </h4>
                         <p class="text-sm text-slate-500 font-light mb-6 leading-relaxed">
-                            選一個圖形，設定迴圈的<strong class="text-orange-600">「次數」</strong>與右轉的<strong class="text-indigo-600">「角度」</strong>，用探測車試畫<strong class="text-slate-700">正三角形、正五邊形、正六邊形</strong>。按下啟動後，看看線條能不能回到起點。
+                            依題目填入<strong class="text-orange-600">「邊數」</strong>與<strong class="text-indigo-600">「每次右轉角度」</strong>。邊數決定探測車要重複畫幾次。啟動後，看看線條能不能回到起點。
                         </p>
                         <div id="poly-progress" class="mb-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
                             <h5 class="font-bold mb-2">本關進度</h5>
@@ -228,7 +228,7 @@
                                 <li>觀察三角形未閉合 <strong id="poly-progress-trial" class="ml-2">未完成</strong></li>
                                 <li>修正三角形到閉合 <strong id="poly-progress-triangle" class="ml-2">未完成</strong></li>
                                 <li>畫出閉合的正五邊形 <strong id="poly-progress-pentagon" class="ml-2">未完成</strong></li>
-                                <li>按「再產生一題」並畫到閉合 <strong id="poly-progress-challenge" class="ml-2">未完成</strong></li>
+                                <li>畫出閉合的新圖形 <strong id="poly-progress-challenge" class="ml-2">未完成</strong></li>
                             </ol>
                             <p id="poly-next-task" class="mt-3 font-bold text-indigo-700">先選「正三角形」，試填 90°，等繪圖完成後觀察終點。</p>
                         </div>
@@ -250,7 +250,7 @@
                             <div class="lg:col-span-2 space-y-5">
                                 <div class="polygon-book-card bg-white p-5 rounded-xl border border-slate-200 shadow-sm" data-book-unit>
                                     <h5 id="poly-task-title" class="text-sm font-bold text-slate-700 mb-3">2. 填入轉角並繪圖</h5>
-                                    <label for="poly-angle" id="poly-question" class="lesson-question lesson-question--spaced" data-question-label="預測題">選定邊數後，想想每次要右轉幾度，才能讓圖形閉合？</label>
+                                    <p id="poly-question" class="lesson-question lesson-question--spaced" data-question-label="預測題">選定邊數後，想想每次要右轉幾度，才能讓圖形閉合？</p>
                                     
                                     <!-- 仿 巢狀積木群 -->
                                     <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-start font-bold text-sm shadow-inner">
@@ -265,14 +265,14 @@
                                         </div>
                                         <div class="bg-[#FFAB19] border-b-[3px] border-[#CF8B17] text-white px-4 py-2 rounded-t-md shadow-sm w-full max-w-[260px] flex items-center gap-2">
                                             重複執行
-                                            <input type="number" id="poly-n" placeholder="N" class="w-14 text-center border border-transparent rounded-full px-2 py-0.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-300 shadow-inner"> 次
+                                            <input type="number" id="poly-n" min="3" step="1" aria-label="邊數（重複次數）" aria-describedby="poly-question" placeholder="邊數" class="w-14 text-center border border-transparent rounded-full px-2 py-0.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-300 shadow-inner"> 次
                                         </div>
                                         <div class="bg-[#4C97FF] border-b-[3px] border-[#3373CC] text-white px-4 py-2 rounded-md shadow-sm ml-4 my-1 w-full max-w-[220px]">
                                             移動 60 點
                                         </div>
                                         <div class="bg-[#4C97FF] border-b-[3px] border-[#3373CC] text-white px-4 py-2 rounded-md shadow-sm ml-4 mb-1 w-full max-w-[220px] flex items-center gap-2">
                                             右轉 ↻
-                                            <input type="number" id="poly-angle" placeholder="度數" class="w-16 text-center border border-transparent rounded-full px-2 py-0.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300 shadow-inner"> 度
+                                            <input type="number" id="poly-angle" step="any" aria-label="每次右轉角度" aria-describedby="poly-question" placeholder="度數" class="w-16 text-center border border-transparent rounded-full px-2 py-0.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-300 shadow-inner"> 度
                                         </div>
                                         <div class="bg-[#FFAB19] border-b-[3px] border-[#CF8B17] h-3 rounded-b-md w-full max-w-[260px] shadow-sm mb-1.5"></div>
                                         <div class="bg-[#0FBD8C] border-b-[3px] border-[#0B8E69] text-white px-4 py-2 rounded-md shadow-sm mb-1.5 w-full max-w-[260px]">
@@ -671,6 +671,9 @@
         let polygonChallenge = null;
         let polygonChallengePassed = false;
         let polygonTask = -1;
+        let polygonRetryTarget = '#poly-n';
+        const polygonSides = document.getElementById('poly-n');
+        const polygonAngle = document.getElementById('poly-angle');
         const polygonTaskTitles = ['試畫三角形', '修正三角形', '挑戰五邊形', '完成新圖形'];
         const polygonNextActions = ['修正三角形', '挑戰五邊形', '抽一個新圖形', '開始積木實作'];
 
@@ -686,24 +689,39 @@
             const actions = task.querySelector('[data-polygon-actions]');
             actions.hidden = state !== 'passed' && state !== 'retry';
             document.getElementById('poly-task-action').textContent = state === 'retry' ? '修改本題' : polygonNextActions[polygonTask];
-            document.getElementById('poly-run').disabled = state === 'running' || state === 'passed';
+            const locked = state === 'running' || state === 'passed';
+            polygonSides.disabled = locked;
+            polygonAngle.disabled = locked;
+            document.getElementById('poly-run').disabled = locked;
+            updatePolygonInputState();
+        }
+
+        function updatePolygonInputState() {
+            if (polygonTask < 0) return;
+            const task = document.getElementById('polygon-simulator');
+            const state = task.getAttribute('data-task-state');
+            if (state === 'ready' || state === 'configured') {
+                task.setAttribute('data-task-state', polygonSides.value && polygonAngle.value ? 'configured' : 'ready');
+            }
         }
 
         function preparePolygonTask(index) {
             polygonTask = index;
             document.getElementById('poly-task-title').textContent = `任務 ${index + 1}／4 ・ ${polygonTaskTitles[index]}`;
-            document.getElementById('poly-n').readOnly = true;
-            const angle = document.getElementById('poly-angle');
-            angle.readOnly = index === 0;
-            if (index === 3) newPolygonCase();
-            else if (index !== 1) setPolygonPreset(index === 2 ? 5 : 3);
+            if (index === 3) choosePolygonChallenge();
+            if (index !== 1) {
+                setPolygonPreset('');
+                document.getElementById('poly-feedback').textContent = '填好兩格後，啟動探測車繪圖。';
+            }
+            const question = document.getElementById('poly-question');
             if (index === 0) {
-                angle.value = '90';
-                document.getElementById('poly-question').textContent = '先用 90° 畫三角形，觀察終點會不會回到起點。';
-                document.getElementById('poly-feedback').textContent = '本題已設定 90°。啟動繪圖後，觀察終點。';
+                question.textContent = '填入三角形的邊數，再填入每次右轉 90°，觀察終點會不會回到起點。';
             } else if (index === 1) {
-                document.getElementById('poly-question').textContent = '三角形的邊數保留為 3，把 90° 改成多少才能閉合？';
+                question.textContent = '沿用剛才的三角形邊數。把 90° 改成多少，才能讓三角形閉合？';
                 updatePolygonProgress();
+            } else {
+                const target = index === 2 ? '正五邊形' : `正 ${polygonChallenge} 邊形`;
+                question.textContent = `畫出閉合的${target}。它要重複畫幾邊？每次右轉幾度？`;
             }
             setPolygonTaskState('ready');
         }
@@ -713,23 +731,23 @@
             const state = task.getAttribute('data-task-state');
             if (state === 'retry') {
                 setPolygonTaskState('ready');
+                window.LessonRoute?.showTask?.(polygonRetryTarget);
             } else if (state === 'passed' && polygonTask === 3) {
                 task.dispatchEvent(new Event('lessonbookadvance', { bubbles: true }));
-                return;
             } else if (state === 'passed') {
                 preparePolygonTask(polygonTask + 1);
-            } else return;
-            window.LessonRoute?.showTask?.('#poly-angle');
+                window.LessonRoute?.showTask?.(polygonTask === 1 ? '#poly-angle' : '#poly-n');
+            }
         }
 
         function updatePolygonProgress() {
             const steps = [
-                ['trial', triangleTrial, polygonTask >= 0 ? '直接用 90° 畫三角形，觀察終點。' : '先選「正三角形」，試填 90°，等繪圖完成後觀察終點。'],
+                ['trial', triangleTrial, polygonTask >= 0 ? '填入三角形的邊數和 90°，繪圖後觀察終點。' : '先選「正三角形」，試填 90°，等繪圖完成後觀察終點。'],
                 ['triangle', triangleCorrected, '把三角形的轉角改為 360° ÷ 3 的結果，再畫一次。'],
-                ['pentagon', pentagonClosed, polygonTask >= 0 ? '按「挑戰五邊形」，算出轉角並畫到閉合。' : '選「正五邊形」，算出轉角並畫到閉合。'],
+                ['pentagon', pentagonClosed, polygonTask >= 0 ? '按「挑戰五邊形」，填入邊數和轉角，畫到閉合。' : '選「正五邊形」，算出轉角並畫到閉合。'],
                 ['challenge', polygonChallengePassed, polygonChallenge === null
-                    ? (polygonTask >= 0 ? '按「抽一個新圖形」，算出轉角並畫到閉合。' : '按畫布下方的「3. 再產生一題」，算出新圖形的轉角並畫到閉合。')
-                    : `本次新題是正 ${polygonChallenge} 邊形。填入每次的轉角，再按「啟動探測車繪圖」。`]
+                    ? (polygonTask >= 0 ? '按「抽一個新圖形」，填入邊數和轉角，畫到閉合。' : '按畫布下方的「3. 再產生一題」，算出新圖形的轉角並畫到閉合。')
+                    : `本次新題是正 ${polygonChallenge} 邊形。${polygonTask >= 0 ? '填入邊數和每次的轉角' : '填入每次的轉角'}，再按「啟動探測車繪圖」。`]
             ];
             for (const [key, done] of steps) {
                 const label = document.getElementById('poly-progress-' + key);
@@ -742,9 +760,13 @@
             document.getElementById('poly-next-task').textContent = next?.[2] || '本關已達標，可以按「開始積木實作」。';
         }
 
-        function newPolygonCase() {
+        function choosePolygonChallenge() {
             const choices = [6, 8, 10, 12].filter(sides => sides !== polyPreviousSides && sides !== polygonChallenge);
             polygonChallenge = choices[Math.floor(Math.random() * choices.length)];
+        }
+
+        function newPolygonCase() {
+            choosePolygonChallenge();
             setPolygonPreset(polygonChallenge);
             document.getElementById('poly-feedback').textContent = `挑戰：畫出正 ${polygonChallenge} 邊形。先填每次的轉角，再啟動繪圖。`;
             document.getElementById('poly-angle').focus();
@@ -756,17 +778,9 @@
             document.getElementById('poly-question').textContent = sides
                 ? `要畫正 ${sides} 邊形，每次要右轉幾度才能閉合？`
                 : '選定邊數後，想想每次要右轉幾度，才能讓圖形閉合？';
-            const nInput = document.getElementById('poly-n');
-            const angleInput = document.getElementById('poly-angle');
             if (sides) polyPreviousSides = sides;
-            
-            if (!sides) {
-                nInput.value = '';
-                angleInput.value = '';
-            } else {
-                nInput.value = sides;
-                angleInput.value = ''; 
-            }
+            polygonSides.value = sides || '';
+            polygonAngle.value = '';
             
             document.getElementById('poly-svg').innerHTML = '';
             document.getElementById('poly-formula-reveal').classList.add('hidden');
@@ -782,18 +796,20 @@
             clearInterval(polyInterval);
             polyInterval = null;
             
-            const nInput = parseInt(document.getElementById('poly-n').value);
-            const angleInput = parseFloat(document.getElementById('poly-angle').value);
+            const nInput = polygonSides.valueAsNumber;
+            const angleInput = polygonAngle.valueAsNumber;
             const fb = document.getElementById('poly-feedback');
             const svg = document.getElementById('poly-svg');
             const formulaReveal = document.getElementById('poly-formula-reveal');
+            const targetSides = polygonTask === 3 ? polygonChallenge : polygonTask === 2 ? 5 : 3;
 
-            if (isNaN(nInput) || nInput < 3) {
-                fb.textContent = "❌ 錯誤：多邊形最少需要 3 條邊喔！";
+            if (!Number.isSafeInteger(nInput) || nInput < 3 || (guided && nInput > 20)) {
+                fb.textContent = guided ? '請在「重複執行」填入 3 到 20 的整數，代表要畫幾條邊。' : '多邊形至少需要 3 條邊，請填入整數。';
                 fb.className = "bg-rose-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-md";
+                if (guided) window.LessonRoute?.showTask?.('#poly-n');
                 return;
             }
-            if (isNaN(angleInput)) {
+            if (!Number.isFinite(angleInput)) {
                 fb.textContent = "❌ 錯誤：請輸入每次右轉的度數！";
                 fb.className = "bg-rose-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-md";
                 if (guided) window.LessonRoute?.showTask?.('#poly-angle');
@@ -856,7 +872,18 @@
                 const turnsOnce = Math.abs(totalRotation - 360) < 0.1;
                 const returned = Math.hypot(x - points[0].x, y - points[0].y) < 0.2;
                 polyPreviousSides = nInput;
-                if (turnsOnce) {
+                const matchesTarget = nInput === targetSides;
+                const meetsAngleGoal = polygonTask === 0 ? angleInput === 90 && !returned : turnsOnce && returned;
+                if (guided && !matchesTarget) {
+                    fb.textContent = `這次畫了 ${nInput} 條邊，${returned ? '終點回到了起點' : '終點沒有回到起點'}。請依題目的圖形修正「重複執行」的次數，再檢查轉角。`;
+                    fb.className = "bg-amber-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
+                } else if (guided && polygonTask === 0) {
+                    if (meetsAngleGoal) triangleTrial = true;
+                    fb.textContent = meetsAngleGoal
+                        ? '畫了 3 條邊，終點沒有回到起點。接著按「修正三角形」。'
+                        : '邊數正確。請把右轉角度設為題目指定的 90°，再觀察一次。';
+                    fb.className = "bg-amber-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
+                } else if (turnsOnce && (!guided || returned)) {
                     if (nInput === 3 && triangleTrial) triangleCorrected = true;
                     if (nInput === 5) pentagonClosed = true;
                     const completedChallenge = nInput === polygonChallenge && !polygonChallengePassed;
@@ -869,17 +896,22 @@
                     fb.className = "bg-emerald-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
                     formulaReveal.classList.remove('hidden');
                 } else {
-                    if (nInput === 3 && !returned) triangleTrial = true;
+                    if (!guided && nInput === 3 && !returned) triangleTrial = true;
                     fb.textContent = (returned ? '終點回到了起點。本題要沿外圍轉完一圈。' : '終點沒有回到起點。') +
                         `用 360° ÷ ${nInput} 算出轉角，再畫一次。`;
                     fb.className = "bg-amber-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
                 }
-                if (guided) setPolygonTaskState((polygonTask === 0 ? !returned : turnsOnce) ? 'passed' : 'retry');
+                if (guided) {
+                    polygonRetryTarget = matchesTarget ? '#poly-angle' : '#poly-n';
+                    setPolygonTaskState(matchesTarget && meetsAngleGoal ? 'passed' : 'retry');
+                }
                 updatePolygonProgress();
             }, 600); 
         }
 
         // 初始化遊戲
+        polygonSides.addEventListener('input', updatePolygonInputState);
+        polygonAngle.addEventListener('input', updatePolygonInputState);
         document.addEventListener("DOMContentLoaded", () => {
             initPenGame();
             initSqGame();

@@ -207,8 +207,8 @@
         enter: () => window.startPolygonTasks?.(),
         taskActions: [
           press('#poly-task-action'),
-          press('#poly-run', { label: '試畫三角形', when: '#poly-angle[readonly]' }),
-          go('填入本題轉角', '#poly-angle', '#polygon-simulator[data-task-state="ready"]')
+          press('#poly-run', { label: '啟動探測車繪圖', when: '#polygon-simulator[data-task-state="configured"]' }),
+          go('填入邊數與轉角', '#poly-n', '#polygon-simulator[data-task-state="ready"]')
         ],
         activity: achieved('#poly-progress', () => document.getElementById('poly-next-task')?.textContent || '依照「本關進度」完成繪圖。', [
           milestone('#poly-progress-trial[data-lesson-activity]', '用 90° 畫三角形，觀察未閉合的結果'),
@@ -216,9 +216,9 @@
           milestone('#poly-progress-pentagon[data-lesson-activity]', '畫出閉合的正五邊形'),
           milestone('#poly-progress-challenge[data-lesson-activity]', '抽一個新圖形，把它畫到閉合')
         ]),
-        todo: '先用 90 度試畫三角形。每次看完繪圖結果，按畫布下方的動作，依序完成修正、五邊形和新圖形。',
-        checks: ['觀察三角形未閉合，再修正到閉合', '五邊形和新抽到的圖形都能畫到閉合'],
-        hints: ['每次轉角用 360 ÷ 邊數。'] },
+        todo: '先填入三角形的邊數與 90 度試畫，再依序修正三角形、畫五邊形和新圖形。換圖形時，重新填寫兩格。',
+        checks: ['觀察三角形未閉合，再修正到閉合', '五邊形和新圖形的邊數與題目相符，且圖形閉合'],
+        hints: ['每畫一條邊就重複一次。每次轉角用 360 ÷ 邊數。'] },
       program({
         startLabel: '開始積木實作',
         todo: '新增「邊數」和「每次轉角」，用積木分別讀入數值。用重複積木畫三角形和五邊形，記下邊數與轉角，附上前一步的修正紀錄。',
