@@ -143,7 +143,7 @@
             spiralChallengeRound = 2 + Math.floor(Math.random() * 4);
             document.getElementById('spiral-increment').textContent = spiralIncrement;
             document.getElementById('spiral-prediction-task').hidden = false;
-            document.getElementById('spiral-prediction-prompt').textContent = `挑戰：第 ${spiralChallengeRound} 次移動時，會走幾點？`;
+            document.getElementById('spiral-prediction-prompt').innerHTML = window.CourseScenarios.formatPrompt(`[[第 ${spiralChallengeRound} 次移動]]時，[[會走幾點]]？`);
             document.getElementById('spiral-feedback').textContent = '依照本題資料填入預測。第一段比長度起始值多一個增加量。';
             document.getElementById('spiral-prediction').focus();
         }

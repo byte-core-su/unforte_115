@@ -74,11 +74,11 @@ test('a correct submitted answer keeps its explanation and promotion after focus
   ui.enable(true);
   el('.adaptive-practice__choices').selected = { value: String(matchingIndex(createQuestion('1150703.html', 1, () => 0))) };
   el('.adaptive-practice__check').listeners.click();
-  const before = el('.adaptive-practice__prompt').textContent;
+  const before = el('.adaptive-practice__prompt').innerHTML;
   const explanation = el('.adaptive-practice__feedback').textContent;
   const status = el('.adaptive-practice__status').textContent;
   ui.blur(); ui.advance(3000); ui.focus();
-  assert.equal(el('.adaptive-practice__prompt').textContent, before);
+  assert.equal(el('.adaptive-practice__prompt').innerHTML, before);
   assert.equal(el('.adaptive-practice__feedback').textContent, explanation);
   assert.equal(el('.adaptive-practice__status').textContent, status);
   assert.equal(el('.adaptive-practice__check').disabled, true);
@@ -90,9 +90,9 @@ for (const grade of [7, 8]) for (let lesson = 1; lesson <= 6; lesson++) {
     const ui = mount(page), el = ui.element;
     assert.match(ui.section.innerHTML, /本課自適應練習/);
     assert.equal(el('.adaptive-practice__focus-enabled').checked, false);
-    let before = el('.adaptive-practice__prompt').textContent;
+    let before = el('.adaptive-practice__prompt').innerHTML;
     ui.blur(); ui.advance(4000); ui.focus();
-    assert.equal(el('.adaptive-practice__prompt').textContent, before);
+    assert.equal(el('.adaptive-practice__prompt').innerHTML, before);
     // Earn one first-attempt success, then preserve it when focus replaces the next question.
     el('.adaptive-practice__choices').selected = { value: String(matchingIndex(createQuestion(page, 1, () => 0))) };
     el('.adaptive-practice__check').listeners.click();
@@ -100,29 +100,29 @@ for (const grade of [7, 8]) for (let lesson = 1; lesson <= 6; lesson++) {
     const status = el('.adaptive-practice__status').textContent;
     assert.match(status, /1／2/);
     ui.enable(true);
-    before = el('.adaptive-practice__prompt').textContent;
+    before = el('.adaptive-practice__prompt').innerHTML;
     el('.adaptive-practice__choices').selected = { value: '0' };
     ui.blur(); ui.hide(); ui.advance(2999); ui.show(); ui.focus();
-    assert.equal(el('.adaptive-practice__prompt').textContent, before);
+    assert.equal(el('.adaptive-practice__prompt').innerHTML, before);
     assert.ok(el('.adaptive-practice__choices').selected);
     ui.blur(); ui.hide(); ui.advance(3000); ui.focus();
-    assert.equal(el('.adaptive-practice__prompt').textContent, before, 'still hidden: do not replace yet');
+    assert.equal(el('.adaptive-practice__prompt').innerHTML, before, 'still hidden: do not replace yet');
     ui.show();
-    assert.notEqual(el('.adaptive-practice__prompt').textContent, before);
+    assert.notEqual(el('.adaptive-practice__prompt').innerHTML, before);
     assert.equal(el('.adaptive-practice__choices').selected, null);
     assert.equal(el('.adaptive-practice__status').textContent, status);
     assert.equal(el('.adaptive-practice__check').disabled, false);
     assert.match(el('.adaptive-practice__focus-notice').textContent, /已更換未提交/);
-    before = el('.adaptive-practice__prompt').textContent;
+    before = el('.adaptive-practice__prompt').innerHTML;
     ui.focus(); ui.show();
-    assert.equal(el('.adaptive-practice__prompt').textContent, before);
+    assert.equal(el('.adaptive-practice__prompt').innerHTML, before);
     // Submit a wrong answer: its correction hint must survive an absence.
     el('.adaptive-practice__choices').selected = { value: '-1' };
     el('.adaptive-practice__check').listeners.click();
-    const hint = el('.adaptive-practice__feedback').textContent;
+    const hint = el('.adaptive-practice__feedback').innerHTML;
     ui.blur(); ui.advance(5000); ui.focus();
-    assert.equal(el('.adaptive-practice__prompt').textContent, before);
-    assert.equal(el('.adaptive-practice__feedback').textContent, hint);
+    assert.equal(el('.adaptive-practice__prompt').innerHTML, before);
+    assert.equal(el('.adaptive-practice__feedback').innerHTML, hint);
     el('.adaptive-practice__check').listeners.click();
     const explanation = el('.adaptive-practice__feedback').textContent;
     ui.blur(); ui.advance(5000); ui.focus();
@@ -130,9 +130,9 @@ for (const grade of [7, 8]) for (let lesson = 1; lesson <= 6; lesson++) {
     assert.equal(el('.adaptive-practice__check').disabled, true);
     el('.adaptive-practice__next').listeners.click();
     ui.enable(false);
-    before = el('.adaptive-practice__prompt').textContent;
+    before = el('.adaptive-practice__prompt').innerHTML;
     ui.hide(); ui.advance(5000); ui.show();
-    assert.equal(el('.adaptive-practice__prompt').textContent, before);
+    assert.equal(el('.adaptive-practice__prompt').innerHTML, before);
     assert.match(el('.adaptive-practice__focus-notice').textContent, /已關閉/);
   });
 }

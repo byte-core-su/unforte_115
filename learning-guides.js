@@ -1,5 +1,5 @@
 (() => {
-  const { active, escapeHtml } = window.CourseScenarios;
+  const { active, escapeHtml, formatPrompt } = window.CourseScenarios;
   const { defense, inventory, duel } = active;
   const oneMinute = 'https://suyungsheng-kh.github.io/one_minute/docs/';
   const videos = {
@@ -21,7 +21,7 @@
     ],
     '1150702.html': [
       ['control-sequence', '小廚師先輸入、更新餐號，最後才讀出新標籤。',
-        '「循序結構」先讀入 A、B，再算出平均，最後顯示結果。若先顯示，會發生什麼事？'],
+        '「循序結構」先讀入 A、B，再算出平均，最後顯示結果。若[[先顯示]]，會發生什麼事？'],
       ['control-selection', '小廚師依「要」或「不要」走到果醬或原味的分支。',
         '「選擇結構」改用「總分 ≥ 60」判斷。試比較總分 60 和 59 各走哪一條分支。'],
       ['control-repetition', '每輪放一片吐司。迴圈做完，才說一次「出餐」。',
@@ -47,7 +47,7 @@
     ],
     '1150802.html': [
       ['lists', '勇者按項次取出背包道具，替換一項時，清單長度不變。',
-        '《小星星》的清單每項存一個音。「第幾個音」指向要播的位置。只換第 3 項，哪個位置聽起來會變？']
+        '《小星星》的清單每項存一個音。「第幾個音」指向要播的位置。[[只換第 3 項]]，[[哪個位置]]聽起來會變？']
     ],
     '1150803.html': [
       ['loop-repeat', '前進、收星這一組動作每輪做一次，輪數做滿才離開迴圈。',
@@ -97,7 +97,7 @@
       video.pause();
       status.hidden = true;
       example.textContent = scene;
-      application.textContent = takeaway;
+      application.innerHTML = formatPrompt(takeaway);
       const asksAQuestion = /[？?]/.test(takeaway);
       prompt.classList.toggle('lesson-question', asksAQuestion);
       if (asksAQuestion) prompt.setAttribute('data-question-label', '想一想');

@@ -9,8 +9,9 @@
   'use strict';
 
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const formatPrompt = window.CourseScenarios.formatPrompt;
   const questionBox = (text, label = '題目', focusable = false) =>
-    `<p class="lesson-question" data-question-label="${escapeHtml(label)}"${focusable ? ' tabindex="-1"' : ''}>${escapeHtml(text)}</p>`;
+    `<p class="lesson-question" data-question-label="${escapeHtml(label)}"${focusable ? ' tabindex="-1"' : ''}>${formatPrompt(text)}</p>`;
   const stepsMarkup = steps => `<ol class="lesson-route__criteria" role="list">${steps.map(({ label, done }, index) =>
     `<li><span class="lesson-route__criterion-number" aria-hidden="true">${index + 1}</span>
       <span>${escapeHtml(label)}</span><strong class="${done === null ? 'is-self-check' : done ? 'is-met' : 'is-pending'}">${done === null ? '自行確認' : done ? '已完成' : '待完成'}</strong></li>`).join('')}</ol>`;
@@ -179,6 +180,7 @@
     const help = assistant.querySelector('[data-book-help]');
     const glance = book.querySelector('.lesson-book__glance');
     const hint = assistant.querySelector('[data-book-hint]');
+    let helpMessage;
     const more = assistant.querySelector('[data-book-more]');
     const flow = assistant.querySelector('[data-action="flow-hint"]');
     const previous = book.querySelector('[data-book-prev]');
@@ -332,7 +334,7 @@
     menu.addEventListener('toggle', () => { if (menu.open) assistant.open = false; });
     more.addEventListener('click', () => {
       hint.hidden = false;
-      hint.textContent = tips[revealed++ % tips.length];
+      hint.innerHTML = formatPrompt(tips[revealed++ % tips.length]);
       more.textContent = tips.length > 1 ? '下一則提示' : '再看提示';
       wave();
     });
@@ -345,9 +347,11 @@
         taskButton.hidden = !action;
       },
       setHelp(message, hints, hasFlow) {
-        if (help.textContent !== message) {
-          help.textContent = message;
-          glance.textContent = message;
+        if (helpMessage !== message) {
+          helpMessage = message;
+          const prompt = formatPrompt(message);
+          help.innerHTML = prompt;
+          glance.innerHTML = prompt;
         }
         if (tips !== hints) {
           tips = hints;
@@ -887,7 +891,7 @@
         question.className = 'lesson-route__checks lesson-route__entry';
         const latest = entry.items.at(-1);
         const targetPosition = entry.correct + 1;
-        question.innerHTML = `<legend class="lesson-question" data-question-label="題目">同一筆資料，變數和清單怎麼記？</legend>
+        question.innerHTML = `<legend class="lesson-question" data-question-label="題目">同一筆資料，<mark class="quiz-keyword">變數和清單</mark>怎麼記？</legend>
           <div class="lesson-route__entry-variable">
             <span>變數「最後登記」</span><strong data-entry-value>${escapeHtml(entry.items.at(-2))}</strong>
           </div>
@@ -896,7 +900,7 @@
             `<li${i === entry.items.length - 1 ? ' hidden' : ''}>
               <button type="button" data-entry-position="${i}" disabled>${escapeHtml(item)}</button>
             </li>`).join('')}</ol>
-          <p class="lesson-question lesson-question--compact" data-question-label="找一找" data-entry-prompt>登記一筆新資料，觀察原來的清單。</p>
+          <p class="lesson-question lesson-question--compact" data-question-label="找一找" data-entry-prompt><mark class="quiz-keyword">登記一筆新資料</mark>，觀察原來的清單。</p>
           <button class="lesson-route__entry-add" type="button" data-entry-add>登記：${escapeHtml(latest)}</button>`;
         const append = question.querySelector('[data-entry-add]');
         const choices = [...question.querySelectorAll('[data-entry-position]')];
@@ -904,7 +908,7 @@
           question.querySelector('[data-entry-value]').textContent = latest;
           choices.at(-1).parentElement.hidden = false;
           choices.forEach(choice => { choice.disabled = false; });
-          question.querySelector('[data-entry-prompt]').textContent = `從左到右找，點出還保留在清單中的第 ${targetPosition} 筆。`;
+          question.querySelector('[data-entry-prompt]').innerHTML = formatPrompt(`從左到右找，點出還保留在清單中的[[第 ${targetPosition} 筆]]。`);
           append.disabled = true;
         };
         append.addEventListener('click', () => {
@@ -1069,7 +1073,7 @@
         ${demo ? `<div class="lesson-route__demo"><span>教師示範模式，可直接選取上方步驟。</span><button type="button" data-action="show-all">${showAll ? '恢復逐步路線' : '全部展開'}</button><button type="button" data-action="end-demo">結束示範</button></div>` : ''}
         <div class="lesson-route__body">
           ${before ? questionBox(before, '操作前先猜') : ''}
-          <p class="lesson-route__todo"><b>要做什麼</b>${escapeHtml(todo || '')}</p>
+          <p class="lesson-route__todo"><b>要做什麼</b>${formatPrompt(todo || '')}</p>
           ${step.evidence?.length ? `<ul class="evidence-list" role="list">${step.evidence.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
           ${viewing !== null && step.response && !continuesPart ? questionBox(step.response) : ''}
           ${viewing !== null && answers[step.index] ? `<p class="lesson-route__todo"><b>我的紀錄</b>${escapeHtml(answers[step.index])}</p>` : ''}
@@ -1077,7 +1081,7 @@
           ${after ? questionBox(after, '做完後說明') : ''}
           ${step.link ? `<p class="lesson-route__link"><a href="${escapeHtml(step.link.href)}" target="_blank" rel="noopener">${escapeHtml(step.link.label)}</a></p>` : ''}
           ${hints.length ? `<div class="lesson-route__hints">${hints.slice(0, hintsShown).map((hint, i) => /[？?]/.test(hint)
-            ? questionBox(hint, `提示 ${i + 1}`, true) : `<p tabindex="-1"><b>提示 ${i + 1}</b>${escapeHtml(hint)}</p>`).join('')}${hintsShown < hints.length ? `<button type="button" data-action="hint">卡住了？看提示 ${hintsShown + 1}／${hints.length}</button>` : ''}</div>` : ''}
+            ? questionBox(hint, `提示 ${i + 1}`, true) : `<p tabindex="-1"><b>提示 ${i + 1}</b>${formatPrompt(hint)}</p>`).join('')}${hintsShown < hints.length ? `<button type="button" data-action="hint">卡住了？看提示 ${hintsShown + 1}／${hints.length}</button>` : ''}</div>` : ''}
         </div>`;
       if (viewing !== null) {
         const { primary, shortcut } = reviewActions();
@@ -1099,7 +1103,7 @@
             <div data-route-criteria></div>
           </div>
           ${step.response && !continuesPart ? `<div class="lesson-route__response">
-            <label for="lesson-route-response" class="lesson-question" data-question-label="${step.submission ? '離堂題目' : '題目'}">${escapeHtml(step.response)}</label>
+            <label for="lesson-route-response" class="lesson-question" data-question-label="${step.submission ? '離堂題目' : '題目'}">${formatPrompt(step.response)}</label>
             <textarea id="lesson-route-response" data-response rows="2" maxlength="300" placeholder="寫下一句具體的觀察或說明">${escapeHtml(answer)}</textarea>
           </div>` : ''}
           ${step.submission ? `<label class="lesson-route__submit"><input type="checkbox" data-check="0" ${ticked[0] ? 'checked' : ''}> 已到班級平台繳交</label>` : ''}
@@ -1126,7 +1130,7 @@
           <h2 class="lesson-route__title" tabindex="-1">第二節｜流程圖排序複習</h2>
         </div>
         <div class="lesson-route__body">
-          ${questionBox('依執行順序點選步驟。要調整時，點「你的流程圖」中已排好的步驟，把它放回待排區。', '排序題')}
+            ${questionBox('[[依執行順序點選步驟]]。要調整時，點「你的流程圖」中已排好的步驟，把它放回待排區。', '排序題')}
           ${stepsMarkup([{ label: `排入所有步驟（${selected.length}／${flow.length}）`, done: remaining.length === 0 },
             { label: '按「檢查順序」並通過檢查', done: passed }, { label: '按「開始積木實作」', done: false }])}
           <div class="lesson-flow-review">

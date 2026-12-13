@@ -505,11 +505,11 @@
         // 隱藏密技 Quiz 控制邏輯
         // ==========================================
         const quizPool = [
-            { q: "為什麼我們要在「洗牌」之前，先建立一個包含 1 到 24 的初始裝備庫清單？", opts: ["讓畫面看起來比較好看", `對應 中 24 個${escapeDuelText(duelScenario.costumeLabel)}的造型編號`, "用來隨機選擇武器名稱"], seal: "00831f3562230db6f156408a.36ae1db556ab6ca23d9d6573f292f00f84a48bb1f101ba0a98dcfab3f9256556" },
-            { q: "當我們從「裝備分配」清單提取裝備給小隊時，為什麼取出「第 1 項」後要立刻將它「刪除」？", opts: ["為了避免敵人拿到重複的裝備", "因為系統規定小隊只能有 6 個裝備", "為了節省電腦記憶體空間"], seal: "a2ad679e4774ea38342f78d7.8e2ea892d13c072c548c7e7cfa4f428aee08db4f10c4fe7e9ea486646b03a3ae" },
-            { q: "在陣列走訪進行「火力對決」時，我們用了哪個變數來同步讀取我方與敵方的清單？", opts: ["對決回合", "戰鬥力", "戰鬥紀錄"], seal: "a406f31f4a72f49365aad00c.cd269fc22333ef5aa62db5dad01c3e9ac35c8bbaade35c82785be4ee7af569db" },
-            { q: "在 中，如果要將一個原本整齊的陣列完全打散，我們最常使用哪種方法？", opts: ["將所有數字按照大小重新排序", "將數字隨機加減乘除", "隨機抽取項目後轉移到另一個新清單"], seal: "5a7f3e3a839a520c9ad1f059.5365789dfac1df1dc57185d55d9cd12ce897503b9d3549c5e57602594f77da97" },
-            { q: "刪除清單的第 1 項後，原本的第 2 項會移到哪裡？", opts: ["往前移，變成第 1 項", "留在第 2 項", "移到清單最後一項"], seal: "66b2f40b4bd05aa968c9a2c3.5f117c987f58db7952726dec230eef82f4b86c4079c21073971db295c5854b06" }
+            { q: "為什麼我們要在[[「洗牌」之前]]，先建立一個包含 [[1 到 24]] 的初始裝備庫清單？", opts: ["讓畫面看起來比較好看", `對應 中 24 個${escapeDuelText(duelScenario.costumeLabel)}的造型編號`, "用來隨機選擇武器名稱"], seal: "00831f3562230db6f156408a.36ae1db556ab6ca23d9d6573f292f00f84a48bb1f101ba0a98dcfab3f9256556" },
+            { q: "當我們從「裝備分配」清單提取裝備給小隊時，為什麼[[取出「第 1 項」]]後要[[立刻將它「刪除」]]？", opts: ["為了避免敵人拿到重複的裝備", "因為系統規定小隊只能有 6 個裝備", "為了節省電腦記憶體空間"], seal: "a2ad679e4774ea38342f78d7.8e2ea892d13c072c548c7e7cfa4f428aee08db4f10c4fe7e9ea486646b03a3ae" },
+            { q: "在陣列走訪進行「火力對決」時，我們用了[[哪個變數]]來[[同步讀取我方與敵方的清單]]？", opts: ["對決回合", "戰鬥力", "戰鬥紀錄"], seal: "a406f31f4a72f49365aad00c.cd269fc22333ef5aa62db5dad01c3e9ac35c8bbaade35c82785be4ee7af569db" },
+            { q: "在 中，如果要將一個原本整齊的[[陣列完全打散]]，我們最常使用哪種方法？", opts: ["將所有數字按照大小重新排序", "將數字隨機加減乘除", "隨機抽取項目後轉移到另一個新清單"], seal: "5a7f3e3a839a520c9ad1f059.5365789dfac1df1dc57185d55d9cd12ce897503b9d3549c5e57602594f77da97" },
+            { q: "[[刪除清單的第 1 項]]後，[[原本的第 2 項]]會移到哪裡？", opts: ["往前移，變成第 1 項", "留在第 2 項", "移到清單最後一項"], seal: "66b2f40b4bd05aa968c9a2c3.5f117c987f58db7952726dec230eef82f4b86c4079c21073971db295c5854b06" }
         ];
 
         let activeQuiz = [];
@@ -531,7 +531,7 @@
             container.innerHTML = activeQuiz.map((quiz, i) => {
                 return `
                     <div class="mb-4 bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-inner">
-                        <p class="lesson-question lesson-question--spaced" data-question-label="第 ${i + 1} 題">${quiz.q}</p>
+                    <p class="lesson-question lesson-question--spaced" data-question-label="第 ${i + 1} 題">${window.CourseScenarios.formatPrompt(quiz.q)}</p>
                         <div class="flex flex-col gap-2">
                             ${quiz.choices.map(({ label }, position) => `
                                 <label class="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 cursor-pointer bg-slate-900/50 hover:bg-slate-700 p-2.5 rounded-lg border border-slate-800 transition-colors">
@@ -827,7 +827,7 @@
                             <section class="mt-4 pt-10 border-t border-slate-200">
                                 <div class="flex items-center gap-3 mb-6">
                                     <span class="flex items-center justify-center w-8 h-8 rounded-full bg-rose-100 text-rose-700 font-black text-sm shadow-sm"><i data-lucide="key" class="w-4 h-4"></i></span>
-                                    <h3 id="route-unique-equipment" class="lesson-question" data-question-label="思考題">怎麼避免抽到重複的裝備？</h3>
+                                    <h3 id="route-unique-equipment" class="lesson-question" data-question-label="思考題">怎麼<mark class="quiz-keyword">避免抽到重複的裝備</mark>？</h3>
                                 </div>
 
                                 <!-- 鎖定狀態畫面 (答題區) -->
@@ -865,7 +865,7 @@
                                         <div class="flex items-center gap-3 border-b border-slate-700 pb-4 mb-6">
                                             <i data-lucide="unlock" class="w-8 h-8 text-emerald-400"></i>
                                             <div>
-                                                <h4 class="lesson-question" data-question-label="思考題">怎麼避免抽到重複的裝備？</h4>
+                                                <h4 class="lesson-question" data-question-label="思考題">怎麼<mark class="quiz-keyword">避免抽到重複的裝備</mark>？</h4>
                                                 <p class="text-emerald-400 text-sm mt-1">這就是模擬器背後確保敵人裝備不重複的隱藏寫法！</p>
                                             </div>
                                         </div>
@@ -880,7 +880,7 @@
                                                 <h5 class="font-bold text-indigo-400 text-lg mb-3 flex items-center gap-2">
                                                     <i data-lucide="lightbulb" class="w-5 h-5"></i> 程式怎麼避免重複
                                                 </h5>
-                                                <p class="lesson-question lesson-question--spaced" data-question-label="觀察題">為什麼兩隊分到的裝備不會重複？</p>
+                                                <p class="lesson-question lesson-question--spaced" data-question-label="觀察題">為什麼<mark class="quiz-keyword">兩隊分到的裝備不會重複</mark>？</p>
                                                 <ul class="list-disc list-inside text-slate-300 text-sm space-y-3 font-medium ml-1">
                                                     <li>先分 6 件給小隊，每取一件就從「裝備分配」清單刪掉。</li>
                                                     <li>接著從剩下的 18 件再取 6 件，放進「外星裝備」清單。</li>

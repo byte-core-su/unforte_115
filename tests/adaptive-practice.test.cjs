@@ -16,6 +16,8 @@ for (const grade of [7, 8]) {
       for (const fixed of [0, 0.25, 0.5, 0.75, 0.999999]) {
         const item = createQuestion(page, level, () => fixed);
         assert.ok(item.prompt.length > 15, `${page} should have a meaningful prompt`);
+      assert.match(item.promptHtml, /<mark class="quiz-keyword">[^<]+<\/mark>/, page);
+      assert.equal(item.promptHtml.replace(/<\/?mark[^>]*>/g, ''), CourseScenarios.escapeHtml(item.prompt));
         assert.equal(item.choices.length, 4, `${page} level ${level} should have four choices`);
         assert.equal(new Set(item.choices).size, 4, `${page} level ${level} should not duplicate answers`);
         assert.equal(item.choices.filter((_, index) => item.matchesChoice(index)).length, 1);
@@ -85,7 +87,7 @@ const window = { CourseScenarios, location: { pathname: '/1150703.html' }, addEv
 vm.runInNewContext(fs.readFileSync(path.join(root, 'lesson-labels.js'), 'utf8'), { window });
 vm.runInNewContext(source, { document, window, Math: predictableMath });
 assert.ok(inserted, 'practice card should be inserted beside the lesson main');
-assert.match(element('.adaptive-practice__prompt').textContent, /正 .*邊形/);
+  assert.match(element('.adaptive-practice__prompt').innerHTML, /<mark class="quiz-keyword">正 .*邊形<\/mark>/);
 assert.match(section.innerHTML, /<legend class="adaptive-practice__question lesson-question">\s*<span[^>]+>題目<\/span>\s*<span class="adaptive-practice__prompt"><\/span>\s*<\/legend>\s*<div class="adaptive-practice__choices">/);
 let item = createQuestion('1150703.html', 1, () => 0);
 const choiceLabels = [...element('.adaptive-practice__choices').innerHTML.matchAll(/class="adaptive-practice__choice-letter">([A-D])\.<\/span>/g)];
@@ -104,7 +106,7 @@ element('.adaptive-practice__levels').listeners.click({ target: { dataset: { lev
 item = createQuestion('1150703.html', 3, () => 0);
 element('.adaptive-practice__choices').selected = { value: String((matchingIndex(item) + 1) % 4) };
 element('.adaptive-practice__check').listeners.click();
-assert.match(element('.adaptive-practice__feedback').textContent, /可修改選擇後再檢查/);
+assert.match(element('.adaptive-practice__feedback').innerHTML, /<mark class="quiz-keyword">提示<\/mark>.*可修改選擇後再檢查/);
 element('.adaptive-practice__check').listeners.click();
 assert.match(element('.adaptive-practice__status').textContent, /標準/);
 assert.equal(element('.adaptive-practice__check').disabled, true);

@@ -357,6 +357,8 @@ test('guided polygons require the requested side count and angle before the next
     return action();
   };
   context.startPolygonTasks();
+  assert.deepEqual([...get('poly-question').innerHTML.matchAll(/<mark class="quiz-keyword">([^<]+)<\/mark>/g)].map(match => match[1]),
+    ['三角形的邊數', '每次右轉 90°', '終點會不會回到起點']);
   assert.equal(sides.disabled, false);
   assert.equal(get('poly-angle').disabled, false);
   assert.equal(sides.value, '');
@@ -399,14 +401,14 @@ test('guided polygons require the requested side count and angle before the next
   assert.equal(draw(5, 144), '修改本題', 'a closed star does not make one full turn');
   assert.equal(draw(5, 72), '抽一個新圖形');
   context.continuePolygonTask();
-  const prompt = get('poly-question').textContent;
+  const prompt = get('poly-question').innerHTML;
   const target = Number(prompt.match(/正 (\d+) 邊形/)[1]);
   assert.equal(sides.value, '');
   assert.equal(get('poly-angle').value, '');
   assert.equal(draw(5, 72), '修改本題');
   assert.equal(get('poly-progress').hasAttribute('data-lesson-activity'), false);
   context.continuePolygonTask();
-  assert.equal(get('poly-question').textContent, prompt);
+  assert.equal(get('poly-question').innerHTML, prompt);
   assert.equal(draw(target, 360 / target), '開始積木實作');
   assert.equal(get('poly-progress').hasAttribute('data-lesson-activity'), true);
   context.continuePolygonTask();
@@ -420,7 +422,7 @@ test('spiral requires an accurate prediction with the new increment', () => {
   finishDrawing();
   context.newSpiralCase();
   const increment = get('spiral-increment').textContent;
-  const round = Number(get('spiral-prediction-prompt').textContent.match(/第 (\d+) 次/)[1]);
+  const round = Number(get('spiral-prediction-prompt').innerHTML.match(/第 (\d+) 次/)[1]);
   const feedback = get('spiral-feedback');
   get('spiral-prediction').value = increment;
   context.runSpiralLab();

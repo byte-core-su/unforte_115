@@ -26,19 +26,6 @@
         .slide-up-fade { animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
         @keyframes slideUpFade { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
         .quiz-option:hover { border-color: #6366F1; background-color: #EEF2FF; }
-        .quiz-keyword {
-            padding-inline: .1em;
-            background: linear-gradient(#fde68a, #fde68a) left bottom .1em / 100% .72em no-repeat;
-            color: inherit;
-            -webkit-box-decoration-break: clone;
-            box-decoration-break: clone;
-        }
-        @media (prefers-reduced-motion: no-preference) {
-            .quiz-keyword { animation: quiz-highlight .35s ease-out both; }
-            @keyframes quiz-highlight {
-                from { background-size: 0 .72em; }
-            }
-        }
     </style>
     <link rel="stylesheet" href="site-theme.css">
 </head>
@@ -263,10 +250,7 @@
         }
 
         function questionMarkup(question) {
-            const escape = window.CourseScenarios.escapeHtml;
-            return question.split(/(\[\[[^\]]+\]\])/).map((part, index) => index % 2
-                ? `<mark class="quiz-keyword">${escape(part.slice(2, -2))}</mark>`
-                : escape(part)).join('');
+            return window.CourseScenarios.formatPrompt(question);
         }
 
         function loadQuestion() {

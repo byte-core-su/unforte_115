@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { active, applyPage } = require('../course-scenarios.js');
+const { active, applyPage, formatPrompt, plainPrompt } = require('../course-scenarios.js');
 const check = process.argv.includes('--check');
 const courseOnly = process.argv.includes('--course-only');
 const { marked } = require(process.argv.slice(2).find(arg => !arg.startsWith('--')) || 'marked');
@@ -94,8 +94,8 @@ function overviewScenarios(grade) {
   return gradeModules(grade).map(({ lesson }) => `                <li><strong data-scenario-text="cards.${lesson - 1}.title"></strong><p data-scenario-text="cards.${lesson - 1}.description"></p></li>`).join('\n');
 }
 
-function activityQuestions({ questions }) {
-  return `<p><strong>操作前先猜</strong> ${escapeHtml(questions.before)}</p>\n<p><strong>操作中觀察</strong> ${escapeHtml(questions.during)}</p>\n<p><strong>做完後說明</strong> ${escapeHtml(questions.after)}</p>`;
+function activityQuestions({ questions }, render = text => escapeHtml(plainPrompt(text))) {
+  return `<p><strong>操作前先猜</strong> ${render(questions.before)}</p>\n<p><strong>操作中觀察</strong> ${render(questions.during)}</p>\n<p><strong>做完後說明</strong> ${render(questions.after)}</p>`;
 }
 
 const byPage = {};
@@ -267,7 +267,7 @@ for (const page of [...pages, ...modules.map(item => ({ kind: 'record', source: 
   const sections = [];
   const lessons = [];
   let html = item
-    ? `<div class="lesson-record" id="${item.id}">\n${assessment(item)}${item.activity ? `\n${activityQuestions(item.activity)}` : ''}\n${recordBodies.get(item.id)}\n<p><strong>離堂說明</strong> ${escapeHtml(routes[item.entry].at(-1).response)}</p>\n<p>我的說明：＿＿＿＿</p>\n</div>`
+    ? `<div class="lesson-record" id="${item.id}">\n${assessment(item)}${item.activity ? `\n${activityQuestions(item.activity, formatPrompt)}` : ''}\n${recordBodies.get(item.id)}\n<p><strong>離堂說明</strong> ${formatPrompt(routes[item.entry].at(-1).response)}</p>\n<p>我的說明：＿＿＿＿</p>\n</div>`
     : marked.parse(markdown.slice(match[0].length), { gfm: true });
   if (page.kind === 'records') {
     for (const [number, label] of [[7, '七年級'], [8, '八年級']]) {

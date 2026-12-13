@@ -98,6 +98,10 @@
   const activeId = 'space';
   const active = scenarios[activeId];
   const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  // Authors use [[關鍵詞]] to mark the words students need for the task.
+  const promptMarkers = /\[\[([^\]]+)\]\]/g;
+  const plainPrompt = text => text.replace(promptMarkers, '$1');
+  const formatPrompt = text => escapeHtml(text).replace(promptMarkers, '<mark class="quiz-keyword">$1</mark>');
   const format = (template, values) => template.replace(/\{(\w+)\}/g, (token, key) => Object.hasOwn(values, key) ? values[key] : token);
   const inventorySearchPool = scenario => ['supply', 'priority', 'repair', 'tool', 'engine', 'chip', 'signal', 'pack'].map(key => {
     const entry = scenario.inventory.items[key];
@@ -129,7 +133,7 @@
     }
   }
 
-  const api = { scenarios, activeId, active, applyPage, escapeHtml, format, inventorySearchPool };
+  const api = { scenarios, activeId, active, applyPage, escapeHtml, plainPrompt, formatPrompt, format, inventorySearchPool };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {
     window.CourseScenarios = api;

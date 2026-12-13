@@ -21,7 +21,7 @@ const retiredAssembly = {
 new vm.Script(read('lesson-route.js'), { filename: 'lesson-route.js' });
 
 {
-  const window = { TeacherDemo: { isOn: () => false } };
+  const window = { CourseScenarios, TeacherDemo: { isOn: () => false } };
   const source = read('lesson-route.js').replace('  window.LessonRoute =', '  window.packBookPages = packBookPages;\n  window.LessonRoute =');
   vm.runInNewContext(source, { window });
   const pack = (blocks, height) => JSON.parse(JSON.stringify(window.packBookPages(
@@ -375,7 +375,7 @@ for (const page of pages) {
   }
   const reviewed = [];
   const window = {
-    TeacherDemo: { isOn: () => false }, LessonProofs, dispatchEvent() {},
+    CourseScenarios, TeacherDemo: { isOn: () => false }, LessonProofs, dispatchEvent() {},
     LessonPreview: { mount(_page, _host, options) { preview = options; return { setVisible() {} }; } }
   };
   vm.runInNewContext(read('lesson-route.js'), {

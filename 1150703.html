@@ -179,7 +179,7 @@
                         <div>
                             <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3"><span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">A</span> 優化目標與流程</h4>
                             <ul class="space-y-3 text-slate-600 font-light mt-2 mb-6">
-                                <li class="lesson-question" data-question-label="觀察題">「移動 ➔ 右轉」組合在正方形中出現了幾次？</li>
+                                <li class="lesson-question" data-question-label="觀察題">「<mark class="quiz-keyword">移動 ➔ 右轉</mark>」組合在正方形中<mark class="quiz-keyword">出現了幾次</mark>？</li>
                                 <li class="flex items-start"><span class="mr-3 text-slate-300">▪</span> 迴圈裡只要寫一次「移動、右轉」。</li>
                             </ul>
                             
@@ -194,7 +194,7 @@
                         <div>
                             <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3"><span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 填寫迴圈次數與轉角</h4>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-6">
-                                <p class="lesson-question lesson-question--spaced" data-question-label="填充題">要畫出正方形，應重複幾次？每次右轉幾度？</p>
+                                <p class="lesson-question lesson-question--spaced" data-question-label="填充題">要畫出正方形，應<mark class="quiz-keyword">重複幾次</mark>？<mark class="quiz-keyword">每次右轉幾度</mark>？</p>
                                 <div class="font-mono text-sm text-slate-600 leading-relaxed bg-white border border-slate-100 p-5 rounded-lg mb-4 shadow-inner">
                                     <span class="text-slate-400 italic">// 任務：精簡畫出正方形的控制指令</span><br>
                                     <span class="text-orange-500 font-bold">重複執行</span> 
@@ -250,7 +250,7 @@
                             <div class="lg:col-span-2 space-y-5">
                                 <div class="polygon-book-card bg-white p-5 rounded-xl border border-slate-200 shadow-sm" data-book-unit>
                                     <h5 id="poly-task-title" class="text-sm font-bold text-slate-700 mb-3">2. 填入轉角並繪圖</h5>
-                                    <p id="poly-question" class="lesson-question lesson-question--spaced" data-question-label="預測題">選定邊數後，想想每次要右轉幾度，才能讓圖形閉合？</p>
+                                    <p id="poly-question" class="lesson-question lesson-question--spaced" data-question-label="預測題">選定<mark class="quiz-keyword">邊數</mark>後，想想<mark class="quiz-keyword">每次要右轉幾度</mark>，才能讓圖形閉合？</p>
                                     
                                     <!-- 仿 巢狀積木群 -->
                                     <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-start font-bold text-sm shadow-inner">
@@ -308,7 +308,7 @@
                         <!-- 最終公式揭曉 -->
                         <div id="poly-formula-reveal" class="hidden mt-8 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 p-6 md:p-8 rounded-2xl shadow-md slide-up-fade relative overflow-hidden" data-book-unit>
                             <div class="absolute -right-10 -bottom-10 text-9xl opacity-10">💡</div>
-                            <h4 class="lesson-question lesson-question--spaced" data-question-label="複習題">畫正多邊形時，每次要轉幾度？</h4>
+                            <h4 class="lesson-question lesson-question--spaced" data-question-label="複習題">畫正多邊形時，<mark class="quiz-keyword">每次要轉幾度</mark>？</h4>
                             <p class="text-base text-slate-700 leading-relaxed mb-6">
                                 無論是畫哪一種正多邊形，探測車只要繞著邊緣轉完一圈回到原本的方向，它總共就轉了 <strong>360 度</strong>。<br>
                                 這就是數學上著名的「外角和定理」！用一圈的角度除以邊數，就能算出每次的轉角。
@@ -715,13 +715,13 @@
             }
             const question = document.getElementById('poly-question');
             if (index === 0) {
-                question.textContent = '填入三角形的邊數，再填入每次右轉 90°，觀察終點會不會回到起點。';
+                question.innerHTML = window.CourseScenarios.formatPrompt('填入[[三角形的邊數]]，再填入[[每次右轉 90°]]，觀察[[終點會不會回到起點]]。');
             } else if (index === 1) {
-                question.textContent = '沿用剛才的三角形邊數。把 90° 改成多少，才能讓三角形閉合？';
+                question.innerHTML = window.CourseScenarios.formatPrompt('沿用剛才的[[三角形邊數]]。把 [[90° 改成多少]]，才能讓三角形閉合？');
                 updatePolygonProgress();
             } else {
                 const target = index === 2 ? '正五邊形' : `正 ${polygonChallenge} 邊形`;
-                question.textContent = `畫出閉合的${target}。它要重複畫幾邊？每次右轉幾度？`;
+                question.innerHTML = window.CourseScenarios.formatPrompt(`畫出閉合的${target}。它要[[重複畫幾邊]]？[[每次右轉幾度]]？`);
             }
             setPolygonTaskState('ready');
         }
@@ -775,9 +775,9 @@
         function setPolygonPreset(sides) {
             clearInterval(polyInterval);
             polyInterval = null;
-            document.getElementById('poly-question').textContent = sides
-                ? `要畫正 ${sides} 邊形，每次要右轉幾度才能閉合？`
-                : '選定邊數後，想想每次要右轉幾度，才能讓圖形閉合？';
+            document.getElementById('poly-question').innerHTML = window.CourseScenarios.formatPrompt(sides
+                ? `要畫[[正 ${sides} 邊形]]，每次要[[右轉幾度]]才能閉合？`
+                : '選定[[邊數]]後，想想[[每次要右轉幾度]]，才能讓圖形閉合？');
             if (sides) polyPreviousSides = sides;
             polygonSides.value = sides || '';
             polygonAngle.value = '';

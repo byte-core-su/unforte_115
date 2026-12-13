@@ -553,6 +553,24 @@ summary.lesson-question { display: list-item; }
 .adaptive-practice__question-label { display: block; margin-bottom: .3rem; font-size: .875rem; font-weight: 800; }
 .lesson-question--compact { padding: .7rem .85rem; font-size: 1rem; }
 .lesson-question--spaced { margin-block: .7rem; }
+.quiz-keyword {
+  padding-inline: .08em;
+  border-radius: .12em;
+  background: linear-gradient(#fef3c7 34%, #fde68a 34%);
+  background-repeat: no-repeat;
+  color: #172033;
+  font-size: 1.04em;
+  font-weight: 850;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #quiz-question-text .quiz-keyword { animation: quiz-highlight .35s ease-out both; }
+  @keyframes quiz-highlight { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
+}
+@media (forced-colors: active) {
+  .quiz-keyword { text-decoration: underline; text-decoration-thickness: .14em; }
+}
 .curriculum-lab__questions .lesson-question { padding: .75rem .9rem; }
 .adaptive-practice__prompt {
   display: block;

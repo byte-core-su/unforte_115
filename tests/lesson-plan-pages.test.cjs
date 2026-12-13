@@ -78,7 +78,7 @@ for (const grade of [7, 8]) {
           selectEvents.change();
         }
         assert.ok(example.textContent.length > 8, `${id}: explain the scene in every video`);
-        assert.match(application.textContent, check, `${id}: explain how each clip connects to the activity`);
+        assert.match(application.innerHTML.replace(/<\/?mark[^>]*>/g, ''), check, `${id}: explain how each clip connects to the activity`);
         assert.match(video.src, /^https:.*\.mp4$/);
         sources.add(video.src);
       }
@@ -124,7 +124,7 @@ for (const grade of [7, 8]) {
       const required = steps.slice(1).filter(step => step.period === period && !step.optional).map(step => CourseScenarios.escapeHtml(step.title));
       assert.ok(planSection.includes(`<strong>第 ${period} 節</strong> ${required.join(' → ')}`), `${id}: pacing matches the route`);
     }
-    assert.ok(recordSection.includes(CourseScenarios.escapeHtml(exit.response)), `${id}: record and exit prompt agree`);
+    assert.ok(recordSection.includes(CourseScenarios.formatPrompt(exit.response)), `${id}: record and exit prompt agree`);
     const optionalActivities = steps.filter(step => step.optional).map(step => CourseScenarios.escapeHtml(step.title));
     const optionalRow = planSection.match(/<p><strong>選做活動<\/strong> (.*?)<\/p>/);
     assert.equal(optionalRow?.[1], optionalActivities.length ? optionalActivities.join('、') : undefined, `${id}: optional activities match the student route`);
@@ -136,8 +136,8 @@ for (const grade of [7, 8]) {
       assert.equal(practice?.questions.after, module.activity.questions.after);
       assert.equal(practice.link, undefined, `${id}: the record template stays in teacher prep`);
       for (const question of Object.values(module.activity.questions)) {
-        assert.ok(planSection.includes(CourseScenarios.escapeHtml(question)));
-        assert.ok(recordSection.includes(CourseScenarios.escapeHtml(question)));
+        assert.ok(planSection.includes(CourseScenarios.escapeHtml(CourseScenarios.plainPrompt(question))));
+        assert.ok(recordSection.includes(CourseScenarios.formatPrompt(question)));
       }
       for (const instruction of [module.activity.preview, module.activity.practice]) {
         assert.ok(planSection.includes(CourseScenarios.escapeHtml(instruction)));

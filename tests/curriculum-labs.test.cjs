@@ -8,6 +8,7 @@ const CourseScenarios = require('../course-scenarios.js');
 const campus = require('./fixtures/campus-scenario.cjs');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'curriculum-labs.js'), 'utf8');
+const promptText = element => element.innerHTML.replace(/<\/?mark[^>]*>/g, '');
 
 function loadLab(page, scenario = CourseScenarios.active, random = Math.random, quiz = null) {
   const elements = new Map();
@@ -119,7 +120,7 @@ for (const scenario of [CourseScenarios.active, campus]) {
   const comparisons = () => (trace.innerHTML.match(/data-compared/g) || []).length;
 
   assert.match(get('#g8-search-title').textContent, /示範/);
-  assert.ok(prompt.textContent.includes(CourseScenarios.inventorySearchPool(scenario)[1]));
+  assert.ok(promptText(prompt).includes(CourseScenarios.inventorySearchPool(scenario)[1]));
   assert.equal(advance.hidden, true);
   step.click();
   assert.equal(comparisons(), 1);
@@ -132,7 +133,7 @@ for (const scenario of [CourseScenarios.active, campus]) {
   advance.click();
 
   assert.match(get('#g8-search-title').textContent, /第 1 題：預測/);
-  const target = prompt.textContent.match(/「([^」]+)」/)[1];
+  const target = promptText(prompt).match(/「([^」]+)」/)[1];
   const items = [...trace.innerHTML.matchAll(/<span>[^<]+<\/span> (.*?) <small>/g)].map(match => match[1]);
   const index = items.indexOf(target) + 1;
   assert.ok(index >= 3);
@@ -147,7 +148,7 @@ for (const scenario of [CourseScenarios.active, campus]) {
   get('#g8-search-reset').click();
   assert.equal(prediction.value, '');
   assert.equal(comparisons(), 0);
-  assert.ok(prompt.textContent.includes(target));
+  assert.ok(promptText(prompt).includes(target));
   prediction.value = String(index);
   for (let i = 0; i < index; i++) step.click();
   assert.match(state.textContent, /預測正確/);
@@ -155,7 +156,7 @@ for (const scenario of [CourseScenarios.active, campus]) {
   advance.click();
 
   assert.match(get('#g8-search-title').textContent, /第 2 題：接手/);
-  assert.ok(!trace.innerHTML.includes(prompt.textContent.match(/「([^」]+)」/)[1]));
+  assert.ok(!trace.innerHTML.includes(promptText(prompt).match(/「([^」]+)」/)[1]));
   assert.equal(comparisons(), 2);
   stop.click();
   assert.match(state.textContent, /第 3 項還沒檢查/);
@@ -183,7 +184,7 @@ for (const scenario of [CourseScenarios.active, campus]) {
     const state = get('#g8-sort-state');
     const question = get('#g8-sort-question');
     const choice = get('#g8-shuffle-choice');
-    const original = parseCards(get('#g8-shuffle-prompt').textContent);
+    const original = parseCards(promptText(get('#g8-shuffle-prompt')));
     decks.add(original.join(','));
     const options = Array.from(choice.innerHTML.matchAll(/<option value="(\w+)">(.*?)<\/option>/g));
     optionOrder.add(options.map(([, value]) => value).join(','));
@@ -197,12 +198,12 @@ for (const scenario of [CourseScenarios.active, campus]) {
     assert.match(get('#g8-shuffle-state').textContent, /總張數相同.*少了一張/);
     assert.equal(get.sorting.hidden, undefined);
     assert.equal(get.sorting['data-route-locked'], '');
-    assert.match(question.textContent, /比較 \d+ 和 \d+/);
+    assert.match(promptText(question), /比較 \d+ 和 \d+/);
     assert.equal(get.section['data-lesson-activity'], undefined);
     assert.equal(passed(), false);
     assert.equal(get.section['data-lesson-activity'], undefined, 'sorting is initialized after reload without completing shuffle again');
     for (let comparison = 0; comparison < 2; comparison++) {
-      const [, left, right] = question.textContent.match(/比較 (\d+) 和 (\d+)/);
+      const [, left, right] = promptText(question).match(/比較 (\d+) 和 (\d+)/);
       const swap = Number(left) > Number(right);
       get(swap ? '#g8-sort-keep' : '#g8-sort-swap').click();
       assert.match(state.textContent, /再試一次/);
@@ -224,7 +225,7 @@ for (const scenario of [CourseScenarios.active, campus]) {
     assert.equal(get('#g8-sort-report').value, '');
     assert.equal(get('#g8-sort-stop').disabled, false);
     assert.equal(get('#g8-sort-actions').hidden, false);
-    assert.match(question.textContent, /比較 \d+ 和 \d+/);
+    assert.match(promptText(question), /比較 \d+ 和 \d+/);
 
     choice.value = 'valid';
     get('#g8-shuffle-check').click();

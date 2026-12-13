@@ -1,5 +1,5 @@
 (() => {
-  const { active, escapeHtml, inventorySearchPool } = window.CourseScenarios;
+  const { active, escapeHtml, formatPrompt, inventorySearchPool } = window.CourseScenarios;
   const { defense, duel } = active;
   const page = window.location.pathname.split('/').pop();
   const main = document.querySelector('main');
@@ -8,13 +8,13 @@
   const labs = {
     '1150701.html': {
       title: '資訊使用情境判斷',
-      intro: '想一想，使用積木程式和網路素材時，怎麼保護個資與帳號，並確認素材能不能使用？',
+      intro: '想一想，使用積木程式和網路素材時，怎麼[[保護個資與帳號]]，並[[確認素材能不能使用]]？',
       html: `<div class="curriculum-lab__questions" data-quiz="g7-safety"></div>`
     },
     '1150706.html': {
       title: escapeHtml(defense.labTitle),
       intro: `使用匿名範例資料，先搜尋指定測試、比較${escapeHtml(defense.labResult)}，再計算平均資源消耗；將結論用於改良${escapeHtml(defense.project)}。`,
-      html: `<label for="g7-data-prediction" class="lesson-question lesson-question--spaced" data-question-label="預測題">哪一組有效，而且消耗資源最少？</label><div class="curriculum-lab__controls"><label>搜尋測試編號 <select id="g7-data-query"></select></label><select id="g7-data-prediction"><option value="">先選答案</option><option>A</option><option>B</option><option>C</option><option>D</option></select><button type="button" id="g7-data-run">核對預測並分析</button><button type="button" id="g7-data-new" class="curriculum-lab__secondary">再產生一題</button><button type="button" id="g7-data-demo" class="curriculum-lab__secondary">固定示範</button></div><div id="g7-data-result" class="curriculum-lab__result" aria-live="polite"></div><p class="curriculum-lab__task">積木程式測試提示：在自己的作品試不同的邊數、圖形數量和筆跡寬度。把參數及是否${escapeHtml(defense.outcome)}的結果填進本課紀錄表，再比較通過測試的組合。</p>`
+      html: `<label for="g7-data-prediction" class="lesson-question lesson-question--spaced" data-question-label="預測題">哪一組<mark class="quiz-keyword">有效</mark>，而且<mark class="quiz-keyword">消耗資源最少</mark>？</label><div class="curriculum-lab__controls"><label>搜尋測試編號 <select id="g7-data-query"></select></label><select id="g7-data-prediction"><option value="">先選答案</option><option>A</option><option>B</option><option>C</option><option>D</option></select><button type="button" id="g7-data-run">核對預測並分析</button><button type="button" id="g7-data-new" class="curriculum-lab__secondary">再產生一題</button><button type="button" id="g7-data-demo" class="curriculum-lab__secondary">固定示範</button></div><div id="g7-data-result" class="curriculum-lab__result" aria-live="polite"></div><p class="curriculum-lab__task">積木程式測試提示：在自己的作品試不同的邊數、圖形數量和筆跡寬度。把參數及是否${escapeHtml(defense.outcome)}的結果填進本課紀錄表，再比較通過測試的組合。</p>`
     },
     '1150801.html': {
       title: '循序搜尋：逐項檢查清單',
@@ -27,10 +27,10 @@
           <p id="g8-search-state" role="status"></p>
         </div>
         <div class="curriculum-lab__controls">
-          <label id="g8-search-prediction-label" hidden><span class="lesson-question lesson-question--compact" data-question-label="預測題">從第 1 項比到第幾項？</span>
+          <label id="g8-search-prediction-label" hidden><span class="lesson-question lesson-question--compact" data-question-label="預測題">從第 1 項<mark class="quiz-keyword">比到第幾項</mark>？</span>
             <select id="g8-search-prediction"></select>
           </label>
-          <label id="g8-search-reason-label" hidden><span class="lesson-question lesson-question--compact" data-question-label="題目">為什麼可以回報找不到？</span>
+          <label id="g8-search-reason-label" hidden><span class="lesson-question lesson-question--compact" data-question-label="題目">為什麼可以<mark class="quiz-keyword">回報找不到</mark>？</span>
             <select id="g8-search-reason">
               <option value="">先選理由</option>
             </select>
@@ -81,7 +81,7 @@
           </div>
           <div id="g8-sort-stop-task" hidden>
             <div id="g8-sort-trace" class="curriculum-lab__result"></div>
-            <label for="g8-sort-stop" class="lesson-question lesson-question--spaced" data-question-label="題目">哪個情況可以提早停止？</label>
+            <label for="g8-sort-stop" class="lesson-question lesson-question--spaced" data-question-label="題目">哪個情況可以<mark class="quiz-keyword">提早停止</mark>？</label>
             <div class="curriculum-lab__controls">
               <select id="g8-sort-stop">
                 <option value="">請選停止條件</option>
@@ -100,7 +100,7 @@
     '1150806.html': {
       title: `用自訂積木分工完成${escapeHtml(duel.activity)}`,
       intro: '把一大段程式拆成具名的自訂積木。先決定呼叫順序，再到 積木程式建立並測試各段功能。',
-      html: `<p class="lesson-question lesson-question--spaced" data-question-label="排序題">點綠旗後，應依什麼順序呼叫這四個自訂積木？</p><div class="curriculum-lab__controls" id="g8-module-options"></div><div id="g8-module-state" class="curriculum-lab__result" aria-live="polite"></div><button type="button" id="g8-module-reset" class="curriculum-lab__secondary">重排呼叫順序</button><p class="curriculum-lab__task">積木程式實作提示：建立${duel.modules.map(name => `「${escapeHtml(name)}」`).join('')}四個自訂積木，分別測試。改變${escapeHtml(duel.item)}數量，看看裝備不足時程式怎麼處理。</p>`
+      html: `<p class="lesson-question lesson-question--spaced" data-question-label="排序題">點綠旗後，應依<mark class="quiz-keyword">什麼順序</mark>呼叫這<mark class="quiz-keyword">四個自訂積木</mark>？</p><div class="curriculum-lab__controls" id="g8-module-options"></div><div id="g8-module-state" class="curriculum-lab__result" aria-live="polite"></div><button type="button" id="g8-module-reset" class="curriculum-lab__secondary">重排呼叫順序</button><p class="curriculum-lab__task">積木程式實作提示：建立${duel.modules.map(name => `「${escapeHtml(name)}」`).join('')}四個自訂積木，分別測試。改變${escapeHtml(duel.item)}數量，看看裝備不足時程式怎麼處理。</p>`
     }
   };
 
@@ -111,7 +111,7 @@
   section.className = 'curriculum-lab';
   section.setAttribute('aria-labelledby', 'curriculum-lab-title');
   const intro = /[？?]/.test(lab.intro)
-    ? `<p class="lesson-question lesson-question--spaced" data-question-label="思考題">${lab.intro}</p>` : `<p>${lab.intro}</p>`;
+      ? `<p class="lesson-question lesson-question--spaced" data-question-label="思考題">${formatPrompt(lab.intro)}</p>` : `<p>${lab.intro}</p>`;
   section.innerHTML = `<div class="curriculum-lab__card"><h2 id="curriculum-lab-title">${lab.title}</h2>${intro}${lab.html}</div>`;
   // Dynamic lessons replace app-container contents; keep the lab outside that render root.
   if (main.id === 'app-container') main.insertAdjacentElement('afterend', section);
@@ -131,13 +131,13 @@
     `<option value="${value}">${label}</option>`).join('');
 
   const safety = [
-    ['準備分享 積木程式時，哪種做法較合適？', ['在作品說明寫出全班真實姓名', '用角色代號，分享前檢查個資', '公開同學的帳號密碼'], '5c109d84ddf02b5fe7b24165.1f1f27ba8c365b4797dc38220ca317f2d41d228a976d57844f033f01931c5fd6', '5YWs6ZaL5L2c5ZOB5LiN5oeJ5YyF5ZCr5Y+v6L6o6K2Y5ZCM5a2455qE5YCL5Lq66LOH5paZ44CC'],
-    ['想使用網路上的圖片或音樂，應先做什麼？', ['確認授權並標示來源或改用可使用素材', '只要能下載就直接使用', '刪掉作者名稱再上傳'], '8e914be9ebcb65cf141fe7ee.8f034b70656bd228508885bbd0c41d931fa0849ef1bebde7007e647eccf4c9df', '57Sg5p2Q55qE5ZCI55CG5L2/55So6IiH5o6I5qyK6ZyA6KaB5YWI56K66KqN44CC'],
-    ['收到要求輸入 積木程式密碼的陌生連結，應如何處理？', ['立即輸入，避免帳號失效', '轉傳全班', '不要輸入，向教師確認並使用官方網站'], 'c248bcfcf6bce448c8b8f84b.8f549dc92052e658cdb34676b1359fe3d65cc2fa0058448cd18742c1c879923f', '5LiN5piO6YCj57WQ5Y+v6IO95piv6Yej6a2a6aCB6Z2i77yb5LiN6KaB5rSp6Zyy5a+G56K844CC']
+    ['準備[[分享 積木程式]]時，哪種做法較合適？', ['在作品說明寫出全班真實姓名', '用角色代號，分享前檢查個資', '公開同學的帳號密碼'], '5c109d84ddf02b5fe7b24165.1f1f27ba8c365b4797dc38220ca317f2d41d228a976d57844f033f01931c5fd6', '5YWs6ZaL5L2c5ZOB5LiN5oeJ5YyF5ZCr5Y+v6L6o6K2Y5ZCM5a2455qE5YCL5Lq66LOH5paZ44CC'],
+    ['想使用[[網路上的圖片或音樂]]，應先做什麼？', ['確認授權並標示來源或改用可使用素材', '只要能下載就直接使用', '刪掉作者名稱再上傳'], '8e914be9ebcb65cf141fe7ee.8f034b70656bd228508885bbd0c41d931fa0849ef1bebde7007e647eccf4c9df', '57Sg5p2Q55qE5ZCI55CG5L2/55So6IiH5o6I5qyK6ZyA6KaB5YWI56K66KqN44CC'],
+    ['收到[[要求輸入 積木程式密碼]]的[[陌生連結]]，應如何處理？', ['立即輸入，避免帳號失效', '轉傳全班', '不要輸入，向教師確認並使用官方網站'], 'c248bcfcf6bce448c8b8f84b.8f549dc92052e658cdb34676b1359fe3d65cc2fa0058448cd18742c1c879923f', '5LiN5piO6YCj57WQ5Y+v6IO95piv6Yej6a2a6aCB6Z2i77yb5LiN6KaB5rSp6Zyy5a+G56K844CC']
   ];
   const ethics = [
-    ['要用錄音做旋律比對，哪一種資料最適合？', ['包含其他同學談話的錄音', '自己錄製且不含他人個資的短音檔', '未經同意的班級錄影'], '2f7c83812e61243a8c22c648.f81d56fac70283cf2677c9e274721b432f7e9e1517e5c326e17a0caf3bba72ee', '5o6h55So6Ieq5bex55qE55+t6YyE6Z+z77yM6YG/5YWN5pS26YCy5LuW5Lq66IGy6Z+z6IiH5YCL6LOH44CC'],
-    ['打算公開分享改編旋律時，應如何處理來源？', ['先確認授權及可使用範圍', '只要標題不同就不用理會授權', '由系統自動比對就代表可以公開'], 'a2fbb9abbfa6a310dc5d2589.c33121e1e04642c10143ca03febaf8379984ef5f1cc6e1f8cdaf15646307f699', '5q+U5bCN5Yqf6IO95LiN5pyD5o6I5LqI5L2c5ZOB5oiW6YyE6Z+z55qE5L2/55So5qyK44CC']
+    ['要用[[錄音做旋律比對]]，[[哪一種資料]]最適合？', ['包含其他同學談話的錄音', '自己錄製且不含他人個資的短音檔', '未經同意的班級錄影'], '2f7c83812e61243a8c22c648.f81d56fac70283cf2677c9e274721b432f7e9e1517e5c326e17a0caf3bba72ee', '5o6h55So6Ieq5bex55qE55+t6YyE6Z+z77yM6YG/5YWN5pS26YCy5LuW5Lq66IGy6Z+z6IiH5YCL6LOH44CC'],
+    ['打算[[公開分享改編旋律]]時，應如何[[處理來源]]？', ['先確認授權及可使用範圍', '只要標題不同就不用理會授權', '由系統自動比對就代表可以公開'], 'a2fbb9abbfa6a310dc5d2589.c33121e1e04642c10143ca03febaf8379984ef5f1cc6e1f8cdaf15646307f699', '5q+U5bCN5Yqf6IO95LiN5pyD5o6I5LqI5L2c5ZOB5oiW6YyE6Z+z55qE5L2/55So5qyK44CC']
   ];
   const quizRoot = section.querySelector('[data-quiz]');
   if (quizRoot) {
@@ -149,7 +149,7 @@
       const [question, options, seal, encodedFeedback] = questions[questionIndex];
       const choices = shuffle(options.map((label, slot) => ({ label, slot })));
       quizRoot.innerHTML = `<fieldset>
-        <legend class="lesson-question" data-question-label="第 ${questionIndex + 1} 題 / 共 ${questions.length} 題">${question}</legend>
+        <legend class="lesson-question" data-question-label="第 ${questionIndex + 1} 題 / 共 ${questions.length} 題">${formatPrompt(question)}</legend>
         ${choices.map(({ label }, position) => `<label><input type="radio" name="lab-q-${questionIndex}" value="${position}"> ${label}</label>`).join('')}
       </fieldset>
       <div class="curriculum-lab__controls">
@@ -332,8 +332,8 @@
       checked = lessonCase.checked;
       passed = false;
       title.textContent = lessonCase.title;
-      const task = ['按「檢查下一項」，看搜尋停在哪裡。', '先選比對範圍，再逐項核對。', '隊員只比過前兩項就回報找不到。請接手，決定何時才能停止。'][stage];
-      prompt.textContent = `尋找「${lessonCase.target}」。${task}`;
+      const task = ['按「檢查下一項」，看[[搜尋停在哪裡]]。', '先選[[比對範圍]]，再逐項核對。', '隊員只比過前兩項就回報找不到。請接手，決定[[何時才能停止]]。'][stage];
+      prompt.innerHTML = formatPrompt(`尋找「[[${lessonCase.target}]]」。${task}`);
       predictionLabel.hidden = stage !== 1;
       prediction.innerHTML = '<option value="">先選答案</option>' + lessonCase.list.map((_, index) =>
         `<option value="${index + 1}">第 ${index + 1} 項</option>`).join('');
@@ -428,7 +428,7 @@
     if (shuffled.every((card, index) => card === deck[index])) shuffled.push(shuffled.shift());
     const values = [...shuffled];
     const counts = `${first} 和 ${second} 各一張，${repeated} 有兩張`;
-    get('shuffle-prompt').textContent = `原牌堆是 ${asList(deck)}。哪個結果保留了每張牌？`;
+      get('shuffle-prompt').innerHTML = formatPrompt(`原牌堆是 ${asList(deck)}。哪個結果[[保留了每張牌]]？`);
     const trace = [];
     let index = 0;
     let sortFinished = false;
@@ -444,7 +444,7 @@
 
     function askComparison(message = '') {
       get('sort-state').textContent = message;
-      get('sort-question').textContent = `目前順序 ${asList(values)}。比較 ${values[index]} 和 ${values[index + 1]}，要交換嗎？`;
+      get('sort-question').innerHTML = formatPrompt(`目前順序 ${asList(values)}。[[比較 ${values[index]} 和 ${values[index + 1]}]]，[[要交換嗎]]？`);
     }
 
     const shuffleChoice = get('shuffle-choice');
