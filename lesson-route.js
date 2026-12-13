@@ -108,6 +108,22 @@
       startAt: previous.startAt > 1 && current >= secondStart ? secondStart : 1 };
   }
 
+  function packBookPages(blocks, height) {
+    const units = [];
+    for (const block of blocks.sort((a, b) => a.start - b.start)) {
+      const unit = units.at(-1);
+      if (unit && block.start < unit.end - .5) unit.end = Math.max(unit.end, block.end);
+      else units.push({ ...block });
+    }
+    const pages = [];
+    for (const unit of units) {
+      const page = pages.at(-1);
+      if (page && unit.end - page.start <= height) page.end = unit.end;
+      else pages.push({ ...unit });
+    }
+    return pages;
+  }
+
   function mountBook(title, progress, overview) {
     const book = document.createElement('div');
     book.className = 'lesson-book';
@@ -135,7 +151,7 @@
         <p class="lesson-book__glance" aria-hidden="true"></p>
         <nav aria-label="教材翻頁">
           <button type="button" data-book-prev>← 上一頁</button>
-        <span data-book-page role="status" aria-label="教材頁碼"></span>
+          <span data-book-page role="status" aria-label="教材頁碼"></span>
           <button type="button" data-book-next>下一頁 →</button>
         </nav>
       </footer>`;
@@ -159,12 +175,11 @@
     document.body.append(book);
     document.body.classList.add('lesson-book-active');
 
-    const controls = 'a[href],summary,button,input,textarea,select';
-    const keepTogether = `${controls},h1,h2,h3,h4,h5,p,video,iframe,canvas,tr,.learning-guide,.lesson-question,.block-program__row:not(.block-program__c)`;
-    let offsets = [0];
+    const indivisible = '[data-book-unit], h1, h2, h3, h4, h5, p, label, button, summary, svg, img, video, iframe, canvas, pre, li:not(.block-program__c), tr';
+    const panels = '.lesson-route, .learning-guide__card, .learning-guide__item, .lesson-preview, .lesson-question, .lesson-next-case, .lesson-route__response, .lesson-route__requirements, .block-program, .block-program__category, .curriculum-lab__card, .curriculum-lab__result, .adaptive-practice__card, .sim-window, article, section, details, fieldset, form, table, [class*="rounded"][class*="border"]';
+    let pages = [{ start: 0, end: 0 }];
     let page = 0;
     let size = 1;
-    let length = 1;
     let refresher = 0;
     let snapTimer = 0;
     let revealed = 0;
@@ -174,53 +189,60 @@
       void sprite.offsetWidth;
       sprite.classList.add('is-waving');
     }
-    function show(index) {
-      page = Math.max(0, Math.min(offsets.length - 1, index));
-      const top = offsets[page];
-      const bottom = offsets[page + 1] ?? length;
-      viewport.scrollTop = top;
-      viewport.style.setProperty('--book-clip', `${Math.max(0, size - (bottom - top))}px`);
+    function show(index, position) {
+      page = Math.max(0, Math.min(pages.length - 1, index));
+      const { start, end } = pages[page];
+      const tall = end - start > size;
+      viewport.toggleAttribute('data-book-scroll', tall);
+      viewport.tabIndex = tall ? 0 : -1;
+      viewport.scrollTop = Math.max(start, Math.min(position ?? start, end - size));
+      viewport.style.setProperty('--book-clip', `${Math.max(0, size - (end - start))}px`);
       previous.disabled = page === 0;
-      next.disabled = page === offsets.length - 1;
-      const label = `${page + 1} / ${offsets.length}`;
+      next.disabled = page === pages.length - 1;
+      const label = `${page + 1} / ${pages.length}`;
       if (counter.textContent !== label) counter.textContent = label;
+      counter.toggleAttribute('data-book-overflow', tall);
     }
     function pageAt(top) {
-      const after = offsets.findIndex(offset => offset > top);
-      return after < 0 ? offsets.length - 1 : Math.max(0, after - 1);
-    }
-    function avoidSplit(items, limit, floor) {
-      let boundary = limit;
-      let previous;
-      do {
-        previous = boundary;
-        for (const { top, bottom } of items) {
-          if (top >= floor && top < boundary && bottom > boundary) boundary = top;
-        }
-      } while (boundary < previous);
-      return boundary;
+      const index = pages.findIndex(({ end }) => end > top);
+      return index < 0 ? pages.length - 1 : index;
     }
     function measure(keepFocus = true) {
-      const oldTop = offsets[page];
+      const oldStart = pages[page].start;
+      const oldTop = viewport.scrollTop;
       size = Math.max(1, viewport.clientHeight);
       const rect = content.getBoundingClientRect();
-      length = Math.max(1, Math.ceil(rect.height));
-      const items = [...content.querySelectorAll(keepTogether)].filter(element => element.getClientRects().length)
-        .map(element => {
-          const bounds = element.getBoundingClientRect();
-          return { top: Math.floor(bounds.top - rect.top) - 5, bottom: Math.ceil(bounds.bottom - rect.top) + 5,
-            control: element.matches(controls) };
-        });
-      const actionable = items.filter(item => item.control);
-      offsets = [0];
-      while (offsets.at(-1) + size < length) {
-        const start = offsets.at(-1);
-        const boundary = avoidSplit(items, start + size, start + size * .55);
-        const end = avoidSplit(actionable, boundary, start + Math.max(1, size * .15));
-        offsets.push(end);
+      const length = Math.max(1, Math.ceil(rect.height));
+      const blocks = [];
+      function collect(element) {
+        if (!element.getClientRects().length) return;
+        const style = getComputedStyle(element);
+        if (style.visibility === 'hidden' || style.position === 'absolute' || style.position === 'fixed') return;
+        if (element.matches('details:not([open])')) {
+          const summary = element.querySelector(':scope > summary');
+          if (summary) collect(summary);
+          return;
+        }
+        const bounds = element.getBoundingClientRect();
+        const children = [...element.children];
+        if (element.matches(indivisible) || (element.matches(panels) && bounds.height <= size - 12) || !children.length) {
+          if (bounds.height > 0) blocks.push({
+            start: Math.max(0, bounds.top - rect.top),
+            end: bounds.bottom - rect.top
+          });
+        } else {
+          children.forEach(collect);
+        }
       }
-      spacer.style.height = `${Math.max(0, offsets.at(-1) + size - length)}px`;
-      show(pageAt(oldTop + 6));
+      [...content.children].forEach(collect);
+      pages = packBookPages(blocks, size - 8).map(({ start, end }, index, spreads) => ({
+        start: Math.max(0, Math.ceil(spreads[index - 1]?.end ?? 0), Math.floor(start - 4)),
+        end: Math.min(Math.floor(spreads[index + 1]?.start ?? length), Math.ceil(end + 4))
+      }));
+      if (!pages.length) pages = [{ start: 0, end: 0 }];
+      if (pages[0].end <= size) pages[0].start = 0;
+      spacer.style.height = `${Math.max(0, pages.at(-1).start + size - length, pages.at(-1).end - length)}px`;
+      show(pageAt(oldStart + 6), oldTop);
       if (keepFocus) reveal(document.activeElement);
     }
     function update() {
@@ -231,13 +253,16 @@
       if (!target || !content.contains(target)) return false;
       const rect = target.getBoundingClientRect();
       const top = rect.top - content.getBoundingClientRect().top;
-      const pageEnd = offsets[page + 1] ?? length;
-      if (top < offsets[page] || top + Math.min(rect.height, size) > pageEnd + 1) show(pageAt(top + 4));
+      const targetPage = pageAt(top + 4);
+      const currentTop = viewport.scrollTop;
+      if (targetPage !== page || top < currentTop || top + Math.min(rect.height, size) > currentTop + size + 1) {
+        show(targetPage, top - 5);
+      }
       return true;
     }
     function turn(amount) {
       measure(false);
-      if (page + amount < 0 || page + amount >= offsets.length) return;
+      if (page + amount < 0 || page + amount >= pages.length) return;
       show(page + amount);
     }
     previous.addEventListener('click', () => turn(-1));
@@ -248,6 +273,7 @@
     });
     book.addEventListener('keydown', event => {
       if (event.defaultPrevented || assistant.open || menu.open || event.target.closest('button,input,textarea,select,summary,[contenteditable]')) return;
+      if (viewport.hasAttribute('data-book-scroll') && viewport.contains(event.target)) return;
       if (event.key !== 'PageDown' && event.key !== 'PageUp') return;
       event.preventDefault();
       turn(event.key === 'PageDown' ? 1 : -1);
@@ -265,10 +291,17 @@
     });
     viewport.addEventListener('scroll', () => {
       clearTimeout(snapTimer);
-      if (Math.abs(viewport.scrollTop - offsets[page]) < 2) return;
+      const top = viewport.scrollTop;
+      const { start, end } = pages[page];
+      if (top >= start - 1 && top <= Math.max(start, end - size) + 1) return;
+      if (viewport.hasAttribute('data-book-scroll')) {
+        show(page, top);
+        return;
+      }
       snapTimer = setTimeout(() => {
-        const top = viewport.scrollTop;
-        show(offsets.reduce((best, value, index) => Math.abs(value - top) < Math.abs(offsets[best] - top) ? index : best, 0));
+        const closest = pages.reduce((best, item, index) =>
+          Math.abs(item.start - top) < Math.abs(pages[best].start - top) ? index : best, 0);
+        show(closest);
       }, 100);
     });
     const resize = new ResizeObserver(update);
@@ -287,7 +320,7 @@
     });
     return {
       content, assistant, reveal, update,
-      reset() { menu.open = false; page = 0; offsets = [0]; measure(); wave(); },
+      reset() { menu.open = false; page = 0; pages = [{ start: 0, end: 0 }]; measure(false); wave(); },
       setHelp(message, hints, hasFlow) {
         if (help.textContent !== message) {
           help.textContent = message;

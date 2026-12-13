@@ -899,10 +899,41 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   overscroll-behavior: none;
   overflow-anchor: none;
   clip-path: inset(0 0 var(--book-clip, 0px) 0);
+  scrollbar-gutter: stable both-edges;
 }
+.lesson-book__viewport[data-book-scroll] { overflow-y: auto; }
 .lesson-book__surface { display: flow-root; padding-block: .45rem; }
 .lesson-book__surface .slide-up-fade { animation: none; opacity: 1; transform: none; }
 .lesson-book__surface > .lesson-activity { padding-block: .5rem; }
+.lesson-book__surface .polygon-lesson-shell,
+.lesson-book__surface #polygon-simulator {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.lesson-book__surface :is(.polygon-book-brief, .polygon-book-card) {
+  padding: .9rem 1rem;
+  border: 1px solid #d1dfed;
+  border-radius: .85rem;
+  background: #fff;
+}
+.lesson-book__surface :is(.polygon-book-targets, .polygon-book-work) { margin-block-start: .85rem; }
+.lesson-book__surface .polygon-book-work { gap: .85rem; }
+.lesson-book__surface .polygon-book-brief #poly-progress,
+.lesson-book__surface .polygon-book-card .flex-wrap { margin-bottom: 0; }
+.lesson-book__surface .polygon-book-card h5 { margin-bottom: .45rem; }
+.lesson-book__surface .polygon-book-card .lesson-question { margin-block: .4rem; }
+.lesson-book__surface .polygon-book-card > .shadow-inner { padding: .55rem; }
+.lesson-book__surface .polygon-book-card > .shadow-inner > div:not(:empty) { padding-block: .24rem; }
+.lesson-book__surface .polygon-book-card > button { margin-top: .65rem; }
+.lesson-book__surface #poly-drawing-result { align-self: start; }
+.lesson-book__surface #poly-drawing-result .sim-window { min-height: 0; }
+.lesson-book__surface #poly-svg { height: clamp(12rem, 39vh, 20rem); }
+.lesson-book__surface #poly-formula-reveal { margin-top: .85rem; }
+.lesson-book__surface .learning-guide__grid:has(.lesson-route__entry) { grid-template-columns: minmax(0, 1fr); }
+.lesson-book__surface .learning-guide__item:has(.lesson-route__entry) { padding: .75rem; }
 .lesson-book .block-program__jump { display: inline-block; }
 .lesson-book__surface :is(.lesson-route__msg, .learning-guide__status, .block-program__toolbar-hint) { display: none; }
 .lesson-book__footer {
@@ -936,6 +967,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book__footer nav button[data-book-next]:enabled { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
 .lesson-book__footer nav button:disabled { opacity: .45; cursor: default; }
 .lesson-book [data-book-page] { min-width: 2.6rem; text-align: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.lesson-book [data-book-overflow]::after { display: block; content: '本頁可捲動'; color: #475569; font-size: .65rem; }
 .lesson-book :is(.lesson-book__progress, .lesson-book__assistant) > summary { list-style: none; white-space: nowrap; }
 .lesson-book :is(.lesson-book__progress, .lesson-book__assistant) > summary::-webkit-details-marker { display: none; }
 .lesson-book__progress > .lesson-route {

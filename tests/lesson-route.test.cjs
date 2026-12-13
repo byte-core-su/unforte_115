@@ -20,6 +20,20 @@ const retiredAssembly = {
 
 new vm.Script(read('lesson-route.js'), { filename: 'lesson-route.js' });
 
+{
+  const window = { TeacherDemo: { isOn: () => false } };
+  const source = read('lesson-route.js').replace('  window.LessonRoute =', '  window.packBookPages = packBookPages;\n  window.LessonRoute =');
+  vm.runInNewContext(source, { window });
+  const pack = (blocks, height) => JSON.parse(JSON.stringify(window.packBookPages(
+    blocks.map(([start, end]) => ({ start, end })), height)));
+  assert.deepEqual(pack([[6, 180], [220, 560], [220, 655], [680, 815]], 600),
+    [{ start: 6, end: 180 }, { start: 220, end: 815 }], 'keeps both columns together and uses the gap between cards');
+  assert.deepEqual(pack([[0, 80], [100, 540], [570, 630]], 500),
+    [{ start: 0, end: 80 }, { start: 100, end: 540 }, { start: 570, end: 630 }], 'keeps the whole activity on the next page');
+  assert.deepEqual(pack([[0, 140], [160, 1100], [1140, 1300]], 600),
+    [{ start: 0, end: 140 }, { start: 160, end: 1100 }, { start: 1140, end: 1300 }], 'keeps an oversized activity on its own page');
+}
+
 for (const page of pages) {
   const html = read(page);
   const assessments = html.indexOf('src="lesson-assessments.js"');

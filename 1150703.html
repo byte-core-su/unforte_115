@@ -51,7 +51,7 @@
         <a data-course-direction="outline" href="1150700.html" class="mb-8 inline-flex items-center text-sm font-medium text-slate-400 hover:text-slate-800 transition-colors">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg> 返回課程總覽
         </a>
-        <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 md:p-12 mb-8 slide-up-fade">
+        <div class="polygon-lesson-shell bg-white rounded-3xl shadow-sm border border-gray-100 p-8 md:p-12 mb-8 slide-up-fade">
             <div class="space-y-16">
                 <!-- 第一階段：互動組裝畫線積木 -->
                 <div hidden data-retired-assembly class="border-b-2 border-dashed border-slate-100 pb-16">
@@ -215,6 +215,7 @@
                 <div>
                     <!-- 試畫正多邊形 -->
                     <section id="polygon-simulator" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 md:p-8 mt-12 slide-up-fade">
+                        <div class="polygon-book-brief" data-book-unit>
                         <h4 id="route-polygon" class="text-xl font-bold text-slate-800 mb-3 flex items-center">
                             <span class="text-2xl mr-2" aria-hidden="true">📐</span> 試畫正多邊形
                         </h4>
@@ -231,20 +232,23 @@
                             </ol>
                             <p id="poly-next-task" class="mt-3 font-bold text-indigo-700">先選「正三角形」，試填 90°，等繪圖完成後觀察終點。</p>
                         </div>
+                        </div>
 
-                        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                        <div class="polygon-book-card polygon-book-targets bg-white p-5 rounded-xl border border-slate-200 shadow-sm" data-book-unit>
+                            <h5 class="text-sm font-bold text-slate-700 mb-3">1. 選擇挑戰目標</h5>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="setPolygonPreset(3)" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded hover:bg-emerald-100 transition text-xs font-bold shadow-sm">正三角形</button>
+                                <button onclick="setPolygonPreset(5)" class="px-3 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 rounded hover:bg-sky-100 transition text-xs font-bold shadow-sm">正五邊形</button>
+                                <button onclick="setPolygonPreset(6)" class="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded hover:bg-rose-100 transition text-xs font-bold shadow-sm">正六邊形</button>
+                                <button onclick="setPolygonPreset('')" class="px-3 py-1.5 bg-slate-100 text-slate-600 border border-slate-300 rounded hover:bg-slate-200 transition text-xs font-bold shadow-sm">自訂多邊形</button>
+                                <button onclick="setPolygonPreset(4)" class="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-300 rounded hover:bg-slate-200 transition text-xs font-bold shadow-sm">固定示範</button>
+                            </div>
+                        </div>
+
+                        <div class="polygon-book-work grid grid-cols-1 lg:grid-cols-5 gap-8">
                             <!-- 左側：控制面板 -->
                             <div class="lg:col-span-2 space-y-5">
-                                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                                    <h5 class="text-sm font-bold text-slate-700 mb-3">1. 選擇挑戰目標</h5>
-                                    <div class="flex flex-wrap gap-2 mb-6">
-                                        <button onclick="setPolygonPreset(3)" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded hover:bg-emerald-100 transition text-xs font-bold shadow-sm">正三角形</button>
-                                        <button onclick="setPolygonPreset(5)" class="px-3 py-1.5 bg-sky-50 text-sky-700 border border-sky-200 rounded hover:bg-sky-100 transition text-xs font-bold shadow-sm">正五邊形</button>
-                                        <button onclick="setPolygonPreset(6)" class="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded hover:bg-rose-100 transition text-xs font-bold shadow-sm">正六邊形</button>
-                                        <button onclick="setPolygonPreset('')" class="px-3 py-1.5 bg-slate-100 text-slate-600 border border-slate-300 rounded hover:bg-slate-200 transition text-xs font-bold shadow-sm">自訂多邊形</button>
-                                        <button onclick="setPolygonPreset(4)" class="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-300 rounded hover:bg-slate-200 transition text-xs font-bold shadow-sm">固定示範</button>
-                                    </div>
-
+                                <div class="polygon-book-card bg-white p-5 rounded-xl border border-slate-200 shadow-sm" data-book-unit>
                                     <h5 class="text-sm font-bold text-slate-700 mb-3">2. 填入轉角並繪圖</h5>
                                     <label for="poly-angle" id="poly-question" class="lesson-question lesson-question--spaced" data-question-label="預測題">選定邊數後，想想每次要右轉幾度，才能讓圖形閉合？</label>
                                     
@@ -283,7 +287,7 @@
                             </div>
 
                             <!-- 右側：繪圖與回饋區 -->
-                            <div class="lg:col-span-3 flex flex-col">
+                            <div id="poly-drawing-result" class="lg:col-span-3 flex flex-col" data-book-unit tabindex="-1" aria-label="繪圖結果">
                                 <div class="sim-window bg-white border border-slate-200 rounded-t-2xl shadow-sm flex-grow min-h-[350px]">
                                     <div class="sim-badge" style="border-color:#CBD5E1;">即時驗證畫布</div>
                                     <svg id="poly-svg" viewBox="0 0 200 150" class="w-full h-full bg-[#F8FAFC]" preserveAspectRatio="xMidYMid meet"></svg>
@@ -299,7 +303,7 @@
                         </div>
 
                         <!-- 最終公式揭曉 -->
-                        <div id="poly-formula-reveal" class="hidden mt-8 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 p-6 md:p-8 rounded-2xl shadow-md slide-up-fade relative overflow-hidden">
+                        <div id="poly-formula-reveal" class="hidden mt-8 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 p-6 md:p-8 rounded-2xl shadow-md slide-up-fade relative overflow-hidden" data-book-unit>
                             <div class="absolute -right-10 -bottom-10 text-9xl opacity-10">💡</div>
                             <h4 class="lesson-question lesson-question--spaced" data-question-label="複習題">畫正多邊形時，每次要轉幾度？</h4>
                             <p class="text-base text-slate-700 leading-relaxed mb-6">
@@ -742,6 +746,11 @@
             svg.innerHTML = '';
             fb.textContent = "⚙️ 探測車啟動，正在繪圖中...";
             fb.className = "bg-slate-700 text-slate-200 rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-inner";
+            if (document.body?.classList.contains('lesson-book-active')) {
+                const result = document.getElementById('poly-drawing-result');
+                result.focus({ preventScroll: true });
+                result.dispatchEvent(new Event('lessonbookreveal', { bubbles: true }));
+            }
 
             let length = 55; 
             if (nInput > 8) { length = 300 / nInput; }
