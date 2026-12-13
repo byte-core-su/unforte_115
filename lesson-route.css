@@ -932,6 +932,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book__surface #poly-drawing-result .sim-window { min-height: 0; }
 .lesson-book__surface #poly-svg { height: clamp(12rem, 39vh, 20rem); }
 .lesson-book__surface #poly-formula-reveal { margin-top: .85rem; }
+[data-polygon-guided] :is(.polygon-book-targets, #poly-drawing-result .lesson-next-case:not([data-polygon-actions])) { display: none; }
 .lesson-book__surface .learning-guide__grid:has(.lesson-route__entry) { grid-template-columns: minmax(0, 1fr); }
 .lesson-book__surface .learning-guide__item:has(.lesson-route__entry) { padding: .75rem; }
 .lesson-book .block-program__jump { display: inline-block; }
@@ -953,6 +954,20 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   white-space: nowrap;
 }
 .lesson-book__footer:has(.lesson-book__assistant[open]) .lesson-book__glance { visibility: hidden; }
+.lesson-book__task {
+  flex: 0 1 auto;
+  min-height: 2.45rem;
+  max-width: min(16rem, 42vw);
+  padding: .3rem .65rem;
+  border: 1px solid #164e63;
+  border-radius: .55rem;
+  background: #0e7490;
+  color: #fff;
+  font-size: .85rem;
+  font-weight: 750;
+  line-height: 1.25;
+  cursor: pointer;
+}
 .lesson-book :is(.lesson-book__footer nav button, .lesson-book__progress > summary, .lesson-book__help-actions button) {
   min-height: 2.45rem;
   padding: .32rem .65rem;
@@ -1028,6 +1043,8 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book [hidden] { display: none !important; }
 @media (max-width: 640px) {
   .lesson-book__glance { display: none; }
+  .lesson-book__footer:has([data-book-task]:not([hidden])) nav button span { display: none; }
+  .lesson-book__footer:has([data-book-task]:not([hidden])) nav button { min-width: 2.45rem; }
 }
 @media (max-width: 380px) {
   .lesson-book__footer nav { gap: .25rem; }

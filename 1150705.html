@@ -266,7 +266,7 @@
                                     <label for="mandala-prediction" class="lesson-question" data-question-label="預測題">畫完整個曼陀羅，畫筆一共會畫幾條邊？</label>
                                     <input id="mandala-prediction" type="number" min="1" step="1" class="mt-2 block w-28 rounded-lg border border-slate-300 px-3 py-2">
                                 </div>
-                                <button onclick="runLabAnimation()" class="w-full mt-6 bg-indigo-600 text-white px-4 py-2.5 rounded-xl font-bold hover:bg-indigo-700 shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-95">
+                                <button id="mandala-run" onclick="runLabAnimation()" class="w-full mt-6 bg-indigo-600 text-white px-4 py-2.5 rounded-xl font-bold hover:bg-indigo-700 shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-95">
                                     <span>🚀 執行繪圖</span>
                                 </button>
                             </div>
@@ -716,6 +716,7 @@
             mandalaChallenge = true;
             document.getElementById('mandala-prediction-task').hidden = false;
             document.getElementById('mandala-feedback').textContent = '這次換了一個參數。先預測總邊數，再按「執行繪圖」。';
+            document.getElementById('mandala-feedback').setAttribute('data-task-state', 'ready');
             document.getElementById('mandala-prediction').focus();
         }
         const shapeNameMap = { 3: '三角形', 4: '方形', 5: '五邊形', 6: '六邊形' };
@@ -798,10 +799,16 @@
 
             const fb = document.getElementById('mandala-feedback');
             if(fb) {
+                fb.setAttribute('data-task-state', 'ready');
                 fb.textContent = `參數設定完畢！主程式將傳遞「正${shapeSides}邊形」與「X=${count}」給自訂積木。按「執行」開始畫。`;
                 fb.className = "bg-slate-700 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md";
             }
         }
+
+        document.getElementById('mandala-prediction').addEventListener('input', () => {
+            const feedback = document.getElementById('mandala-feedback');
+            if (feedback.getAttribute('data-task-state') === 'retry') feedback.setAttribute('data-task-state', 'ready');
+        });
 
         function runLabAnimation() {
             const countEl = document.getElementById('mandala-count');
@@ -815,9 +822,13 @@
             
             if (mandalaChallenge && Number(document.getElementById('mandala-prediction').value) !== shapeSides * count) {
                 fb.textContent = '再試一次。想想每個小圖形畫幾條邊，以及一圈要畫幾個小圖形。';
+                fb.setAttribute('data-task-state', 'retry');
+                window.LessonRoute?.showTask?.(fb);
                 return;
             }
             fb.textContent = '正在畫曼陀羅…';
+            fb.setAttribute('data-task-state', 'running');
+            window.LessonRoute?.showTask?.(svg);
             fb.className = "bg-indigo-600 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md";
 
             startDrawingMandala(svg, shapeSides, count, fb, false, null, mandalaChallenge);
@@ -912,6 +923,7 @@
                     else if (!isPuzzle) {
                         clearInterval(mandalaInterval);
                         if (!isRainbow) {
+                            feedbackElement?.setAttribute('data-task-state', 'drawn');
                             mandalaCases.add(`${shapeSides}:${count}`);
                             if (isChallenge) mandalaChallengePassed = true;
                             feedbackElement?.setAttribute('data-lesson-count', String(Math.min(2, mandalaCases.size)));
@@ -927,6 +939,7 @@
                                     ? `預測正確。一共畫了 ${shapeSides * count} 條邊。`
                                     : '曼陀羅畫好了。接著按下方的「3. 再產生一題」。';
                                 feedbackElement.className = "bg-emerald-600 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
+                                window.LessonRoute?.showTask?.(feedbackElement);
                             }
                         }
                     }

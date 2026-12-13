@@ -314,24 +314,25 @@
 
     function updateToolbar() {
       if (task.freeAssembly) root.toggleAttribute('data-program-trial', hasCurrentTrial());
-      const show = (message, button) => {
+      const show = (message, button, guidance = button || '') => {
         if (nextHint.textContent !== message) nextHint.textContent = message;
         toolbar.className = `block-program__actions${button ? ' is-' + button : ''}`;
+        if (root.getAttribute?.('data-program-guide') !== guidance) root.setAttribute?.('data-program-guide', guidance);
       };
       const missing = missingVariables(task, task.goal, declared);
-      if (missing.length) return show(declarationMessage(missing));
-      if (!program.length) return show('先從積木區加入積木。');
+      if (missing.length) return show(declarationMessage(missing), null, 'variables');
+      if (!program.length) return show('先從積木區加入積木。', null, 'palette');
       if (addition && program.includes(addition.id) && operands.includes(null)) {
-        return show('把變數積木放進加法式的兩個空格。');
+        return show('把變數積木放進加法式的兩個空格。', null, 'values');
       }
       if (values && operands.some((choice, slot) => choice === null && slotIsPlaced(slot))) {
-        return show('在程式的空格輸入數字，或放入變數積木。');
+        return show('在程式的空格輸入數字，或放入變數積木。', null, 'values');
       }
       if (branch && program.includes(branch.id) && branchChoices.includes(null)) {
-        return show('把兩塊「分支結果」積木分別放入「那麼」和「否則」。');
+        return show('把兩塊「分支結果」積木分別放入「那麼」和「否則」。', null, 'branches');
       }
-      if (checked === false) return show('看下方的比對結果，修正積木後再檢查。');
-      if (result && !result.passed && checked !== true) return show('看下方結果，調整積木或測試資料，再按「執行本組」重試。', 'run');
+      if (checked === false) return show('看下方的比對結果，修正積木後再檢查。', null, 'edit');
+      if (result && !result.passed && checked !== true) return show('看下方結果，調整積木或測試資料，再按「執行本組」重試。', 'run', 'edit');
       const inputsRun = recordedInputs(requiredRuns);
       const count = compareEdits ? runs.length : inputsRun.size;
       const needsMore = count < runTarget && (checked !== true || runTarget > 1 || copyMode);
@@ -345,7 +346,8 @@
       if (!compareFirst && (needsMore || needsExample || needsCopyResult)) {
         const progress = runTarget > 1 ? `（${Math.min(count, runTarget)}／${runTarget}${requiredRuns ? ' 組通過' : ' 次已記錄'}）` : '';
         const repeat = needsMore && alreadyTried ? `先${change}，再` : '';
-        return show(`${repeat}按「執行本組」看結果${progress}。`, 'run');
+        return show(`${repeat}按「執行本組」看結果${progress}。`, 'run',
+          repeat ? (compareEdits ? 'edit' : 'cases') : 'run');
       }
       const report = copyMode === 'copy-all' ? allReports() : currentReport;
       if (copyMode && (copyBeforeCheck || checked === true) && report && report !== copiedReport) {
@@ -543,6 +545,7 @@
         `<li><strong>${escape(name)}｜${result.passed ? '通過' : '再檢查'}</strong>
           ${escape(summary(result))}</li>`).join('')}</ul>${reference}`;
       updateToolbar();
+      window.LessonRoute?.showTask?.(comparison);
     }
 
     function saveEdit(message) {
@@ -832,6 +835,7 @@
       }
       if (result.notes?.length) play(result.notes);
       updateToolbar();
+      window.LessonRoute?.showTask?.(stage);
     }
 
     function describeProgram(parent, depth = 0) {

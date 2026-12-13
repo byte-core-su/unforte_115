@@ -9,6 +9,18 @@
   const drawLesson = window.LessonAssessments['1150804.html'];
   const draw = drawLesson.activity;
   const milestone = (selector, label, pending = label) => ({ selector, label, pending });
+  const go = (label, target, when) => ({ label, target, when });
+  const press = (target, { label, focus, when } = {}) => ({ label, target, focus, when, activate: true });
+  const quizActions = [
+    press('#curriculum-lab [data-quiz-next]'),
+    press('#curriculum-lab [data-quiz-retry]'),
+    go('前往本題', '#curriculum-lab .lesson-question')
+  ];
+  const drawingActions = (name, run, label) => [
+    go('修改本題預測', `#${name}-prediction`, `#${name}-feedback[data-task-state="retry"]`),
+    press(`#${name}-new-case`, { label: '再產生一題', when: `body:has(#${name}-feedback[data-lesson-count]:not([data-task-state="running"])):has(#${name}-prediction-task[hidden])` }),
+    press(run, { label, when: `#${name}-feedback:not([data-task-state="running"])` })
+  ];
   const activity = (selector, pending, criteria) => ({ selector, pending, criteria });
   const achieved = (selector, pending, criteria) => activity(`${selector}[data-lesson-activity]`, pending, criteria);
   const countAt = (selector, name, max) => Math.min(max, Number(document.querySelector(selector)?.getAttribute(name)) || 0);
@@ -66,6 +78,7 @@
   const practice = (optional = true) => ({
     title: '換題練習',
     anchors: ['#adaptive-practice'],
+    taskActions: [go('前往本題', '#adaptive-practice .lesson-question')],
     optional,
     activity: achieved('#adaptive-practice', optional ? '請先答對一題，或按「略過選做」。' : '答對一題後，就能前往離堂任務。'),
     todo: `先選「標準」（沒把握就選「基礎」）。每題先預測答案，再按「${labels.checkPrediction}」。`,
@@ -102,6 +115,14 @@
           earlyCompletion: { anchor: `#${name}-demo-completion`, until: `#${name}-ipo-msg[data-lesson-activity]` },
           reviewTodo: '可重新排列流程圖，或按流程圖下方的「重做積木實作」。',
           reviewNextLabel: '重做積木實作',
+          taskActions: [
+            go('開始排流程圖', `#${name}-source-container button`, `#${name}-ipo-msg[data-lesson-activity]`),
+            ...(name === 'sel' ? [
+              go('開始 IPO 配對', '#sel-ipo-quiz select', runs),
+              go('更換成績，測另一種結果', '#sel-hw', '#sel-out[data-lesson-activity]:not([data-lesson-activity="both"])')
+            ] : [go('開始 IPO 配對', `#${name}-ipo-quiz select`, runs)]),
+            go('前往運算實驗', { seq: '#seq-a', sel: '#sel-hw', rep: '#iter-n' }[name])
+          ],
           activity: activity(
           `body:has(${runs}):has(#${name}-ipo-msg[data-lesson-activity]):has(#${name}-flow-msg[data-lesson-activity])`, pending, [
             ...(name === 'sel' ? [
@@ -132,6 +153,7 @@
   const routes = {
     '1150701.html': route([], [
       { title: '積木大考驗', anchors: [{ up: '#route-scratch-diagnostic' }],
+        taskActions: [press('#quiz-start-screen button', { label: '開始測驗' }), go('前往本題', '#quiz-question-text')],
         activity: achieved('#quiz-result-screen', '先完成 10 題，看完作答結果。'),
         todo: '按「開始測驗」完成 10 題積木診斷，看完結果。',
         checks: ['完成 10 題並看完結果', '選一塊積木，寫下何時執行、會改變什麼'],
@@ -141,6 +163,7 @@
         checks: ['執行後角色移動 10 點', '能說出哪塊積木讓程式開始'],
         hints: ['從黃色「當綠旗被點擊」開始，下面接藍色「移動 10 點」。'] }),
       { title: '資訊使用判斷', anchors: ['#curriculum-lab'], secondPeriod: true,
+        taskActions: quizActions,
         activity: achieved('#curriculum-lab', '依序完成三個情境，每題答對後才能繼續。'),
         todo: `每次看一個情境，選一個做法後按「${labels.checkJudgment}」。`,
         checks: ['三題都檢查過，並讀完每題的原因'],
@@ -181,13 +204,19 @@
     ]),
     '1150703.html': route([], [
       { title: '畫三角形、五邊形與修正', anchors: [{ up: '#route-polygon' }],
+        enter: () => window.startPolygonTasks?.(),
+        taskActions: [
+          press('#poly-task-action'),
+          press('#poly-run', { label: '試畫三角形', when: '#poly-angle[readonly]' }),
+          go('填入本題轉角', '#poly-angle', '#polygon-simulator[data-task-state="ready"]')
+        ],
         activity: achieved('#poly-progress', () => document.getElementById('poly-next-task')?.textContent || '依照「本關進度」完成繪圖。', [
           milestone('#poly-progress-trial[data-lesson-activity]', '用 90° 畫三角形，觀察未閉合的結果'),
           milestone('#poly-progress-triangle[data-lesson-activity]', '修正轉角，讓三角形閉合'),
           milestone('#poly-progress-pentagon[data-lesson-activity]', '畫出閉合的正五邊形'),
-          milestone('#poly-progress-challenge[data-lesson-activity]', '按畫布下方的「3. 再產生一題」，把新圖形畫到閉合')
+          milestone('#poly-progress-challenge[data-lesson-activity]', '抽一個新圖形，把它畫到閉合')
         ]),
-        todo: '先用 90 度試畫三角形，再修正到閉合。接著畫五邊形，最後按畫布下方的「3. 再產生一題」完成新圖形。',
+        todo: '先用 90 度試畫三角形。每次看完繪圖結果，按畫布下方的動作，依序完成修正、五邊形和新圖形。',
         checks: ['觀察三角形未閉合，再修正到閉合', '五邊形和新抽到的圖形都能畫到閉合'],
         hints: ['每次轉角用 360 ÷ 邊數。'] },
       program({
@@ -198,6 +227,7 @@
     ]),
     '1150704.html': route([], [
       { title: '預測螺旋的移動點數', anchors: ['#route-spiral-prediction'],
+        taskActions: drawingActions('spiral', '#spiral-run', '啟動螺旋繪圖'),
         activity: achieved('#spiral-feedback', '畫過示範和新題，再答對新題的移動點數。', [
           milestone('#spiral-feedback:is([data-lesson-count="1"],[data-lesson-count="2"])', '執行並畫完一種角度的螺旋',
             '選一個角度，按「啟動螺旋繪圖」，等圖畫完。'),
@@ -218,6 +248,7 @@
     ]),
     '1150705.html': route([], [
       { title: '換參數畫曼陀羅', anchors: [{ up: '#route-mandala-parameters' }],
+        taskActions: drawingActions('mandala', '#mandala-run', '執行繪圖'),
         activity: achieved('#mandala-feedback', '畫完兩組不同參數的圖形，並答對新題的總邊數。', [
           milestone('#mandala-feedback:is([data-lesson-count="1"],[data-lesson-count="2"])', '選好邊數和圖形數，執行並畫完一組曼陀羅'),
           milestone('#mandala-feedback[data-lesson-challenge]', '預測新圖形的總邊數並執行核對',
@@ -244,6 +275,11 @@
     ]),
     '1150706.html': route([{ up: '#defense-briefing-title' }], [
       { title: '資料分析', anchors: ['#curriculum-lab'],
+        taskActions: [
+          press('#g7-data-new', { focus: '#g7-data-query', when: '#curriculum-lab[data-task-state="retry"]' }),
+          go('比較全部資料並預測', '#g7-data-prediction', '#curriculum-lab[data-task-state="predict"]'),
+          go('查詢測試資料', '#g7-data-query'),
+        ],
         activity: achieved('#curriculum-lab', '請在練習題先查詢一筆資料，再回到「全部」正確預測一次。'),
         todo: '先查詢一筆測試資料，再預測哪一組有效又最省資源。答錯時先看分析，再產生一題重試。',
         checks: ['正確預測有效又最省資源的一組', '能說出平均資源消耗怎麼算'],
@@ -256,6 +292,11 @@
     ]),
     '1150801.html': route([], [
       { title: '清單操作任務', anchors: ['#route-list-missions'],
+        taskActions: [
+          press('#route-list-missions [data-list-next]'),
+          go('前往添加與插入示範', '#route-list-missions .list-demo__controls button'),
+          go('前往目前操作', '#route-list-missions [data-list-action]:not(:disabled), #route-list-missions select')
+        ],
         activity: achieved('#route-list-missions', '先答對刪除預測，再將裝備整理成目標清單。', [
           milestone('#route-list-missions[data-lesson-challenge]', '完成清單操作的預測，開啟目標清單挑戰',
             '比較添加和插入，完成刪除後的項次與長度預測，再進入挑戰。'),
@@ -266,6 +307,13 @@
         checks: ['答對刪除後的第 2 項和清單長度', '目前清單的項目、順序和數量都與目標一致'],
         hints: ['索引值從 1 開始：第 1 項就是最上面那一個。', '插入會讓後面的項目往後移一格；刪除後，後面的項目往前補。'] },
       { title: '循序搜尋', anchors: ['#curriculum-lab'],
+        taskActions: [
+          press('#g8-search-advance'),
+          press('#g8-search-reset'),
+          go('先預測比較到第幾項', '#g8-search-prediction'),
+          go('填寫停止原因', '#g8-search-reason'),
+          press('#g8-search-step')
+        ],
         activity: achieved('#curriculum-lab', '看完示範，答對比對範圍，再接手搜尋並正確回報。'),
         todo: '觀察示範何時停下。接著做兩題，先預測會比到第幾項，再判斷何時能回報找不到。',
         checks: ['預測的比對範圍與逐項核對的結果一致', '接手未完成的搜尋，檢查剩餘項目後才回報找不到'],
@@ -280,7 +328,8 @@
           { up: '#route-song-library' }, { up: '#song-title' }],
         parts: [
           { title: '讀懂音符程式', todo: '對照虛擬碼和積木，找出「第幾個音」設為多少、在哪裡增加。', anchorCount: 2 },
-          { title: '播放清單並記錄音符', todo: '選一首曲目，按「依序播放清單」，記下依序亮起的前四個音。', anchorCount: 2 }
+          { title: '播放清單並記錄音符', todo: '選一首曲目，按「依序播放清單」，記下依序亮起的前四個音。', anchorCount: 2,
+            taskActions: [press('#btn-play', { when: '#song-title:not([data-lesson-activity])' })] }
         ],
         activity: achieved('#song-title', '按「依序播放清單」，等一首曲目播完。'),
         response: '音符清單記了什麼？變數「第幾個音」開始是多少，每播完一個音又怎麼變？',
@@ -298,6 +347,7 @@
         checks: ['短旋律能依序播放', '改動一項後，說得出聽到的差異', '寫好索引對照表（第幾項＝哪個音）'],
         hints: ['第一項的索引是 1。改第 3 個音時，記下原本和改後的數值。'] }),
       { title: '錄音與素材判斷', anchors: ['#curriculum-lab'],
+        taskActions: quizActions,
         activity: achieved('#curriculum-lab', '依序完成兩個情境，每題答對後才能繼續。'),
         todo: `每個情境選一個做法，按「${labels.checkJudgment}」。`,
         checks: ['每題都檢查過，並讀完原因'],
@@ -305,11 +355,13 @@
     ]),
     '1150803.html': route([], [
       { title: '暖身：變數累加', anchors: [{ up: '#route-accumulator-warmup' }],
+        taskActions: [press('#btn-warm-next'), go('前往暖身配對', '#route-accumulator-warmup')],
         activity: achieved('#btn-warm-next', '通過邏輯配對後，按「執行下一圈」直到暖身結束。'),
         todo: '用下拉選單完成迴圈內的邏輯，按「驗證邏輯」；答對後執行，看「序號」和「累加值」怎麼變。',
         checks: ['驗證通過並執行過', '說得出前三圈的累加值'],
         hints: ['每一圈先讓序號加 1，再把序號加進累加值。'] },
       { title: '能源加總模擬器', anchors: [{ up: '#route-energy-total' }], secondPeriod: true,
+        taskActions: [press('#sim-next-case'), press('#sim-btn-next')],
         activity: achieved('#sim-btn-next', '請完成多筆、單筆和空清單三組資料的測試。', [
           milestone('#sim-btn-next[data-lesson-cases~="multiple"]', '讓多筆資料逐筆加總，並顯示平均',
             '保留兩筆以上的數值，按「讀取並加總」直到顯示平均。'),
@@ -334,6 +386,12 @@
     ]),
     '1150804.html': route([], [
       { title: '抽籤模擬器', anchors: [{ up: '#route-draw-simulator' }],
+        taskActions: [
+          go('填寫抽中座號的項次', '#draw-delete-position'),
+          press('#btn-draw', { label: '抽下一輪', when: '#route-draw-simulator[data-lesson-cases~="1"]' }),
+          press('#btn-draw', { label: '抽出第 1 名隊員' }),
+          press('#btn-create-data', { when: '#route-draw-simulator:not([data-lesson-cases])' })
+        ],
         activity: achieved('#route-draw-simulator', '抽滿四輪，每輪都要找對候選清單中的項次才能刪除。', [
           milestone('#route-draw-simulator[data-lesson-cases~="ready"]', '建立 1 到 30 號的候選清單',
             '先按「依序填入座號」，等候選清單建立完成。'),
@@ -357,6 +415,7 @@
         todo: '先判斷洗牌結果，再動手寫洗牌程式，最後練習相鄰比較排序。',
         parts: [
           { title: '洗牌示範：核對每張牌', todo: '看示範如何移走一張牌，再找出保留原牌堆每張牌的結果。',
+            taskActions: [go('前往洗牌判斷', '#g8-shuffle-check')],
             activity: achieved('#curriculum-lab', '請先選出保留每張牌的洗牌結果。'), nextLabel: '開始洗牌實作',
             reviewNextLabel: '重做洗牌實作' },
           { title: '洗牌實作：自由組裝', anchors: ['#shuffle-block-program'],
@@ -364,6 +423,7 @@
             activity: programActivity('#shuffle-block-program'),
             nextLabel: '開始相鄰比較' },
           { title: '排序練習：比較相鄰兩項', anchors: ['#sorting-lab'], resume: true,
+            taskActions: [go('判斷何時停止', '#g8-sort-stop'), go('比較這兩張牌', '#g8-sort-question')],
             todo: '判斷相鄰兩張牌是否要交換，再選出可以提早停止的條件。' }
         ],
         activity: achieved('#sorting-lab', '請完成相鄰比較與停止條件的判斷。'),
@@ -379,6 +439,7 @@
       { title: '觀察對決的分工', anchors: [{ up: '#route-duel-simulator' }, { up: '#route-duel-program' }],
         parts: [
           { title: '執行一次對決', todo: '完成整備和對決，觀察結算時兩隊各有哪些裝備。',
+            taskActions: ['#btn-sim-battle', '#btn-sim-enemy', '#btn-sim-prep'].map(target => press(target)),
             activity: achieved('#arena-status', '先完成一次對決，看到戰鬥結算。') },
           { title: '讀懂對決的清單分工', todo: '閱讀程式，找出建立、洗牌與分配各自改動了哪份清單。' }
         ],

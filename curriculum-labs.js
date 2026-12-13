@@ -269,9 +269,14 @@
         : searched ? '先選出達到門檻且消耗量最小的一組，再核對。' : '先選一個測試編號並查詢，再回到「全部」預測。';
       const comparison = best.length ? `有效且最省資源的是 ${best.map(item => item.id).join('、')}（消耗量 ${bestCost}）。` : '目前結果中沒有通過測試的組合。';
       const summary = showResults && rows.length ? `共 ${rows.length} 筆；平均消耗量 ${average.toFixed(1)}。${all ? comparison : ''}` : '';
+      section.setAttribute('data-task-state', demo || (checked && !correct) ? 'retry' : searched ? 'predict' : 'query');
       result.innerHTML = `<p>${mode}；本題${escapeHtml(defense.labThreshold)}為 ${threshold}，圖形數 × 筆跡寬度達到門檻才算${escapeHtml(defense.outcome)}。</p><table><caption>測試資料（消耗量＝圖形數 × 筆跡寬度）</caption><thead><tr><th>編號</th><th>圖形數</th><th>寬度</th><th>${escapeHtml(defense.outcome)}</th><th>消耗量</th></tr></thead><tbody>${rows.map(item => `<tr><td>${item.id}</td><td>${item.count}</td><td>${item.width}</td><td>${item.blocked ? '是' : '否'}</td><td>${showResults ? cost(item) : '？'}</td></tr>`).join('')}</tbody></table><p>${summary}${feedback}</p>`;
     };
-    section.querySelector('#g7-data-run').addEventListener('click', () => run());
+    section.querySelector('#g7-data-run').addEventListener('click', () => {
+      run();
+      if (searched && !checked) query.value = 'all';
+      window.LessonRoute?.showTask?.(result);
+    });
     section.querySelector('#g7-data-new').addEventListener('click', newCase);
     section.querySelector('#g7-data-demo').addEventListener('click', () => {
       records = demoRecords.map(item => ({ ...item }));

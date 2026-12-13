@@ -23,8 +23,22 @@
     container.innerHTML = markup;
   }
   const isProgram = step => Boolean(step?.anchors?.some(anchor => /^#(?:[\w-]+-)?block-program$/.test(anchor)));
+  const programActions = {
+    variables: { label: '新增變數', target: '[data-program-variable-name]' },
+    palette: { label: '前往積木工具箱', target: '[data-program-palette-heading]' },
+    values: { label: '填入積木空格', target: '[data-program-number-slot]:placeholder-shown, button[data-program-operand-slot][draggable="false"]' },
+    branches: { label: '放入分支積木', target: '[data-program-branch-slot][draggable="false"]' },
+    edit: { label: '修改本組積木', target: '[data-program-work] h4' },
+    cases: { label: '更換測試資料', target: '[data-program-case]' },
+    run: { label: '執行本組', target: '[data-program-run]', activate: true },
+    compare: { label: '比對檢查', target: '[data-program-compare]', activate: true },
+    copy: { label: '複製程式與結果', target: '[data-program-copy]', activate: true },
+    'copy-all': { label: '複製試跑紀錄', target: '[data-program-copy-all]', activate: true }
+  };
   const teacher = window.TeacherDemo;
   const demo = teacher.isOn();
+  let lessonDomReady = typeof document === 'undefined' || !['loading', 'interactive'].includes(document.readyState);
+  if (!lessonDomReady) document.addEventListener('DOMContentLoaded', () => { lessonDomReady = true; }, { once: true });
   if (demo) document.documentElement.setAttribute('data-teacher-route', '');
 
   function findAnchor(locator) {
@@ -149,10 +163,11 @@
           </div>
         </details>
         <p class="lesson-book__glance" aria-hidden="true"></p>
+        <button type="button" class="lesson-book__task" data-book-task hidden></button>
         <nav aria-label="教材翻頁">
-          <button type="button" data-book-prev>← 上一頁</button>
+          <button type="button" data-book-prev aria-label="上一頁">← <span>上一頁</span></button>
           <span data-book-page role="status" aria-label="教材頁碼"></span>
-          <button type="button" data-book-next>下一頁 →</button>
+          <button type="button" data-book-next aria-label="下一頁"><span>下一頁</span> →</button>
         </nav>
       </footer>`;
     const content = book.querySelector('.lesson-book__surface');
@@ -168,6 +183,7 @@
     const flow = assistant.querySelector('[data-action="flow-hint"]');
     const previous = book.querySelector('[data-book-prev]');
     const next = book.querySelector('[data-book-next]');
+    const taskButton = book.querySelector('[data-book-task]');
     const counter = book.querySelector('[data-book-page]');
     menu.append(progress);
     [...document.body.children].filter(element => !element.matches('script, link, style, footer, dialog'))
@@ -184,6 +200,7 @@
     let snapTimer = 0;
     let revealed = 0;
     let tips = [];
+    let taskAction;
     function wave() {
       sprite.classList.remove('is-waving');
       void sprite.offsetWidth;
@@ -267,6 +284,7 @@
     }
     previous.addEventListener('click', () => turn(-1));
     next.addEventListener('click', () => turn(1));
+    taskButton.addEventListener('click', () => taskAction?.());
     book.addEventListener('click', event => {
       if (assistant.open && !assistant.contains(event.target)) assistant.open = false;
       if (menu.open && !menu.contains(event.target)) menu.open = false;
@@ -321,6 +339,11 @@
     return {
       content, assistant, reveal, update,
       reset() { menu.open = false; page = 0; pages = [{ start: 0, end: 0 }]; measure(false); wave(); },
+      setTask(label, action) {
+        taskAction = action;
+        if (taskButton.textContent !== label) taskButton.textContent = label;
+        taskButton.hidden = !action;
+      },
       setHelp(message, hints, hasFlow) {
         if (help.textContent !== message) {
           help.textContent = message;
@@ -641,11 +664,13 @@
         }
         apply();
         updateCompletion();
+        updateTaskAction();
         book?.update();
       }, 300);
     }).observe(document.body, { childList: true, subtree: true, attributeFilter: [
       'data-lesson-activity', 'data-lesson-count', 'data-lesson-challenge', 'data-lesson-cases',
-      'data-program-passed', 'data-program-trial', 'data-program-two-runs', 'data-program-three-runs', 'data-program-successful-runs'
+      'data-program-passed', 'data-program-trial', 'data-program-two-runs', 'data-program-three-runs', 'data-program-successful-runs',
+      'data-task-state', 'data-program-guide'
     ] });
 
     const panel = document.createElement('section');
@@ -701,6 +726,49 @@
     const book = !demo && config.lesson && typeof ResizeObserver === 'function'
       ? mountBook(config.lesson.title, progress, window.LearningGuide?.overview) : null;
     const noHints = [];
+
+    function updateTaskAction() {
+      if (!book) return;
+      const step = viewedStep();
+      const part = viewedPart();
+      const done = completion.querySelector('[data-action="done"]:not(:disabled)');
+      if (!atEnd() && !flowReview && viewing === null && !completion.hidden && done) {
+        book.setTask(done.textContent.trim(), () => done.click());
+        return;
+      }
+      if (atEnd() || flowReview || viewing !== null || step.index === 0) {
+        book.setTask('');
+        return;
+      }
+      const simulator = viewedRegions().find(region => region.classList.contains('block-program'));
+      const programAction = programActions[simulator?.dataset.programGuide];
+      const options = part?.taskActions || step.taskActions || [];
+      for (const action of [...options, ...(programAction ? [{ ...programAction, root: simulator }] : [])]) {
+        if (action.when && !document.querySelector(action.when)) continue;
+        const target = (action.root || book.content).querySelector(action.target);
+        if (!target?.getClientRects().length || target.matches(':disabled')) continue;
+        const label = action.label || target.getAttribute('data-program-guide') || target.textContent.trim();
+        if (!label) continue;
+        book.setTask(label, () => {
+          if (!target.isConnected || target.matches(':disabled') || !target.getClientRects().length) return;
+          if (action.activate) {
+            target.click();
+            updateTaskAction();
+          } else showTask(target);
+          if (action.focus) showTask(action.focus);
+        });
+        return;
+      }
+      const checkpoint = (part?.activity || step.activity)?.selector;
+      if (step.response && !completion.hidden && (!checkpoint || document.querySelector(checkpoint))) {
+        const submission = new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4 &&
+          completion.querySelector('[data-check]:not(:checked)');
+        book.setTask(submission ? '前往繳交確認' : '填寫本步紀錄',
+          () => showTask(submission || completion.querySelector('[data-response]')));
+      } else {
+        book.setTask('');
+      }
+    }
 
     function updateAssistant() {
       if (!book) return;
@@ -900,6 +968,7 @@
       placeControls();
       book?.reset();
       updateAssistant();
+      updateTaskAction();
       window.dispatchEvent(new Event('resize'));
     }
 
@@ -1161,6 +1230,7 @@
       button.disabled = blocked;
       button.hidden = blocked && Boolean(part?.earlyCompletion);
       updateAssistant();
+      updateTaskAction();
       return !blocked;
     }
 
@@ -1231,6 +1301,11 @@
     panel.addEventListener('click', handleClick);
     completion.addEventListener('click', handleClick);
     book?.assistant.addEventListener('click', handleClick);
+    book?.content.addEventListener('lessonbookadvance', () => {
+      if (viewing === null && !completion.hidden && updateCompletion()) {
+        completion.querySelector('[data-action="done"]')?.click();
+      }
+    });
 
     completion.addEventListener('change', event => {
       const box = event.target.closest('[data-check]');
@@ -1303,6 +1378,10 @@
 
   // Wait until the page (including script-built or React parts) shows the anchors we need.
   function startWhenReady(config, timeout = 8000) {
+    if (!lessonDomReady) {
+      document.addEventListener('DOMContentLoaded', () => startWhenReady(config, timeout), { once: true });
+      return;
+    }
     const simulatorAnchors = new Set(['#block-program', ...Object.keys(config.extraPrograms || {}).map(id => '#' + id)]);
     const anchors = config.steps.flatMap(step => [
       ...(step.anchors || []), ...(step.parts || []).flatMap(part => part.anchors || [])
@@ -1315,5 +1394,13 @@
     })();
   }
 
-  window.LessonRoute = { start: startWhenReady, teacher };
+  function showTask(target) {
+    const element = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!element?.getClientRects().length || !document.body.classList.contains('lesson-book-active')) return;
+    if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) element.tabIndex = -1;
+    element.focus({ preventScroll: true });
+    element.dispatchEvent(new Event('lessonbookreveal', { bubbles: true, cancelable: true }));
+  }
+
+  window.LessonRoute = { start: startWhenReady, teacher, showTask };
 })();

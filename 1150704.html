@@ -90,7 +90,7 @@
                                     <label for="spiral-prediction" id="spiral-prediction-prompt" class="lesson-question" data-question-label="預測題"></label>
                                     <input id="spiral-prediction" type="number" min="1" step="1" class="mt-2 block w-28 rounded-lg border border-slate-300 px-3 py-2">
                                 </div>
-                                <button onclick="runSpiralLab()" class="w-full mt-6 bg-indigo-600 text-white px-4 py-2.5 rounded-xl font-bold hover:bg-indigo-700 shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-95">
+                            <button id="spiral-run" onclick="runSpiralLab()" class="w-full mt-6 bg-indigo-600 text-white px-4 py-2.5 rounded-xl font-bold hover:bg-indigo-700 shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-95">
                                     <span>🚀 啟動螺旋繪圖</span>
                                 </button>
                             </div>
@@ -128,6 +128,11 @@
         let spiralIncrement = 10;
         let spiralChallengePassed = false;
 
+        document.getElementById('spiral-prediction').addEventListener('input', () => {
+            const feedback = document.getElementById('spiral-feedback');
+            if (feedback.getAttribute('data-task-state') === 'retry') feedback.setAttribute('data-task-state', 'ready');
+        });
+
         function newSpiralCase() {
             const choices = [60, 72, 90, 95, 108, 120].filter(angle => angle !== spiralPreviousAngle);
             const currentAngle = Number(document.getElementById('spiral-angle').value);
@@ -157,6 +162,7 @@
             }
             document.getElementById('spiral-svg').innerHTML = '';
             document.getElementById('spiral-feedback').textContent = `角度設為 ${angle}°。先預測圖案，再啟動螺旋繪圖。`;
+            document.getElementById('spiral-feedback').setAttribute('data-task-state', 'ready');
         }
 
         const spiralAngles = new Set();
@@ -173,12 +179,16 @@
             const isChallenge = spiralChallengeRound > 0;
             if (isChallenge && Number(document.getElementById('spiral-prediction').value) !== spiralChallengeRound * spiralIncrement) {
                 fb.textContent = '再試一次。用長度起始值和每段增加的點數，推算題目指定的那一段。';
+                fb.setAttribute('data-task-state', 'retry');
+                window.LessonRoute?.showTask?.(fb);
                 return;
             }
             const angle = parseFloat(angleEl.value) || 90;
             svg.innerHTML = '';
             
             fb.textContent = `🚀 正在繪製旋轉 ${angle}° 的漸變螺旋...`;
+            fb.setAttribute('data-task-state', 'running');
+            window.LessonRoute?.showTask?.(svg);
             fb.className = "bg-indigo-600 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md";
 
             let x = 100, y = 75;
@@ -218,6 +228,7 @@
             spiralInterval = setInterval(() => {
                 if (step >= points.length - 1) {
                     clearInterval(spiralInterval);
+                    fb.setAttribute('data-task-state', 'drawn');
                     spiralAngles.add(angle);
                     if (isChallenge) spiralChallengePassed = true;
                     fb.setAttribute('data-lesson-count', String(Math.min(2, spiralAngles.size)));
@@ -227,6 +238,7 @@
                         ? `預測正確。第 ${spiralChallengeRound} 次移動了 ${spiralChallengeRound * spiralIncrement} 點，螺旋畫好了。`
                         : `使用 ${angle}° 的螺旋畫好了。按下方的「3. 再產生一題」練習預測。`;
                     fb.className = "bg-emerald-600 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-lg";
+                    window.LessonRoute?.showTask?.(fb);
                     return;
                 }
                 

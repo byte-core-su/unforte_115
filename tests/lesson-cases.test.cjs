@@ -334,6 +334,44 @@ test('polygon progress reports what is missing and accepts any completed open tr
   assert.equal(complete(), true);
 });
 
+test('guided polygon results move through four tasks and retry keeps the current inputs', () => {
+  const { context, get, finishDrawing } = loadLesson('1150703.html');
+  const simulator = get('polygon-simulator');
+  const transitions = [];
+  const focused = [];
+  context.document.body = { classList: { contains: name => name === 'lesson-book-active' } };
+  context.Event = class { constructor(type) { this.type = type; } };
+  context.window.LessonRoute = { showTask: selector => focused.push(selector) };
+  simulator.querySelector = get;
+  simulator.dispatchEvent = event => transitions.push(event.type);
+  const draw = angle => {
+    get('poly-angle').value = String(angle);
+    context.runPolygonLab();
+    finishDrawing();
+    return get('poly-task-action').textContent;
+  };
+  context.startPolygonTasks();
+  assert.equal(get('poly-angle').readOnly, true);
+  assert.equal(get('poly-angle').value, '90');
+  assert.equal(draw(90), '修正三角形');
+  context.continuePolygonTask();
+  assert.equal(get('poly-angle').readOnly, false);
+  assert.equal(draw(100), '修改本題');
+  context.continuePolygonTask();
+  assert.equal(get('poly-n').value, 3);
+  assert.equal(get('poly-angle').value, '100');
+  assert.equal(focused.at(-1), '#poly-angle');
+  assert.equal(draw(120), '挑戰五邊形');
+  context.continuePolygonTask();
+  assert.equal(get('poly-n').value, 5);
+  assert.equal(draw(72), '抽一個新圖形');
+  context.continuePolygonTask();
+  assert.equal(get('poly-progress').hasAttribute('data-lesson-activity'), false);
+  assert.equal(draw(360 / Number(get('poly-n').value)), '開始積木實作');
+  context.continuePolygonTask();
+  assert.deepEqual(transitions, ['lessonbookadvance']);
+});
+
 test('spiral requires an accurate prediction with the new increment', () => {
   const { context, get, finishDrawing } = loadLesson('1150704.html');
   context.setSpiral(90);

@@ -321,7 +321,7 @@
                         {result && <MissionList title="操作後" items={result} />}
                         {feedback && <p>{feedback}</p>}
                     </div>}
-                    {passed && <button type="button" onClick={stage === 0 ? nextQuestion : onChallenge}>{stage === 0 ? '開始第 1 題' : '開始第 2 題：做出目標清單'}</button>}
+                    {passed && <button type="button" data-list-next onClick={stage === 0 ? nextQuestion : onChallenge}>{stage === 0 ? '開始刪除預測' : '開始整理目標清單'}</button>}
                 </div>
             );
         };
