@@ -967,13 +967,9 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-program-result [data-result-feedback] { margin-block: .55rem; font-weight: 750; }
 .lesson-program-result [data-result-previous] { margin-block: .55rem; padding: .45rem .6rem; border-radius: .45rem; background: #fff4ce; color: #78350f; }
 @media (min-width: 64rem) {
-  .lesson-book { --lesson-program-result-width: clamp(20rem, 33vw, 30rem); }
-  .lesson-book:has(.lesson-program-result[open]) .lesson-book__viewport {
-    margin-inline-end: calc(var(--lesson-program-result-width) + .6rem);
-  }
   .lesson-program-result {
-    inset: .6rem .6rem .6rem auto;
-    width: var(--lesson-program-result-width);
+    inset: .6rem auto .6rem max(.6rem, calc((100% - 72rem) / 2));
+    width: clamp(20rem, 33vw, 30rem);
     height: fit-content;
     max-height: calc(100% - 1.2rem);
   }
