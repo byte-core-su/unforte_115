@@ -733,6 +733,7 @@
     const book = !demo && config.lesson && typeof ResizeObserver === 'function'
       ? mountBook(config.lesson.title, progress, window.LearningGuide?.overview) : null;
     const noHints = [];
+    const activeProgram = () => viewedRegions().find(region => region.classList.contains('block-program'));
 
     function updateTaskAction() {
       if (!book) return;
@@ -747,7 +748,7 @@
         book.setTask('');
         return;
       }
-      const simulator = viewedRegions().find(region => region.classList.contains('block-program'));
+      const simulator = activeProgram();
       const programAction = programActions[simulator?.dataset.programGuide];
       const options = part?.taskActions || step.taskActions || [];
       for (const action of [...options, ...(programAction ? [{ ...programAction, root: simulator }] : [])]) {
@@ -956,12 +957,15 @@
 
     function focusStep() {
       requestAnimationFrame(() => {
-        const programHeading = viewedRegions().find(region => region.classList.contains('block-program'))?.querySelector('h3');
-        const heading = programHeading || (panel.hidden ? (guideHeading || guide)?.querySelector('h1') : panel.querySelector('.lesson-route__title'));
-        if (programHeading) {
-          reveal(programHeading, 'start');
+        const simulator = activeProgram();
+        if (simulator) {
+          const guidance = simulator.getAttribute('data-program-guide');
+          const selector = book && (guidance === 'variables' || guidance === 'palette')
+            ? programActions[guidance].target : 'h3';
+          reveal(simulator.querySelector(selector), 'start');
           return;
         }
+        const heading = panel.hidden ? (guideHeading || guide)?.querySelector('h1') : panel.querySelector('.lesson-route__title');
         if (panel.hidden) heading?.setAttribute('tabindex', '-1');
         heading?.focus({ preventScroll: true });
         if (!book) progress.scrollIntoView({ behavior: 'instant', block: 'start' });
@@ -969,6 +973,7 @@
     }
 
     function updateView() {
+      closeProgramResult();
       apply();
       renderProgress();
       render();
@@ -992,7 +997,7 @@
       updateStartControls();
       updateView();
       if (typeof step.enter === 'function') { try { step.enter(); } catch (error) { console.warn('lesson-route enter', error); } }
-      if (focus) focusStep();
+      if (focus || (book && activeProgram())) focusStep();
     }
 
     function renderProgress() {
@@ -1409,5 +1414,61 @@
     element.dispatchEvent(new Event('lessonbookreveal', { bubbles: true, cancelable: true }));
   }
 
-  window.LessonRoute = { start: startWhenReady, teacher, showTask };
+  let programResult;
+  let resultOwner;
+  function closeProgramResult() {
+    if (!resultOwner) return;
+    resultOwner.removeAttribute('data-program-floating');
+    resultOwner = null;
+    programResult.close();
+  }
+
+  function showProgramResult(simulator, title, feedback, content) {
+    if (!document.body.classList.contains('lesson-book-active')) return false;
+    if (!programResult) {
+      const dialog = document.createElement('dialog');
+      if (typeof dialog.show !== 'function') return false;
+      programResult = dialog;
+      programResult.className = 'lesson-program-result';
+      programResult.setAttribute('aria-labelledby', 'lesson-program-result-title');
+      programResult.innerHTML = `
+        <header class="lesson-program-result__header">
+          <h2 id="lesson-program-result-title"></h2>
+          <button type="button">關閉並回到程式區</button>
+        </header>
+        <p data-result-previous role="status" hidden>程式或資料已修改。這是上一次的結果，請重新執行確認。</p>
+        <p data-result-feedback></p>
+        <div class="block-program lesson-program-result__content" data-result-content></div>`;
+      const returnToProgram = () => {
+        const heading = resultOwner?.querySelector('[data-program-work] h4');
+        closeProgramResult();
+        showTask(heading);
+      };
+      programResult.querySelector('button').addEventListener('click', returnToProgram);
+      programResult.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        returnToProgram();
+      });
+      document.querySelector('.lesson-book').append(programResult);
+    }
+    if (resultOwner !== simulator) closeProgramResult();
+    resultOwner = simulator;
+    simulator.setAttribute('data-program-floating', '');
+    programResult.querySelector('h2').textContent = title;
+    programResult.querySelector('[data-result-previous]').hidden = true;
+    programResult.querySelector('[data-result-feedback]').textContent = feedback;
+    programResult.querySelector('[data-result-content]').replaceChildren(content.cloneNode(true));
+    if (!programResult.open) programResult.show();
+    if (window.matchMedia('(min-width: 64rem)').matches) showTask(simulator.querySelector('[data-program-work] h4'));
+    programResult.scrollTop = 0;
+    programResult.querySelector('button').focus({ preventScroll: true });
+    return true;
+  }
+
+  function markProgramResultPrevious(simulator) {
+    if (resultOwner === simulator) programResult.querySelector('[data-result-previous]').hidden = false;
+  }
+
+  window.LessonRoute = { start: startWhenReady, teacher, showTask, showProgramResult, markProgramResultPrevious };
 })();

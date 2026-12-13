@@ -246,6 +246,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   background: #fff;
 }
 .block-program input { width: 5rem; }
+.block-program [data-program-variable-name] { width: min(14rem, 100%); }
 .block-program textarea { width: 100%; min-height: 6rem; }
 .block-program__toolbar-note { margin: .8rem 0 .45rem; color: #475569; font-size: .9rem; }
 .block-program__toolbar-hint { margin: .45rem 0; padding: .45rem .65rem; border-left: 3px solid #2563eb; background: #eff6ff; }
@@ -936,7 +937,47 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book__surface .learning-guide__grid:has(.lesson-route__entry) { grid-template-columns: minmax(0, 1fr); }
 .lesson-book__surface .learning-guide__item:has(.lesson-route__entry) { padding: .75rem; }
 .lesson-book .block-program__jump { display: inline-block; }
+.lesson-book .block-program[data-program-guide="variables"] > :is(.block-program__assembly-intro, .block-program__workspace, .block-program__testing),
+.lesson-book .block-program:not([data-program-guide="variables"]) > .block-program__variables,
+[data-program-floating] :is([data-program-comparison], [data-program-result]) { display: none; }
 .lesson-book__surface :is(.lesson-route__msg, .learning-guide__status, .block-program__toolbar-hint) { display: none; }
+.lesson-program-result {
+  position: absolute;
+  z-index: 3;
+  grid-area: 2 / 1 / 3 / 2;
+  inset: auto .6rem .6rem;
+  width: auto;
+  max-width: none;
+  max-height: min(56dvh, calc(100% - 1.2rem));
+  box-sizing: border-box;
+  margin: 0;
+  padding: .85rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #a6bfd8;
+  border-radius: .85rem;
+  background: #fff;
+  color: #334155;
+  box-shadow: 0 10px 36px #16345b40;
+}
+.lesson-program-result__content { margin: 0; padding: 0; border: 0; }
+.lesson-program-result__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+.lesson-program-result__header h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.lesson-program-result__header button { padding: .3rem .55rem; border: 1px solid #93b4d0; border-radius: .45rem; color: #164e82; font-weight: 700; }
+.lesson-program-result [data-result-feedback] { margin-block: .55rem; font-weight: 750; }
+.lesson-program-result [data-result-previous] { margin-block: .55rem; padding: .45rem .6rem; border-radius: .45rem; background: #fff4ce; color: #78350f; }
+@media (min-width: 64rem) {
+  .lesson-book { --lesson-program-result-width: clamp(20rem, 33vw, 30rem); }
+  .lesson-book:has(.lesson-program-result[open]) .lesson-book__viewport {
+    margin-inline-end: calc(var(--lesson-program-result-width) + .6rem);
+  }
+  .lesson-program-result {
+    inset: .6rem .6rem .6rem auto;
+    width: var(--lesson-program-result-width);
+    height: fit-content;
+    max-height: calc(100% - 1.2rem);
+  }
+}
 .lesson-book__footer {
   min-height: 3.55rem;
   padding-bottom: max(.45rem, env(safe-area-inset-bottom));

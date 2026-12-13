@@ -210,23 +210,16 @@
       copyBeforeCheck } = task.toolbar || {};
     root.innerHTML = `
       <h3>${escape(task.title ? `自由組裝｜${task.title}` : '積木實作｜自由組裝')}</h3>
-      <p>拖曳或點選積木來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。先試跑，再用「比對檢查」測所有預設資料。</p>
-      ${task.fields.length > 1 ? '<p>各欄的數值可分開修改，填好後按「執行本組」。</p>' : ''}
-      <div class="block-program__cases">
-        <label>測試資料 <select data-program-case>${task.cases.map(({ name }, index) => `<option value="${index}">${name}</option>`).join('')}</select></label>
-        ${task.fields.map(({ key, label, min, max }) => `<label>${label} <input data-program-value="${key}" type="number" min="${min}" max="${max}" required></label>`).join('')}
-      </div>
-      <p data-program-input></p>
       ${variableNames.length ? `<form class="block-program__variables" data-program-variable-form>
         <h4>建立變數</h4>
-        <p>依積木上的名稱逐一新增。建立後，再用積木存入或讀取數值。</p>
-        <p>本題會用到：${variableNames.map(escape).join('、')}</p>
+        <p class="lesson-question lesson-question--compact" data-question-label="本步任務" data-program-variable-prompt></p>
         <div class="block-program__actions">
-          <label>變數名稱 <input type="text" data-program-variable-name maxlength="40" autocomplete="off" required></label>
+          <label>變數名稱 <input type="text" data-program-variable-name maxlength="40" autocomplete="off" placeholder="輸入變數名稱" required></label>
           <button type="submit">新增變數</button>
         </div>
         <p data-program-variable-status role="status"></p>
       </form>` : ''}
+      <p class="block-program__assembly-intro">拖曳或點選積木來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。先試跑，再用「比對檢查」測所有預設資料。</p>
       <div class="block-program__workspace">
         <div><h4 data-program-palette-heading tabindex="-1">積木工具箱</h4><button type="button" class="block-program__jump" data-program-jump="work">前往程式區</button><div class="block-program__palette">${Object.entries(categories).map(([category, name]) => {
           const group = palette.filter(([, block]) => block.view[0] === category);
@@ -246,8 +239,15 @@
         ${task.loop ? `<p>初始化後，後續積木會放在「重複 ${task.loop.times} 次」中。</p>` : ''}
         <ol data-program-script></ol></div>
       </div>
+      <section class="block-program__testing">
       <h4 data-program-test-heading tabindex="-1">測試與結果</h4>
       <button type="button" class="block-program__jump" data-program-jump="edit">回到程式區</button>
+      ${task.fields.length > 1 ? '<p>各欄的數值可分開修改，填好後按「執行本組」。</p>' : ''}
+      <div class="block-program__cases">
+        <label>測試資料 <select data-program-case>${task.cases.map(({ name }, index) => `<option value="${index}">${name}</option>`).join('')}</select></label>
+        ${task.fields.map(({ key, label, min, max }) => `<label>${label} <input data-program-value="${key}" type="number" min="${min}" max="${max}" required></label>`).join('')}
+      </div>
+      <p data-program-input></p>
       <p class="block-program__toolbar-note">執行本組看一組結果，比對檢查測所有預設資料。清空可重排，複製可把單次或多次結果貼到作業。</p>
       <p class="block-program__toolbar-hint" role="status"><strong>現在要做的事</strong> <span data-program-next></span></p>
       <div class="block-program__actions" data-program-toolbar>
@@ -260,7 +260,8 @@
       <p role="status" data-program-feedback></p>
       <textarea data-program-output aria-label="可複製的積木程式試跑紀錄" rows="5" readonly hidden></textarea>
       <div data-program-comparison></div>
-      <div data-program-result></div>`;
+      <div data-program-result></div>
+      </section>`;
     const script = root.querySelector('[data-program-script]');
     const work = root.querySelector('[data-program-work]');
     root.querySelector('h3').tabIndex = -1;
@@ -396,6 +397,7 @@
       output.hidden = true;
       stage.replaceChildren();
       comparison.replaceChildren();
+      window.LessonRoute?.markProgramResultPrevious?.(root);
       feedback.textContent = message;
       copy.disabled = true;
       updateToolbar();
@@ -550,7 +552,9 @@
         `<li><strong>${escape(name)}｜${result.passed ? '通過' : '再檢查'}</strong>
           ${escape(summary(result))}</li>`).join('')}</ul>${reference}`;
       updateToolbar();
-      window.LessonRoute?.showTask?.(comparison);
+      if (!window.LessonRoute?.showProgramResult?.(root, '比對檢查', feedback.textContent, comparison)) {
+        window.LessonRoute?.showTask?.(comparison);
+      }
     }
 
     function saveEdit(message) {
@@ -840,7 +844,9 @@
       }
       if (result.notes?.length) play(result.notes);
       updateToolbar();
-      window.LessonRoute?.showTask?.(stage);
+      if (!window.LessonRoute?.showProgramResult?.(root, '本組執行結果', feedback.textContent, stage)) {
+        window.LessonRoute?.showTask?.(stage);
+      }
     }
 
     function describeProgram(parent, depth = 0) {
@@ -1035,9 +1041,15 @@
     if (variableForm) {
       const field = variableForm.querySelector('[data-program-variable-name]');
       const status = variableForm.querySelector('[data-program-variable-status]');
+      const prompt = variableForm.querySelector('[data-program-variable-prompt]');
+      const total = missingVariables(task, task.goal, new Set()).length;
       const showDeclarations = (message = '') => {
         const names = declared.size ? [...declared].join('、') : '尚未建立';
         status.textContent = (message ? message + ' ' : '') + '已建立的變數：' + names + '。';
+        const remaining = missingVariables(task, task.goal, declared);
+        prompt.innerHTML = remaining.length
+          ? `輸入 <mark class="quiz-keyword">${escape(remaining[0])}</mark>（${total - remaining.length + 1}／${total}），再按 <strong>新增變數</strong>。`
+          : '變數已備妥。請從積木工具箱開始組裝。';
       };
       showDeclarations();
       variableForm.addEventListener('submit', event => {
@@ -1056,7 +1068,9 @@
           saveDraft();
           render();
         }
-        field.focus();
+        if (root.getAttribute?.('data-program-guide') === 'palette' && document.body?.classList.contains('lesson-book-active')) {
+          window.LessonRoute?.showTask?.(root.querySelector('[data-program-palette-heading]'));
+        } else field.focus();
       });
     }
     caseSelect.addEventListener('change', () => { changeCase(); saveDraft(); });

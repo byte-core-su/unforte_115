@@ -402,13 +402,16 @@ test('creating variables unlocks dependent blocks and preserves an existing draf
       get('[data-program-variable-name]').value = name;
       get('[data-program-variable-form]').submit({ preventDefault() {} });
     };
-    return { root, palette, flags, click, declare, feedback: get('[data-program-feedback]'), status: get('[data-program-variable-status]') };
+    return { root, palette, flags, click, declare, feedback: get('[data-program-feedback]'),
+      status: get('[data-program-variable-status]'), prompt: get('[data-program-variable-prompt]') };
   }
 
   const fresh = mount();
   assert.match(fresh.root.innerHTML, /新增變數/);
+  assert.match(fresh.prompt.innerHTML, /<mark class="quiz-keyword">A<\/mark>（1／3）/);
   assert.ok(fresh.palette.every(block => block.disabled && !block.draggable));
   fresh.declare('Ｂ');
+  assert.match(fresh.prompt.innerHTML, /<mark class="quiz-keyword">A<\/mark>（2／3）/);
   assert.equal(fresh.palette[1].disabled, false);
   assert.equal(fresh.palette[1].draggable, true);
   assert.equal(fresh.palette[2].disabled, true);
@@ -425,6 +428,7 @@ test('creating variables unlocks dependent blocks and preserves an existing draf
   assert.deepEqual(Array.from(saved.blocks), Array.from(task.goal));
   assert.deepEqual(Array.from(saved.variables), Array.from(task.variables));
   const resumed = mount(saved);
+  assert.match(resumed.prompt.innerHTML, /從積木工具箱開始組裝/);
   assert.match(resumed.status.textContent, /已建立的變數：A、B、平均數/);
   await resumed.click('data-program-compare');
   assert.ok(resumed.flags.has('data-program-passed'));
