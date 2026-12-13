@@ -193,8 +193,8 @@
     document.body.append(book);
     document.body.classList.add('lesson-book-active');
 
-    const indivisible = '[data-book-unit], h1, h2, h3, h4, h5, p, label, button, summary, svg, img, video, iframe, canvas, pre, li:not(.block-program__c), tr';
-    const panels = '.lesson-route, .learning-guide__card, .learning-guide__item, .lesson-preview, .lesson-question, .lesson-next-case, .lesson-route__response, .lesson-route__requirements, .block-program, .block-program__category, .curriculum-lab__card, .curriculum-lab__result, .adaptive-practice__card, .sim-window, article, section, details, fieldset, form, table, [class*="rounded"][class*="border"]';
+    const indivisible = '[data-book-unit], .block-program, h1, h2, h3, h4, h5, p, label, button, summary, svg, img, video, iframe, canvas, pre, li:not(.block-program__c), tr';
+    const panels = '.lesson-route, .learning-guide__card, .learning-guide__item, .lesson-preview, .lesson-question, .lesson-next-case, .lesson-route__response, .lesson-route__requirements, .curriculum-lab__card, .curriculum-lab__result, .adaptive-practice__card, .sim-window, article, section, details, fieldset, form, table, [class*="rounded"][class*="border"]';
     let pages = [{ start: 0, end: 0 }];
     let page = 0;
     let size = 1;
@@ -229,6 +229,7 @@
     function measure(keepFocus = true) {
       const oldStart = pages[page].start;
       const oldTop = viewport.scrollTop;
+      const wasScrollable = viewport.hasAttribute('data-book-scroll');
       size = Math.max(1, viewport.clientHeight);
       const rect = content.getBoundingClientRect();
       const length = Math.max(1, Math.ceil(rect.height));
@@ -262,7 +263,7 @@
       if (pages[0].end <= size) pages[0].start = 0;
       spacer.style.height = `${Math.max(0, pages.at(-1).start + size - length, pages.at(-1).end - length)}px`;
       show(pageAt(oldStart + 6), oldTop);
-      if (keepFocus) reveal(document.activeElement);
+      if (keepFocus && !wasScrollable) reveal(document.activeElement);
     }
     function update() {
       if (refresher) return;
@@ -307,6 +308,8 @@
     });
     content.addEventListener('focusin', event => reveal(event.target));
     content.addEventListener('lessonbookreveal', event => {
+      // A result may have been inserted below the last measured page boundary.
+      measure(false);
       if (reveal(event.target)) event.preventDefault();
     });
     viewport.addEventListener('scroll', () => {

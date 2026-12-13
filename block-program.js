@@ -241,10 +241,13 @@
         </div>` : ''}</div></div>
         <div data-program-work><h4 tabindex="-1">程式區・自由組裝</h4>
         <button type="button" class="block-program__jump" data-program-jump="palette">回到積木區</button>
+        <button type="button" class="block-program__jump" data-program-jump="test">前往測試與結果</button>
         <p>把積木拖出下方虛線框再放開，即可移除。</p>
         ${task.loop ? `<p>初始化後，後續積木會放在「重複 ${task.loop.times} 次」中。</p>` : ''}
         <ol data-program-script></ol></div>
       </div>
+      <h4 data-program-test-heading tabindex="-1">測試與結果</h4>
+      <button type="button" class="block-program__jump" data-program-jump="edit">回到程式區</button>
       <p class="block-program__toolbar-note">執行本組看一組結果，比對檢查測所有預設資料。清空可重排，複製可把單次或多次結果貼到作業。</p>
       <p class="block-program__toolbar-hint" role="status"><strong>現在要做的事</strong> <span data-program-next></span></p>
       <div class="block-program__actions" data-program-toolbar>
@@ -269,6 +272,8 @@
     };
     root.querySelector('[data-program-jump="work"]').addEventListener('click', () => jumpTo(work.querySelector('h4')));
     root.querySelector('[data-program-jump="palette"]').addEventListener('click', () => jumpTo(root.querySelector('[data-program-palette-heading]')));
+    root.querySelector('[data-program-jump="test"]').addEventListener('click', () => jumpTo(root.querySelector('[data-program-test-heading]')));
+    root.querySelector('[data-program-jump="edit"]').addEventListener('click', () => jumpTo(work.querySelector('h4')));
     const feedback = root.querySelector('[data-program-feedback]');
     const stage = root.querySelector('[data-program-result]');
     const comparison = root.querySelector('[data-program-comparison]');

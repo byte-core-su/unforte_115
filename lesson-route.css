@@ -982,7 +982,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book__footer nav button[data-book-next]:enabled { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
 .lesson-book__footer nav button:disabled { opacity: .45; cursor: default; }
 .lesson-book [data-book-page] { min-width: 2.6rem; text-align: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
-.lesson-book [data-book-overflow]::after { display: block; content: '本頁可捲動'; color: #475569; font-size: .65rem; }
+.lesson-book [data-book-overflow]::after { display: block; content: '本頁可上下捲動'; color: #475569; font-size: .65rem; }
 .lesson-book :is(.lesson-book__progress, .lesson-book__assistant) > summary { list-style: none; white-space: nowrap; }
 .lesson-book :is(.lesson-book__progress, .lesson-book__assistant) > summary::-webkit-details-marker { display: none; }
 .lesson-book__progress > .lesson-route {
