@@ -100,6 +100,11 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   color: #fff;
 }
 .lesson-preview figure { margin: .65rem 0 0; }
+.lesson-preview__timeline { display: flex; align-items: center; gap: .65rem; margin-top: .4rem; }
+.lesson-preview__timeline input { flex: 1; min-width: 0; min-height: 2.3rem; margin: 0; accent-color: #15578e; cursor: pointer; }
+.lesson-preview__timeline input:focus-visible { outline: 2px solid #2563eb; outline-offset: .12rem; }
+.lesson-preview__timeline span { font-size: .82rem; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lesson-preview__watch { margin: 0; color: #334155; font-size: .84rem; }
 .lesson-preview__stage {
   display: grid;
   min-height: 6.75rem;
@@ -121,8 +126,6 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-preview figcaption { display: grid; margin-top: .45rem; color: #334155; font-size: .92rem; line-height: 1.55; }
 .lesson-preview [data-preview-line] { grid-area: 1 / 1; }
 .lesson-preview :is([data-preview-frame], [data-preview-line])[aria-hidden="true"] { visibility: hidden; opacity: 0; }
-.lesson-preview__progress { height: .28rem; margin-top: .45rem; overflow: hidden; border-radius: 1rem; background: #dbe6f3; }
-.lesson-preview__progress > span { display: block; width: 100%; height: 100%; background: #15578e; transform: scaleX(0); transform-origin: left; }
 .lesson-preview :is(.lesson-preview__metric, .lesson-preview__sequence, .lesson-preview__plot, .lesson-preview__output) {
   display: grid;
   align-content: center;
@@ -164,6 +167,15 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   font-variant-numeric: tabular-nums;
 }
 .lesson-preview__sequence .is-active { color: #fff; background: #15578e; border-color: #15578e; }
+.lesson-preview__music { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.lesson-preview__music .lesson-preview__indexed,
+.lesson-preview__music > .lesson-preview__sequence:last-child { grid-column: 1 / -1; }
+.lesson-preview__music .lesson-preview__metric strong { font-size: .98rem; }
+.lesson-preview__indexed ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lesson-preview__indexed li { min-width: 0; padding: .18rem .15rem; }
+.lesson-preview__indexed li span, .lesson-preview__indexed li strong { display: block; }
+.lesson-preview__indexed li span { font-size: .76rem; }
+.lesson-preview__indexed li strong { font-size: 1.08rem; }
 .lesson-preview__table { border-collapse: collapse; background: #fff; font-size: .85rem; }
 .lesson-preview__table :is(th, td) { padding: .25rem .4rem; border-bottom: 1px solid #d8e2ef; text-align: start; }
 .lesson-preview__plot svg { display: block; width: 100%; height: 6.8rem; }

@@ -227,7 +227,7 @@ for (const page of pages) {
   assert.equal(teacherFinish.href, `1150${page[4]}00.html`);
 }
 
-// Exercise the preview playback clock and its skip controls without waiting in real time.
+// Exercise the preview clock and the first-view requirement without waiting in real time.
 {
   let now = 0;
   let frameId = 0;
@@ -242,18 +242,26 @@ for (const page of pages) {
     const handlers = new Map();
     return {
       dataset: {}, style: {}, classList: { add() {}, remove() {} },
-      setAttribute() {}, removeAttribute() {}, toggleAttribute() {}, querySelectorAll: () => [],
-      addEventListener: (type, callback) => handlers.set(type, callback), click: () => handlers.get('click')?.()
+      get valueAsNumber() { return Number(this.value); },
+      setAttribute(name, value) { this[name] = value; },
+      removeAttribute(name) { delete this[name]; },
+      toggleAttribute() {}, querySelectorAll: () => [],
+      addEventListener: (type, callback) => handlers.set(type, callback),
+      click: () => handlers.get('click')?.(), input: () => handlers.get('input')?.()
     };
   }
   const document = {
     hidden: false, addEventListener(_name, callback) { this.visibility = callback; },
     createElement() {
       const root = node();
-      const buttons = new Map(['play', 'finish', 'progress'].map(name => [`[data-preview-${name}]`, node()]));
-      root.querySelector = selector => buttons.get(selector);
-      root.querySelectorAll = selector => [...root.innerHTML.matchAll(new RegExp(`<\\w+\\b[^>]*\\s${selector.slice(1, -1)}(?:="([^"]+)")?(?=\\s|>)[^>]*>`, 'g'))]
-        .map(match => Object.assign(node(), { disabled: /\sdisabled(?=\s|>)/.test(match[0]), dataset: { previewChapter: match[1] } }));
+      const controls = new Map(['play', 'finish', 'seek', 'time', 'watch'].map(name => [`[data-preview-${name}]`, node()]));
+      const groups = new Map();
+      root.querySelector = selector => controls.get(selector);
+      root.querySelectorAll = selector => {
+        if (!groups.has(selector)) groups.set(selector, [...root.innerHTML.matchAll(new RegExp(`<\\w+\\b[^>]*\\s${selector.slice(1, -1)}(?:="([^"]+)")?(?=\\s|>)[^>]*>`, 'g'))]
+          .map(match => Object.assign(node(), { disabled: /\sdisabled(?=\s|>)/.test(match[0]), dataset: { previewChapter: match[1] } })));
+        return groups.get(selector);
+      };
       return root;
     }
   };
@@ -271,20 +279,36 @@ for (const page of pages) {
   window.LessonPreview.mount('1150801.html', host);
   assert.match(host.preview.innerHTML, /變數「最後登記」<\/span><strong>導航晶片<\/strong>[\s\S]*?清單「登記紀錄」/);
   assert.match(host.preview.innerHTML, /變數「最後登記」<\/span><strong>補給包<\/strong>[\s\S]*?<li>🔫 雷射光槍<\/li><li>導航晶片<\/li><li class="is-active">補給包<\/li>/);
+  window.LessonPreview.mount('1150802.html', host);
+  assert.match(host.preview.innerHTML, /索引加 1｜1 → 2/);
+  assert.match(host.preview.innerHTML, /沒有可讀的下一項，迴圈停止/);
+  assert.match(host.preview.innerHTML, /只替換第 3 項<\/span><strong>67 → 69/);
   let completions = 0;
   const preview = window.LessonPreview.mount('1150702.html', host, { required: true, onComplete: () => completions++ });
   assert.match(host.preview.innerHTML, /6 ÷ 3 ＝ 2/);
   assert.match(host.preview.innerHTML, /平均達到 3 嗎？[\s\S]*?未達標/);
-  const chapter = host.preview.querySelectorAll('[data-preview-chapter]').at(-1);
+  const chapters = host.preview.querySelectorAll('[data-preview-chapter]');
+  const chapter = chapters.at(-1);
   const play = host.preview.querySelector('[data-preview-play]');
   const finish = host.preview.querySelector('[data-preview-finish]');
-  assert.equal(chapter.disabled, true);
+  const seek = host.preview.querySelector('[data-preview-seek]');
+  assert.equal(chapter.disabled, false);
   chapter.click();
+  assert.ok(seek.valueAsNumber > 0);
+  assert.equal(chapter['aria-current'], 'step');
   assert.equal(frames.size, 0);
   play.click();
   assert.equal(finish.disabled, true);
-  finish.click();
+  advance(60000);
+  assert.equal(completions, 0, 'jumping to and playing the last chapter leaves the preceding chapters unfinished');
+  assert.equal(play.textContent, '補看未播放處');
+  play.click();
   advance(500);
+  play.click();
+  const paused = seek.valueAsNumber;
+  advance(60000);
+  assert.equal(seek.valueAsNumber, paused, 'pausing preserves position');
+  play.click();
   assert.equal(completions, 0);
   document.hidden = true;
   document.visibility();
@@ -292,10 +316,16 @@ for (const page of pages) {
   document.hidden = false;
   document.visibility();
   advance(500);
+  assert.equal(seek.valueAsNumber, paused + 500, 'background time is excluded from playback');
   assert.equal(completions, 0);
   preview.setVisible(false);
   assert.equal(completions, 0);
   preview.setVisible(true);
+  seek.value = '0';
+  seek.input();
+  assert.equal(chapters[0]['aria-current'], 'step');
+  advance(60000);
+  assert.equal(completions, 0, 'scrubbing does not count as playback');
   play.click();
   advance(60000);
   assert.equal(completions, 1);

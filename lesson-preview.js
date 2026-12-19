@@ -99,6 +99,49 @@
     });
   }
 
+  function melodyPreview([before, after]) {
+    const notes = before.notes;
+    const noteList = (label, items, position) => `
+      <div class="lesson-preview__sequence lesson-preview__indexed">
+        <span>${text(label)}</span>
+        <ol>${items.map((note, index) => `<li${index + 1 === position ? ' class="is-active" aria-current="step"' : ''}>
+          <span>第 ${index + 1} 項</span><strong>${text(note)}</strong>
+        </li>`).join('')}</ol>
+      </div>`;
+    const traversal = (position, action, played = []) => `<div class="lesson-preview__music">
+      ${noteList('音符清單', notes, position)}
+      ${metric('索引｜現在讀第幾項', position)}
+      ${metric('程式現在做什麼', action)}
+      ${tiles('已播放的音符', played.length ? played : ['尚未播放'])}
+    </div>`;
+    const setup = '看懂清單';
+    const walk = '逐項播放';
+    const stop = '讀完停止';
+    const compare = '替換第 3 項';
+    return [
+      frame(traversal(1, '把索引設為 1'),
+        '格子上方是項次，下方是音符值。索引是「現在讀第幾項」，從第 1 項開始。', 4, setup),
+      ...before.rows.flatMap(([position, note]) => {
+        const played = notes.slice(0, position);
+        return [
+          frame(traversal(position, `播放音符 ${note}`, played),
+            `索引是 ${position}，取出清單第 ${position} 項的音符值 ${note}，播放一次。${position === 2 ? '前兩項的音符值相同，仍然各播一次。' : ''}`,
+            position === 2 ? 3.4 : 2.6, walk),
+          frame(traversal(position + 1, `索引加 1｜${position} → ${position + 1}`, played),
+            position === notes.length
+              ? `播完第 ${notes.length} 項，索引加 1。清單只有 ${notes.length} 項，沒有可讀的下一項，迴圈停止。`
+              : `播放完才把索引加 1。下一圈會讀第 ${position + 1} 項。`,
+            position === notes.length ? 4 : 1.8, position === notes.length ? stop : walk)
+        ];
+      }),
+      frame(`<div class="lesson-preview__music">
+        ${noteList('原本的清單', notes, 3)}
+        ${noteList('換音後的清單', after.notes, 3)}
+        ${metric('只替換第 3 項', `${notes[2]} → ${after.notes[2]}`)}
+      </div>`, `把第 3 項換成 ${after.notes[2]}。清單長度和讀取順序都一樣，所以第二次播放時只有第 3 個音不同。`, 5, compare)
+    ];
+  }
+
   const previews = {
     '1150701.html': [8, ([run]) => [
       frame(plot('角色移動的路徑', run, 0) + metric('移動前的 x 座標', 0), '點綠旗，讓程式開始。'),
@@ -198,19 +241,20 @@
           '找到第一筆符合的資料就停；走到最後仍沒找到，才顯示找不到。', 3.5)
       ];
     }],
-    '1150802.html': [9, ([before, after]) => [
-      frame(tiles('原本的音符清單', before.notes), '播放時，依序讀取清單裡的音符。'),
-      ...before.notes.map((note, index) => frame(tiles('原本的音符清單', before.notes, index), `讀第 ${index + 1} 項：音符值 ${note}。`)),
-      frame(tiles('改了第 3 項', after.notes, 2), '這一次只換第 3 個音。'),
-      frame(tiles('原本', before.notes, 2) + tiles('改完後', after.notes, 2), '比對音符值就能看出哪一項變了。到實作時，也可以播放聽差別。')
-    ]],
-    '1150803.html': [10, ([run, , empty]) => [
-      frame(tiles('能源清單', run.input.data), '暖身時，每輪把「序號」加進「累加值」。換成能源清單，就把每一項讀到的值加進總和。'),
-      ...run.rows.map(([index, value, total], offset) => frame(
-        table(['項次', '讀到的值', '累計總和'], run.rows.slice(0, offset + 1)),
-        `讀到第 ${index} 項的 ${value}，累計總和變成 ${total}。`)),
-      frame(output(run.text) + metric('用總和除以筆數', `${run.total} ÷ ${run.rows.length}`) + output(empty.text),
-        '有資料時，用總和除以筆數。清單是空的，就顯示提示並停止計算。')
+    '1150802.html': [null, melodyPreview],
+    '1150803.html': [null, ([run, , empty]) => [
+      frame(tiles('能源清單', run.input.data) + metric('總和從 0 開始', 0),
+        '先把總和設為 0。清單有幾筆，就從第一項開始讀幾次。', 3.5, '逐項累加'),
+      ...run.rows.map(([index, value, total], offset) => {
+        const previous = run.rows[offset - 1]?.[2] ?? 0;
+        return frame(tiles('能源清單', run.input.data, offset) +
+          metric('舊總和 ＋ 這次讀到的值', `${previous} ＋ ${value} ＝ ${total}`),
+          `讀第 ${index} 項。把 ${value} 加進舊總和 ${previous}，新的總和是 ${total}。`, 3.2, '逐項累加');
+      }),
+      frame(metric('總和 ÷ 資料筆數', `${run.total} ÷ ${run.rows.length}`) + output(run.text),
+        '讀完所有資料後，才用總和除以筆數並輸出平均。', 4, '算平均'),
+      frame(metric('資料筆數', 0) + output(empty.text),
+        '遇到空清單，程式在做除法前先停止，並顯示「沒有資料，無法計算平均」。', 4, '空清單')
     ]],
     '1150804.html': [11, ([run]) => [
       frame(metric('抽取前的候選人數', run.rows[0][2].split(' → ')[0]), '先從候選清單抽一名隊員。'),
@@ -284,8 +328,8 @@
       const action = dense ? .75 : .62;
       return standardSeconds * 1000 * (intro + action * (index - 1) / (frames.length - 2));
     });
-    const seconds = standardSeconds || Math.round(total);
-    const duration = (standardSeconds || total) * 1000;
+    const duration = Math.round((standardSeconds || total) * 1000);
+    const seconds = Math.ceil(duration / 1000);
     const root = document.createElement('section');
     root.className = 'lesson-preview';
     root.setAttribute('aria-labelledby', 'lesson-preview-title');
@@ -298,11 +342,15 @@
         </div>
       </header>
       ${chapters.length ? `<div class="lesson-preview__chapters" role="group" aria-label="示範段落">${chapters.map(chapter =>
-        `<button type="button" data-preview-chapter="${text(chapter)}" aria-label="從${text(chapter)}開始播放"${required ? ' disabled' : ''}>${text(chapter)}</button>`).join('')}</div>` : ''}
+        `<button type="button" data-preview-chapter="${text(chapter)}" aria-label="跳到${text(chapter)}">${text(chapter)}</button>`).join('')}</div>` : ''}
+      <div class="lesson-preview__timeline">
+        <input type="range" min="0" max="${duration}" step="any" value="0" aria-label="動畫播放進度" data-preview-seek>
+        <span data-preview-time aria-hidden="true"></span>
+      </div>
+      <p class="lesson-preview__watch" role="status" data-preview-watch${required ? '' : ' hidden'}>第一次請看完各段。可以跳轉，稍後再補看跳過的片段。</p>
       <figure>
         <div class="lesson-preview__stage" data-preview-stage>${frames.map(({ visual }) =>
           `<div class="lesson-preview__frame" data-preview-frame aria-hidden="true">${visual}</div>`).join('')}</div>
-        <div class="lesson-preview__progress" aria-hidden="true"><span data-preview-progress></span></div>
         <figcaption data-preview-caption>${frames.map(({ caption }) =>
           `<span data-preview-line aria-hidden="true">${text(caption)}</span>`).join('')}</figcaption>
       </figure>`;
@@ -312,13 +360,17 @@
     const chapterButtons = [...root.querySelectorAll('[data-preview-chapter]')];
     const views = [...root.querySelectorAll('[data-preview-frame]')];
     const lines = [...root.querySelectorAll('[data-preview-line]')];
-    const progress = root.querySelector('[data-preview-progress]');
-    const last = frames.length - 1;
+    const timeline = root.querySelector('[data-preview-seek]');
+    const clock = root.querySelector('[data-preview-time]');
+    const watch = root.querySelector('[data-preview-watch]');
+    const watched = [];
     let request = null;
-    let pausedAt = null;
+    let playing = false;
     let completed = !required;
     let active = -1;
-    let started;
+    let elapsed = 0;
+    let startedAt;
+    let startedFrom;
     let reducedMotion;
     let drawings = [];
     let motions = [];
@@ -375,7 +427,7 @@
         line.style.strokeDasharray = '1 1';
         line.style.strokeLinecap = 'round';
         // Flush static paths once. Only paths being drawn enter the per-frame loop.
-        if (playing && !reducedMotion && from !== to) return [path];
+        if (!reducedMotion && from !== to) return [path];
         drawPath(path, to);
         return [];
       });
@@ -393,82 +445,117 @@
       });
     }
 
-    function setProgress(fraction) {
-      progress.style.transform = `scaleX(${fraction})`;
+    function timeLabel(value) {
+      const whole = Math.floor(value);
+      return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
     }
 
-    function finish() {
+    function renderAt(position, animate = false) {
+      elapsed = position;
+      const index = boundaries.findLastIndex(start => start <= elapsed);
+      show(index, animate);
+      const fraction = (elapsed - boundaries[index]) / ((boundaries[index + 1] ?? duration) - boundaries[index]);
+      draw(Math.min(1, fraction));
+      timeline.value = String(elapsed);
+      const label = `${timeLabel(elapsed === duration ? seconds : elapsed / 1000)} / ${timeLabel(seconds)}`;
+      if (clock.textContent !== label) {
+        clock.textContent = label;
+        timeline.setAttribute('aria-valuetext', label);
+      }
+    }
+
+    function recordPlayback(from, to) {
+      if (completed || to <= from) return;
+      const index = watched.findIndex(([, end]) => end >= from);
+      if (index === -1) watched.push([from, to]);
+      else {
+        let next = index;
+        while (next < watched.length && watched[next][0] <= to) {
+          from = Math.min(from, watched[next][0]);
+          to = Math.max(to, watched[next][1]);
+          next++;
+        }
+        watched.splice(index, next - index, [from, to]);
+      }
+      if (watched[0][0] === 0 && watched[0][1] === duration) {
+        completed = true;
+        watch.textContent = '各段都已看完，可以開始課程。';
+        finishButton.disabled = false;
+        onComplete?.();
+      }
+    }
+
+    function updatePlayButton() {
+      play.textContent = playing ? '暫停' : elapsed === duration
+        ? completed ? '重播範例' : '補看未播放處'
+        : elapsed ? '繼續播放' : `播放範例（${seconds} 秒）`;
+    }
+
+    function stopClock() {
       if (request !== null) cancelAnimationFrame(request);
       request = null;
-      pausedAt = null;
+    }
+
+    function pause() {
+      stopClock();
+      playing = false;
       root.classList.remove('is-playing');
-      if (document.activeElement === finishButton) play.focus();
-      finishButton.disabled = true;
-      play.textContent = `重播範例（${seconds} 秒）`;
-      show(last);
-      setProgress(1);
+      motions.forEach(animation => animation.finish());
+      updatePlayButton();
     }
 
     function tick(now) {
-      const elapsed = Math.max(0, now - started);
-      if (elapsed >= duration) {
-        finish();
-        if (!completed) {
-          completed = true;
-          chapterButtons.forEach(button => { button.disabled = false; });
-          onComplete?.();
-        }
-        return;
-      }
-      let index = active;
-      while (index < last && elapsed >= boundaries[index + 1]) index++;
-      if (index !== active) {
-        draw(1);
-        show(index, true);
-      }
-      if (drawings.length) {
-        const span = boundaries[index + 1] - boundaries[index];
-        draw(Math.min(1, Math.max(0, (elapsed - boundaries[index]) / span)));
-      }
-      setProgress(elapsed / duration);
-      request = requestAnimationFrame(tick);
+      const position = Math.min(duration, Math.max(elapsed, startedFrom + now - startedAt));
+      recordPlayback(elapsed, position);
+      renderAt(position, true);
+      if (position === duration) pause();
+      else request = requestAnimationFrame(tick);
     }
 
-    function startPlayback(index) {
-      if (request !== null) cancelAnimationFrame(request);
-      reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function startClock() {
+      startedFrom = elapsed;
+      startedAt = performance.now();
+      if (!document.hidden) request = requestAnimationFrame(tick);
+    }
+
+    function seek(position) {
+      stopClock();
+      motions.forEach(animation => animation.cancel());
+      motions = [];
+      if (position === duration) pause();
+      renderAt(position);
+      if (playing) startClock();
+      updatePlayButton();
+    }
+
+    play.addEventListener('click', () => {
+      if (playing) { pause(); return; }
+      if (elapsed === duration) {
+        const firstUnwatched = watched[0]?.[0] === 0 ? watched[0][1] : 0;
+        seek(completed ? 0 : firstUnwatched);
+      }
+      playing = true;
       root.classList.add('is-playing');
-      play.textContent = '從頭播放';
-      finishButton.disabled = !completed;
-      show(index, true);
-      draw(0);
-      setProgress(boundaries[index] / duration);
-      started = performance.now() - boundaries[index];
-      pausedAt = document.hidden ? performance.now() : null;
-      request = pausedAt === null ? requestAnimationFrame(tick) : null;
-    }
-
-    play.addEventListener('click', () => startPlayback(0));
-    chapterButtons.forEach(button => button.addEventListener('click', () => {
-      if (completed) startPlayback(frames.findIndex(frame => frame.chapter === button.dataset.previewChapter));
-    }));
-    finishButton.addEventListener('click', () => { if (completed) finish(); });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && request !== null) {
-        cancelAnimationFrame(request);
-        request = null;
-        pausedAt = performance.now();
-      } else if (!document.hidden && pausedAt !== null) {
-        started += performance.now() - pausedAt;
-        pausedAt = null;
-        request = requestAnimationFrame(tick);
-      }
+      updatePlayButton();
+      startClock();
     });
+    chapterButtons.forEach(button => button.addEventListener('click', () => {
+      seek(boundaries[frames.findIndex(frame => frame.chapter === button.dataset.previewChapter)]);
+    }));
+    timeline.addEventListener('input', () => seek(timeline.valueAsNumber));
+    finishButton.addEventListener('click', () => { if (completed) seek(duration); });
+    document.addEventListener('visibilitychange', () => {
+      if (!playing) return;
+      if (document.hidden) stopClock();
+      else if (request === null) startClock();
+    });
+    reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    finishButton.disabled = !completed;
     host.append(root);
-    show(last);
+    renderAt(0);
     return {
       setVisible(visible) {
-        if (!visible && (request !== null || pausedAt !== null)) finish();
+        if (!visible && playing) pause();
         root.hidden = !visible;
       }
     };
