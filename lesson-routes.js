@@ -352,6 +352,7 @@
       { title: '讀懂清單點播', anchors: ['#melody-index-check', { up: '#route-song-library' }, { up: '#song-title' }],
         parts: [
           { title: '讀懂音符程式', todo: '對照題目上方的〈小星星〉範例，把[[第一次讀的位置]]和[[播完兩個音後要讀的位置]]分別填入第 1、2 題。',
+            nextLabel: '開始播放',
             activity: achieved('#melody-index-check', '在第 1、2 題各填一個項次，再按「檢查兩題答案」。'),
             taskActions: [press('#melody-index-verify', { label: '核對' })] },
           { title: '播放清單並記錄音符', todo: '選一首曲目，按「依序播放清單」，記下依序亮起的前四個音。', anchorCount: 2,

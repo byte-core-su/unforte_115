@@ -166,6 +166,7 @@
               <button type="button" data-book-more hidden>看提示</button>
               <button type="button" data-action="flow-hint" aria-haspopup="dialog" hidden>流程圖提示</button>
             </div>
+            <div data-book-checklist></div>
           </div>
         </details>
         <p class="lesson-book__glance" aria-hidden="true"></p>
@@ -830,7 +831,10 @@
       if (!atEnd() && regions.length) {
         // Keep the route controls at the same width as the activity's outer container.
         if (regions[0].previousElementSibling !== panel) regions[0].before(panel);
-        const slot = completionSlot();
+        const step = viewedStep();
+        const checklistOnly = book && viewing === null && !step.optional &&
+          (hasNextPart() || (!step.response && !step.submission));
+        const slot = checklistOnly ? book.assistant.querySelector('[data-book-checklist]') : completionSlot();
         const last = regions.at(-1);
         if (slot) {
           if (completion.parentElement !== slot) slot.append(completion);
@@ -1345,7 +1349,7 @@
     progress.addEventListener('click', handleClick);
     panel.addEventListener('click', handleClick);
     completion.addEventListener('click', handleClick);
-    book?.assistant.addEventListener('click', handleClick);
+    book?.assistant.querySelector('[data-action="flow-hint"]').addEventListener('click', handleClick);
     book?.content.addEventListener('lessonbookadvance', () => {
       if (viewing === null && !completion.hidden && updateCompletion()) {
         completion.querySelector('[data-action="done"]')?.click();

@@ -1,0 +1,300 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { once } = require('node:events');
+const { chromium } = require('playwright-core');
+const { createPreviewServer } = require('./preview.cjs');
+const { loadLayoutAssets } = require('./lesson-layout-assets.cjs');
+const { files } = require('../modules/registry.json');
+
+const lessons = files.map(file => require(path.join('..', 'modules', file)));
+const desktop = { width: 1366, height: 840 };
+const phone = { width: 390, height: 720 };
+const narrow = { width: 320, height: 600 };
+const viewport = '.lesson-book__viewport';
+const nextPage = '[data-book-next]';
+const continueStep = '[data-action="done"]';
+
+function seedLesson({ anchor, submission }) {
+  Object.defineProperty(window, 'LessonRoute', {
+    configurable: true,
+    set(api) {
+      Object.defineProperty(window, 'LessonRoute', { configurable: true, writable: true, value: api });
+      const start = api.start;
+      api.start = config => {
+        const key = 'unforte:lesson:v1:' + location.pathname;
+        localStorage.removeItem(key);
+        if (anchor || submission) {
+          const current = config.steps.findIndex(step => submission
+            ? step.submission
+            : step.anchors?.some(locator => locator === anchor || locator.up === anchor) ||
+              step.parts?.some(section => section.anchors?.includes(anchor)));
+          if (current < 1) throw Error('找不到巡檢步驟 ' + (anchor || '離堂任務'));
+          const version = JSON.stringify(config.steps.map(step => [step.title, step.anchors, Boolean(step.optional)]));
+          localStorage.setItem(key, JSON.stringify({ route: { current, startAt: 1, version } }));
+        }
+        start(config);
+      };
+    }
+  });
+}
+
+async function frame(page) {
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
+async function place(page, selector) {
+  const target = page.locator(selector).first();
+  await target.waitFor();
+  await target.evaluate(element => window.LessonRoute.showTask(element));
+  await frame(page);
+}
+
+async function onPage(page, selectors) {
+  const outside = await page.evaluate(({ viewport, selectors }) => {
+    const bounds = document.querySelector(viewport).getBoundingClientRect();
+    return selectors.flatMap(selector => {
+      const element = document.querySelector(selector);
+      if (!element?.getClientRects().length || getComputedStyle(element).visibility === 'hidden') return [`${selector} 找不到或隱藏`];
+      const box = element.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0 || box.left < bounds.left - 2 || box.right > bounds.right + 2 ||
+        box.top < bounds.top - 2 || box.bottom > bounds.bottom + 2) return [`${selector} 超出版面`];
+      if (element.matches('button, input, select, textarea, summary')) {
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        if (!element.contains(hit)) return [`${selector} 遭遮擋`];
+      }
+      return [];
+    });
+  }, { viewport, selectors });
+  assert.ok(!outside.length, `題目、參考資料或作答區被分開或裁切（${outside.join('、')}）`);
+}
+
+async function flipsStayInStep(page) {
+  const step = page.locator('.lesson-book__step');
+  const label = await step.textContent();
+  let turns = 0;
+  do {
+    const status = await page.locator(viewport).evaluate(book => {
+      const frame = book.getBoundingClientRect();
+      const horizontal = document.documentElement.scrollWidth <= window.innerWidth + 2;
+      const content = [...book.querySelectorAll('h1,h2,h3,h4,h5,h6,p,summary,button,input,select,textarea,pre,img,svg,video,canvas,li,td')]
+        .some(element => {
+          const box = element.getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && box.bottom > frame.top + 1 && box.top < frame.bottom - 1 &&
+            getComputedStyle(element).visibility === 'visible';
+        });
+      return { horizontal, content };
+    });
+    const number = await page.locator('[data-book-page]').textContent();
+    assert.ok(status.horizontal, `教材第 ${number} 頁超出螢幕寬度`);
+    assert.ok(status.content, `教材第 ${number} 頁空白`);
+    assert.equal(await step.textContent(), label, '教材翻頁跳到了另一個課程步驟');
+    if (await page.locator(nextPage).isDisabled()) return;
+    await page.locator(nextPage).click();
+    await frame(page);
+  } while (++turns < 32);
+  throw Error('本步超過 32 頁或翻頁停在原處');
+}
+
+async function opening(page) {
+  await page.locator('[data-preview-seek]').waitFor();
+  assert.ok(await page.locator('[data-lesson-start]').isDisabled(), '第一次觀看可跳過開頭動畫');
+  await flipsStayInStep(page);
+  await place(page, '[data-preview-seek]');
+  await onPage(page, ['[data-preview-seek]']);
+}
+
+async function practice(page) {
+  await place(page, '.adaptive-practice__check');
+  await onPage(page, ['.adaptive-practice__question', '.adaptive-practice__choices', '.adaptive-practice__check']);
+  assert.ok(await page.locator('.adaptive-practice__choices input').count() >= 2, '練習題沒有可選答案');
+}
+
+async function submission(page) {
+  await place(page, '[data-response]');
+  await onPage(page, ['label[for="lesson-route-response"]', '#lesson-route-answer-format', '[data-response]']);
+  assert.ok(await page.locator(continueStep).isDisabled(), '空白離堂題可以直接繼續');
+}
+
+async function assembly(page) {
+  const action = await page.locator('#block-program [data-program-variable-name]:visible').count()
+    ? '#block-program [data-program-variable-name]'
+    : '#block-program [data-program-palette-heading]';
+  await place(page, action);
+  await onPage(page, [action]);
+  assert.equal(await page.locator(`${viewport} .lesson-route--completion:visible`).count(), 0,
+    '積木實作後方出現只有達標摘要的頁面');
+}
+
+async function melody(page) {
+  const form = '#melody-index-check';
+  await onPage(page, ['#melody-index-example', '#melody-index-first', '#melody-index-after', '#melody-index-verify']);
+  await page.locator(`${form} summary`).click();
+  await page.locator('#route-music-blocks').waitFor();
+  await page.locator('#route-music-pseudocode').waitFor();
+  await page.locator(`${form} summary`).click();
+  await flipsStayInStep(page);
+  assert.ok(await page.locator(continueStep).isDisabled(), '只用翻頁即可進入音符播放');
+  await place(page, '#melody-index-first');
+  await onPage(page, ['#melody-index-example', '#melody-index-first', '#melody-index-after', '#melody-index-verify']);
+  await page.locator('#melody-index-first').fill('1');
+  await page.locator('#melody-index-after').fill('3');
+  await page.locator('#melody-index-verify').click();
+  assert.equal(await page.locator(`${viewport} .lesson-route--completion:visible`).count(), 0,
+    '音符題答對後出現只有達標摘要的頁面');
+  const next = page.getByRole('button', { name: '開始播放', exact: true });
+  await next.waitFor();
+  await page.locator('.lesson-book__assistant summary').click();
+  await page.getByRole('heading', { name: '怎樣算達標', exact: true }).waitFor();
+  await page.locator('.lesson-book__assistant summary').click();
+  await next.click();
+  await page.locator('#btn-play').waitFor();
+  assert.ok(await page.locator(form).isHidden(), '播放任務仍顯示上一個步驟');
+}
+
+async function dataQuestion(page) {
+  await place(page, '#g7-data-search');
+  await onPage(page, ['#g7-data-query', '#g7-data-search']);
+  await page.locator('#g7-data-query').selectOption('A');
+  await page.locator('#g7-data-search').click();
+  assert.match(await page.locator('#g7-data-found').textContent(), /查到 A 組/);
+  assert.equal(await page.locator('#g7-data-result tbody tr').count(), 4, '查詢後無法看全部資料');
+  await place(page, '#g7-data-prediction');
+  await onPage(page, ['label[for="g7-data-prediction"]', '#g7-data-prediction', '#g7-data-run']);
+}
+
+async function polygons(page) {
+  const first = '#polygon-rule-triangle';
+  const second = '#polygon-rule-pentagon';
+  await place(page, first);
+  await onPage(page, ['#polygon-rule-observation .lesson-question', first, second, '#polygon-rule-observe']);
+  await page.locator(first).fill('360');
+  await page.locator(second).fill('360');
+  await page.locator('#polygon-rule-observe').click();
+  await place(page, '#polygon-rule-total');
+  await onPage(page, ['#polygon-rule-form .lesson-question', '#polygon-rule-total', '#polygon-rule-operation', '#polygon-rule-check']);
+}
+
+async function listPrediction(page) {
+  const next = page.getByRole('button', { name: '下一格', exact: true });
+  await next.waitFor();
+  while (await next.isEnabled()) await next.click();
+  await page.locator('[data-list-next]').click();
+  await place(page, '#list-predict-item');
+  await onPage(page, ['.list-mission__items', 'label[for="list-predict-item"]', '#list-predict-item',
+    'label[for="list-predict-length"]', '#list-predict-length', '.list-mission button[type="submit"]']);
+}
+
+async function drawingQuestion(page, name) {
+  const action = name === 'spiral' ? 'newSpiralCase' : 'newMandalaCase';
+  await page.evaluate(action => window[action](), action);
+  const field = `#${name}-prediction`;
+  await place(page, field);
+  await onPage(page, [`label[for="${name}-prediction"]`, field]);
+}
+
+const common = [
+  { name: '開頭動畫與翻頁', check: opening },
+  { name: '換題練習', anchor: '#adaptive-practice', check: practice },
+  { name: '積木實作', anchor: '#block-program', check: assembly },
+  { name: '離堂題', submission: true, check: submission }
+];
+const special = [
+  { entry: '1150703.html', name: '多邊形公式', anchor: '#polygon-rule', check: polygons },
+  { entry: '1150704.html', name: '螺旋預測', anchor: '#route-spiral-prediction', check: page => drawingQuestion(page, 'spiral') },
+  { entry: '1150705.html', name: '曼陀羅預測', anchor: '#route-mandala-parameters', check: page => drawingQuestion(page, 'mandala') },
+  { entry: '1150706.html', name: '查詢與資料預測', anchor: '#curriculum-lab', check: dataQuestion },
+  { entry: '1150801.html', name: '刪除預測', anchor: '#route-list-missions', check: listPrediction },
+  { entry: '1150802.html', name: '音符範例與作答', anchor: '#melody-index-check', check: melody }
+];
+const standardCases = [...lessons.flatMap(({ entry }) => common.map(test => ({ entry, ...test }))), ...special];
+
+async function inspect(browser, origin, size, cases, fail, useAssets) {
+  const context = await browser.newContext({ viewport: size, isMobile: size.width < 600, hasTouch: size.width < 600 });
+  try {
+    await useAssets(context);
+    for (const { entry, name, check, anchor, submission } of cases) {
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('requestfailed', request => {
+        const reason = request.failure()?.errorText;
+        if (request.resourceType() === 'script' && reason !== 'net::ERR_ABORTED') errors.push(`${request.url()} ${reason}`);
+      });
+      page.on('response', response => {
+        if (response.request().resourceType() === 'script' && response.status() >= 400) {
+          errors.push(`${response.url()} HTTP ${response.status()}`);
+        }
+      });
+      try {
+        page.setDefaultTimeout(5000);
+        await page.addInitScript(seedLesson, { anchor, submission });
+        await page.goto(new URL(entry, origin).href, { waitUntil: 'load', timeout: 25000 });
+        await page.locator('.lesson-book').waitFor();
+        await page.evaluate(() => document.fonts.ready.then(() => true));
+        await frame(page);
+        await check(page);
+        assert.equal(errors.length, 0, '頁面腳本執行失敗');
+      } catch (error) {
+        await fail(page, entry, size, name, error, errors);
+      } finally {
+        await page.close();
+      }
+    }
+    console.log(`${size.width}×${size.height} 已檢查 ${cases.length} 組畫面`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function main() {
+  const launch = process.env.LAYOUT_BROWSER_PATH
+    ? { executablePath: process.env.LAYOUT_BROWSER_PATH }
+    : { channel: 'chrome' };
+  let browser;
+  try {
+    browser = await chromium.launch(launch);
+  } catch (error) {
+    throw Error(`無法啟動 Chrome。請安裝 Chrome 或設定 LAYOUT_BROWSER_PATH。\n${error.message}`);
+  }
+  const server = createPreviewServer();
+  let failures = 0;
+  let screenshotDirectory;
+  const fail = async (page, entry, size, name, error, scriptErrors) => {
+    failures++;
+    console.error(`失敗 ${entry} ${size.width}×${size.height} ${name} — ${error.message}`);
+    if (scriptErrors.length) console.error(scriptErrors.join('\n'));
+    try {
+      screenshotDirectory ??= fs.mkdtemp(path.join(os.tmpdir(), 'unforte-layout-'));
+      const folder = await screenshotDirectory;
+      const image = path.join(folder, `${entry}-${size.width}-${name}.png`);
+      await page.screenshot({ path: image, timeout: 4000 });
+      console.error(`截圖 ${image}`);
+    } catch (screenshotError) {
+      console.error(`截圖失敗 ${screenshotError.message}`);
+    }
+  };
+  try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const origin = `http://127.0.0.1:${server.address().port}/`;
+    const useAssets = await loadLayoutAssets(origin, lessons.map(lesson => lesson.entry));
+    const results = await Promise.allSettled([
+      inspect(browser, origin, desktop, standardCases, fail, useAssets),
+      inspect(browser, origin, phone, standardCases, fail, useAssets),
+      inspect(browser, origin, narrow, [special.find(test => test.check === melody)], fail, useAssets)
+    ]);
+    for (const result of results) if (result.status === 'rejected') throw result.reason;
+    if (failures) throw Error(`${failures} 組版面檢查未通過，請先修正再發布。`);
+    console.log(`${lessons.length} 課的版面巡檢通過。`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+main().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

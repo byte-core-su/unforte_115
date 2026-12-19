@@ -1101,6 +1101,8 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   left: 0;
   bottom: calc(100% + .55rem);
   width: min(23rem, calc(100vw - 1.3rem));
+  max-height: min(65dvh, 36rem);
+  overflow: auto;
   padding: .75rem .85rem;
   border: 1px solid #bccee5;
   border-radius: .8rem;
@@ -1113,6 +1115,10 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book__speech p { margin: 0; }
 .lesson-book__speech [data-book-directions]:not([hidden]) { margin-top: .45rem; }
 .lesson-book__speech [data-book-hint]:not([hidden]) { margin-top: .45rem; padding: .4rem .55rem; background: #eef6ff; border-radius: .5rem; }
+.lesson-book__speech [data-book-checklist] .lesson-route { margin: .55rem 0 0; box-shadow: none; }
+.lesson-book__speech [data-book-checklist] .lesson-route__body { padding: .55rem; }
+.lesson-book__speech [data-book-checklist] :is(.lesson-route__msg, [data-action="done"],
+    .lesson-route__actions:has(> [data-action="done"]:only-child)) { display: none; }
 .lesson-book__help-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .lesson-book__help-actions:has(button:not([hidden])) { margin-top: .45rem; }
 .lesson-book [hidden] { display: none !important; }
