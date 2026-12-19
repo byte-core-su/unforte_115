@@ -893,6 +893,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book__top { border-bottom: 1px solid #c9d8ea; }
 .lesson-book__top > div { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .65rem; min-width: 0; }
 .lesson-book__top strong { font-size: clamp(.82rem, 2vw, 1.02rem); }
+.lesson-book__step { color: #334155; font-size: .8rem; font-weight: 750; white-space: nowrap; }
 .lesson-book__home { color: #1e40af; font-size: .83rem; font-weight: 750; white-space: nowrap; }
 .lesson-book__viewport {
   min-height: 0;
@@ -951,6 +952,12 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book__surface .learning-guide__grid:has(.lesson-route__entry) { grid-template-columns: minmax(0, 1fr); }
 .lesson-book__surface .learning-guide__item:has(.lesson-route__entry) { padding: .75rem; }
 .lesson-book .block-program__jump { display: inline-block; }
+.lesson-book .lesson-route[data-book-directions-only] { display: none; }
+.lesson-book #accumulator-warmup .warmup-workspace { flex-direction: column; gap: .65rem; }
+.lesson-book #accumulator-warmup .warmup-workspace > div { width: 100%; }
+.lesson-book #accumulator-warmup:is([data-task-state="answer"], [data-task-state="verify"]) [data-warmup-results],
+.lesson-book #accumulator-warmup:is([data-task-state="run"], [data-task-state="complete"]) [data-warmup-questions] { display: none; }
+.lesson-book #warm-math-text { height: auto; min-height: 1.5rem; }
 .lesson-book .block-program[data-program-guide="variables"] > :is(.block-program__assembly-intro, .block-program__workspace, .block-program__testing),
 .lesson-book .block-program:not([data-program-guide="variables"]) > .block-program__variables,
 [data-program-floating] :is([data-program-comparison], [data-program-result]) { display: none; }
@@ -1030,7 +1037,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   font-size: .85rem;
   cursor: pointer;
 }
-.lesson-book__footer nav button[data-book-next]:enabled { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+.lesson-book__footer:not(:has([data-book-task]:not([hidden]))) nav button[data-book-next]:enabled { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
 .lesson-book__footer nav button:disabled { opacity: .45; cursor: default; }
 .lesson-book [data-book-page] { min-width: 2.6rem; text-align: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .lesson-book [data-book-overflow]::after { display: block; content: '本頁可上下捲動'; color: #475569; font-size: .65rem; }
@@ -1088,6 +1095,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   overflow-wrap: anywhere;
 }
 .lesson-book__speech p { margin: 0; }
+.lesson-book__speech [data-book-directions]:not([hidden]) { margin-top: .45rem; }
 .lesson-book__speech [data-book-hint]:not([hidden]) { margin-top: .45rem; padding: .4rem .55rem; background: #eef6ff; border-radius: .5rem; }
 .lesson-book__help-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .lesson-book__help-actions:has(button:not([hidden])) { margin-top: .45rem; }

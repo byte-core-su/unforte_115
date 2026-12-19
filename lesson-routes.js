@@ -348,10 +348,12 @@
         hints: ['從第 1 項開始比，[[找到或比完才停止]]。'] })
     ], { warmup: page === '1150801.html' ? listWarmup() : undefined, requirePractice: true }),
     '1150802.html': route([], [
-      { title: '讀懂清單點播', anchors: [{ up: '#route-music-pseudocode' }, { up: '#route-music-blocks' },
+      { title: '讀懂清單點播', anchors: ['#melody-index-check', { up: '#route-music-pseudocode' }, { up: '#route-music-blocks' },
           { up: '#route-song-library' }, { up: '#song-title' }],
         parts: [
-          { title: '讀懂音符程式', todo: '對照虛擬碼和積木，找出「第幾個音」設為多少、在哪裡增加。', anchorCount: 2 },
+          { title: '讀懂音符程式', todo: '對照虛擬碼和積木，填出[[第一個音的位置]]與[[播完兩個音後的位置]]。', anchorCount: 3,
+            activity: achieved('#melody-index-check', '對照範例，答對兩個清單位置後再播放。'),
+            taskActions: [press('#melody-index-verify')] },
           { title: '播放清單並記錄音符', todo: '選一首曲目，按「依序播放清單」，記下依序亮起的前四個音。', anchorCount: 2,
             taskActions: [press('#btn-play', { when: '#song-title:not([data-lesson-activity])' })] }
         ],
@@ -379,10 +381,18 @@
     ]),
     '1150803.html': route([], [
       { title: '暖身：變數累加', anchors: [{ up: '#route-accumulator-warmup' }],
-        taskActions: [press('#btn-warm-next'), go('前往暖身配對', '#route-accumulator-warmup')],
-        activity: achieved('#btn-warm-next', '通過邏輯配對後，按「執行下一圈」直到暖身結束。'),
-        todo: '用下拉選單完成迴圈內的邏輯，按「驗證邏輯」；答對後執行，看「序號」和「累加值」怎麼變。',
-        checks: ['驗證通過並執行過', '說得出前三圈的累加值'],
+        focusTarget: '#accumulator-warmup:is([data-task-state="answer"], [data-task-state="verify"]) #warmup-question, #accumulator-warmup:is([data-task-state="run"], [data-task-state="complete"]) #warm-results-heading',
+        taskActions: [
+          press('#btn-warm-next', { focus: '#warm-results-heading', when: '#accumulator-warmup[data-task-state="run"]' }),
+          press('#btn-warm-verify', { when: '#accumulator-warmup[data-task-state="verify"]' }),
+          go('填寫五個空格', '#warmup-question', '#accumulator-warmup[data-task-state="answer"]')
+        ],
+        activity: achieved('#btn-warm-next', '把五個空格選對，再按「執行下一圈」完成五圈。', [
+          milestone('#accumulator-warmup:is([data-task-state="run"], [data-task-state="complete"])', '五個空格通過驗證'),
+          milestone('#btn-warm-next[data-lesson-activity]', '執行五圈，看到累加值變成 15')
+        ]),
+        todo: '填完[[五個空格]]後驗證邏輯，再逐圈執行，觀察[[序號和累加值]]。',
+        checks: ['五個空格選對', '逐圈執行，看到 1 加到 5 的總和是 15'],
         hints: ['每一圈先讓[[序號加 1]]，再[[把序號加進累加值]]。'] },
       { title: '能源加總模擬器', anchors: [{ up: '#route-energy-total' }], secondPeriod: true,
         taskActions: [press('#sim-next-case'), press('#sim-btn-next')],

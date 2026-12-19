@@ -519,6 +519,11 @@ test('draw block questions keep choices available and withhold answers', async (
 
 test('accumulator warmup accepts only the complete matching combination', async () => {
   const { context, get } = loadLesson('1150803.html');
+  const next = get('btn-warm-next');
+  get('warm-loop-bar').style = {};
+  context.warmNextStep();
+  assert.equal(vm.runInNewContext('warmLoopCount', context), 0);
+  assert.equal(next.hasAttribute('data-lesson-activity'), false);
   const html = fs.readFileSync(path.join(__dirname, '../1150803.html'), 'utf8');
   const fields = Array.from({ length: 5 }, (_, index) => `q-blank-${index + 1}`);
   const words = ['序號', '改變', '累加值', '累加值', '序號'];
@@ -537,6 +542,16 @@ test('accumulator warmup accepts only the complete matching combination', async 
   await context.checkWarmupAnswers();
   assert.match(get('warmup-quiz-feedback').innerHTML, /五個空格都選對/);
   assert.ok(fields.every(id => get(id).disabled));
+  for (let loop = 0; loop < 4; loop++) {
+    context.warmNextStep();
+    assert.equal(next.hasAttribute('data-lesson-activity'), false);
+  }
+  context.warmNextStep();
+  assert.equal(next.hasAttribute('data-lesson-activity'), true);
+  assert.equal(get('warm-total-text').innerText, 15);
+  context.warmReset();
+  assert.equal(next.hasAttribute('data-lesson-activity'), false);
+  assert.ok(fields.every(id => !get(id).disabled));
 });
 
 test('duel quiz samples three questions and checks their shuffled choices', async () => {

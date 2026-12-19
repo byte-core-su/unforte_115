@@ -183,6 +183,22 @@
                 </div>`;
         }
 
+        function resetMelodyPositions() {
+            document.getElementById('melody-index-check').removeAttribute('data-lesson-activity');
+            document.getElementById('melody-index-feedback').textContent = '';
+        }
+
+        function checkMelodyPositions(event) {
+            event.preventDefault();
+            const first = document.getElementById('melody-index-first').valueAsNumber;
+            const after = document.getElementById('melody-index-after').valueAsNumber;
+            const correct = first === 1 && after === 3;
+            document.getElementById('melody-index-check').toggleAttribute('data-lesson-activity', correct);
+            document.getElementById('melody-index-feedback').textContent = correct
+                ? '答對了。清單從第 1 項開始，每播完一個音，讀取位置就加 1。'
+                : '再對照範例裡「第幾個音」的起始值與每圈的變化。';
+        }
+
         // ================= UI 組裝 =================
         function renderLessonDetail(lesson) {
             
@@ -196,6 +212,25 @@
                             <details id="route-lesson-objectives" class="lesson-reference"><summary>任務說明</summary>
                                 <div class="bg-indigo-50 text-indigo-900 p-5 rounded-2xl border border-indigo-100/50 leading-relaxed font-medium">${lesson.objective}</div>
                             </details>
+                            <form id="melody-index-check" data-book-unit class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4"
+                                oninput="resetMelodyPositions()" onsubmit="checkMelodyPositions(event)">
+                                <div class="lesson-question lesson-question--compact" data-question-label="讀程式">
+                                    程式準備<strong>播第一個音</strong>時，「第幾個音」是多少？
+                                    <mark class="quiz-keyword">播完兩個音</mark>後，下一個要讀哪一項？
+                                </div>
+                                <div class="flex flex-wrap items-end gap-3">
+                                    <label class="font-bold text-slate-800">
+                                        開始讀第幾項
+                                        <input id="melody-index-first" type="number" min="1" required class="block w-24 px-2 py-1 border border-indigo-300 rounded-lg bg-white">
+                                    </label>
+                                    <label class="font-bold text-slate-800">
+                                        接著讀第幾項
+                                        <input id="melody-index-after" type="number" min="1" required class="block w-24 px-2 py-1 border border-indigo-300 rounded-lg bg-white">
+                                    </label>
+                                    <button id="melody-index-verify" type="submit" class="px-4 py-2 bg-indigo-700 text-white rounded-lg font-bold">檢查讀取位置</button>
+                                </div>
+                                <p id="melody-index-feedback" role="status" class="text-sm font-bold text-indigo-900 mt-2"></p>
+                            </form>
                             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                                 <section class="h-full flex flex-col">
                                     <h3 id="route-music-pseudocode" class="flex items-center gap-2 text-lg font-bold text-slate-800 mb-4"><span class="bg-blue-100 text-blue-600 p-1.5 rounded-lg"><i data-lucide="code-2" class="w-5 h-5"></i></span>用文字讀音符程式</h3>

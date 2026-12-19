@@ -127,10 +127,12 @@
 
   function packBookPages(blocks, height) {
     const units = [];
-    for (const block of blocks.sort((a, b) => a.start - b.start)) {
+    let keepWithNext = false;
+    for (const { start, end, heading } of blocks.sort((a, b) => a.start - b.start)) {
       const unit = units.at(-1);
-      if (unit && block.start < unit.end - .5) unit.end = Math.max(unit.end, block.end);
-      else units.push({ ...block });
+      if (unit && (keepWithNext || start < unit.end - .5)) unit.end = Math.max(unit.end, end);
+      else units.push({ start, end });
+      keepWithNext = heading;
     }
     const pages = [];
     for (const unit of units) {
@@ -147,7 +149,7 @@
     book.innerHTML = `
       <header class="lesson-book__top">
         <div>${overview ? `<a class="lesson-book__home" href="${escapeHtml(overview)}">課程總覽</a>` : ''}
-          <strong>${escapeHtml(title)}</strong></div>
+          <strong>${escapeHtml(title)}</strong><span class="lesson-book__step" hidden></span></div>
         <details class="lesson-book__progress"><summary>學習進度</summary></details>
       </header>
       <div class="lesson-book__viewport" role="region" aria-label="教材內頁">
@@ -158,6 +160,7 @@
           <summary><span class="lesson-book__sprite" aria-hidden="true"></span><span>小助手</span></summary>
           <div class="lesson-book__speech">
             <p data-book-help role="status"></p>
+            <p data-book-directions hidden></p>
             <div data-book-hint hidden></div>
             <div class="lesson-book__help-actions">
               <button type="button" data-book-more hidden>看提示</button>
@@ -168,21 +171,23 @@
         <p class="lesson-book__glance" aria-hidden="true"></p>
         <button type="button" class="lesson-book__task" data-book-task hidden></button>
         <nav aria-label="教材翻頁">
-          <button type="button" data-book-prev aria-label="上一頁">← <span>上一頁</span></button>
+          <button type="button" data-book-prev aria-label="本步上一頁" title="本步上一頁">← <span>本步上一頁</span></button>
           <span data-book-page role="status" aria-label="教材頁碼"></span>
-          <button type="button" data-book-next aria-label="下一頁"><span>下一頁</span> →</button>
+          <button type="button" data-book-next aria-label="本步下一頁" title="本步下一頁"><span>本步下一頁</span> →</button>
         </nav>
       </footer>`;
     const content = book.querySelector('.lesson-book__surface');
     const viewport = content.parentElement;
     const spacer = book.querySelector('[data-book-spacer]');
     const menu = book.querySelector('.lesson-book__progress');
+    const stepLabel = book.querySelector('.lesson-book__step');
     const assistant = book.querySelector('.lesson-book__assistant');
     const sprite = assistant.querySelector('.lesson-book__sprite');
     const help = assistant.querySelector('[data-book-help]');
+    const directions = assistant.querySelector('[data-book-directions]');
     const glance = book.querySelector('.lesson-book__glance');
     const hint = assistant.querySelector('[data-book-hint]');
-    let helpMessage;
+    let helpMessage, helpDirections;
     const more = assistant.querySelector('[data-book-more]');
     const flow = assistant.querySelector('[data-action="flow-hint"]');
     const previous = book.querySelector('[data-book-prev]');
@@ -250,7 +255,8 @@
         if (element.matches(indivisible) || (element.matches(panels) && bounds.height <= size - 12) || !children.length) {
           if (bounds.height > 0) blocks.push({
             start: Math.max(0, bounds.top - rect.top),
-            end: bounds.bottom - rect.top
+            end: bounds.bottom - rect.top,
+            heading: element.matches('h1, h2, h3, h4, h5')
           });
         } else {
           children.forEach(collect);
@@ -346,17 +352,26 @@
     return {
       content, assistant, reveal, update,
       reset() { menu.open = false; page = 0; pages = [{ start: 0, end: 0 }]; measure(false); wave(); },
+      setStep(label) {
+        stepLabel.textContent = label;
+        stepLabel.hidden = !label;
+      },
       setTask(label, action) {
         taskAction = action;
         if (taskButton.textContent !== label) taskButton.textContent = label;
         taskButton.hidden = !action;
       },
-      setHelp(message, hints, hasFlow) {
+      setHelp(message, hints, hasFlow, instructions) {
         if (helpMessage !== message) {
           helpMessage = message;
           const prompt = formatPrompt(message);
           help.innerHTML = prompt;
           glance.innerHTML = prompt;
+        }
+        if (helpDirections !== instructions) {
+          helpDirections = instructions;
+          directions.hidden = !instructions;
+          directions.innerHTML = instructions ? formatPrompt(instructions) : '';
         }
         if (tips !== hints) {
           tips = hints;
@@ -790,7 +805,8 @@
           ? status?.textContent || (entryReady ? '準備好了就選擇要開始的課節。' : '先完成登記與找項次的暖身。')
           : completion.querySelector('.lesson-route__msg')?.textContent || part?.reviewTodo || part?.todo || step.todo || '';
       book.setHelp(message, !flowReview && !atEnd() && viewing === null ? part?.hints || step.hints || noHints : noHints,
-        !flowReview && !atEnd() && Boolean(part?.flowHint || programFlow(part || step)));
+        !flowReview && !atEnd() && Boolean(part?.flowHint || programFlow(part || step)),
+        panel.hasAttribute('data-book-directions-only') ? part?.todo || step.todo : '');
     }
 
     const completionSlot = () => {
@@ -969,6 +985,14 @@
         }
         const taskHeading = book && viewedStep().focusTarget && document.querySelector(viewedStep().focusTarget);
         if (taskHeading) { reveal(taskHeading, 'start'); return; }
+        if (book && panel.hasAttribute('data-book-directions-only')) {
+          const control = viewedRegions().flatMap(region => [
+            ...(region.matches('button, input, select, textarea') ? [region] : []),
+            ...region.querySelectorAll('button, input, select, textarea')
+          ]).find(element => !element.matches(':disabled') && element.getClientRects().length);
+          const region = viewedRegions().find(element => element.getClientRects().length);
+          if (control || region) { showTask(control || region); return; }
+        }
         const heading = panel.hidden ? (guideHeading || guide)?.querySelector('h1') : panel.querySelector('.lesson-route__title');
         if (panel.hidden) heading?.setAttribute('tabindex', '-1');
         heading?.focus({ preventScroll: true });
@@ -1001,13 +1025,14 @@
       updateStartControls();
       updateView();
       if (typeof step.enter === 'function') { try { step.enter(); } catch (error) { console.warn('lesson-route enter', error); } }
-      if (focus || (book && (activeProgram() || step.focusTarget))) focusStep();
+      if (focus || (book && (activeProgram() || step.focusTarget || panel.hasAttribute('data-book-directions-only')))) focusStep();
     }
 
     function renderProgress() {
       const destination = steps.length;
       const reached = finished ? destination : current;
       const displayed = viewing ?? reached;
+      book?.setStep(!flowReview && !atEnd() && displayed > 0 ? `第 ${displayed}／${steps.length - 1} 步` : '');
       const nodes = [...steps, { index: destination, title: '完成本課' }].map(step => {
         const { index, title, optional } = step;
         const endpoint = index === 0 ? '起點' : index === destination ? '終點' : '';
@@ -1038,6 +1063,7 @@
     }
 
     function render() {
+      panel.removeAttribute('data-book-directions-only');
       if (flowReview) {
         panel.hidden = false;
         completion.hidden = true;
@@ -1077,6 +1103,8 @@
       const hints = !book && viewing === null ? part?.hints || step.hints || [] : [];
       const { before, during, after } = step.questions || {};
       const todo = (viewing !== null && part?.reviewTodo) || part?.todo || step.todo;
+      panel.toggleAttribute('data-book-directions-only', Boolean(book && viewing === null && step.index > 0 &&
+        viewedRegions().length && !before && !during && !after && !step.evidence?.length && !step.link));
       panel.innerHTML = `
         <div class="lesson-route__bar">
           <span class="lesson-route__count">${viewing !== null ? '回看步驟' : current === 0 ? '起點' : `第 ${current}／${steps.length - 1} 步`}</span>${demo ? '<span class="lesson-route__teacher">教師示範</span>' : ''}

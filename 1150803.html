@@ -87,6 +87,7 @@
         let warmTotal = 0;
         let warmIndex = 0;
         const WARM_MAX_LOOPS = 5;
+        let warmVerified = false;
         let warmFinished = false;
 
         const warmupSeal = "dadc12b603373f875819245e.aac4511de76a0cfc57eecc5e158708db2903f2bb9d64138923a3e57791e2da89";
@@ -94,17 +95,23 @@
             const fields = Array.from({ length: 5 }, (_, index) => document.getElementById(`q-blank-${index + 1}`));
             const values = fields.map(field => field.value);
             const feedback = document.getElementById('warmup-quiz-feedback');
+            if (values.some(value => !value)) {
+                feedback.textContent = '先選完五個空格，再驗證邏輯。';
+                window.LessonRoute?.showTask?.(fields[values.indexOf('')]);
+                return;
+            }
             let valid = false;
             try {
-                valid = values.every(Boolean) && await window.QuizVerification.verify(warmupSeal, values.join(':'));
+                valid = await window.QuizVerification.verify(warmupSeal, values.join(':'));
             } catch {
                 feedback.textContent = window.QuizVerification.unavailable;
                 return;
             }
             if (fields.some((field, index) => field.value !== values[index] || field.disabled)) return;
             if (valid) {
+                warmVerified = true;
                 feedback.innerHTML = "<div class='text-emerald-400 font-bold bg-emerald-950/50 p-2 rounded mt-2 border border-emerald-800'>✅ 五個空格都選對了。執行迴圈，看看每一輪加了哪個數字。</div>";
-                document.getElementById('warm-math-text').innerText = "等待啟動...";
+                document.getElementById('warm-math-text').innerText = "邏輯驗證通過。按「執行下一圈」，觀察每輪加了哪個數字。";
                 document.getElementById('warm-math-text').className = "h-6 mt-1 text-sm font-bold text-pink-400 shrink-0";
                 
                 const historyEl = document.getElementById('warm-history');
@@ -121,13 +128,15 @@
                 btnNext.classList.add('flex');
                 
                 fields.forEach(field => { field.disabled = true; });
+                document.getElementById('accumulator-warmup').setAttribute('data-task-state', 'run');
+                window.LessonRoute?.showTask?.('#warm-results-heading');
             } else {
                 feedback.innerHTML = "<div class='text-rose-400 font-bold bg-rose-950/50 p-2 rounded mt-2 border border-rose-800'>❌ 邏輯不對喔！請檢查誰該遞增？誰該負責儲存總和？</div>";
             }
         }
 
         function warmNextStep() {
-            if (warmFinished) return;
+            if (!warmVerified || warmFinished) return;
             
             if (warmLoopCount < WARM_MAX_LOOPS) {
                 let oldTotal = warmTotal;
@@ -158,6 +167,7 @@
                 
                 if (warmLoopCount >= WARM_MAX_LOOPS) {
                     warmFinished = true;
+                    document.getElementById('accumulator-warmup').setAttribute('data-task-state', 'complete');
                     document.getElementById('btn-warm-next').setAttribute('data-lesson-activity', '');
                     document.getElementById('warm-math-text').innerHTML = "🎉 迴圈執行完畢！(1 加到 5 的總和是 15)";
                     document.getElementById('warm-math-text').className = "h-6 mt-1 text-sm font-bold text-emerald-400 shrink-0";
@@ -175,6 +185,7 @@
             warmLoopCount = 0;
             warmTotal = 0;
             warmIndex = 0;
+            warmVerified = false;
             warmFinished = false;
             
             document.getElementById('warm-index-text').innerText = warmIndex;
@@ -205,9 +216,12 @@
             }
             if(btnNext) {
                 btnNext.disabled = false;
+                btnNext.removeAttribute('data-lesson-activity');
                 btnNext.className = 'hidden flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95 items-center justify-center gap-2';
-                btnNext.innerHTML = '<i data-lucide="zap" class="w-5 h-5"></i> 執行迴圈 (下一步)';
+                btnNext.innerHTML = '<i data-lucide="zap" class="w-5 h-5"></i> 執行下一圈';
             }
+            document.getElementById('accumulator-warmup').setAttribute('data-task-state', 'answer');
+            window.LessonRoute?.showTask?.('#warmup-question');
             lucide.createIcons();
         }
 
@@ -226,6 +240,11 @@
 
         function initWarmup() {
             shuffleWarmupOptions();
+            document.getElementById('accumulator-warmup')?.addEventListener('change', () => {
+                if (warmVerified) return;
+                const complete = Array.from({ length: 5 }, (_, index) => document.getElementById(`q-blank-${index + 1}`).value).every(Boolean);
+                document.getElementById('accumulator-warmup').setAttribute('data-task-state', complete ? 'verify' : 'answer');
+            });
             document.getElementById('btn-warm-verify')?.addEventListener('click', checkWarmupAnswers);
             document.getElementById('btn-warm-next')?.addEventListener('click', warmNextStep);
             document.getElementById('btn-warm-reset')?.addEventListener('click', warmReset);
@@ -233,11 +252,12 @@
 
         function renderWarmupHTML() {
             return `
-                <div class="bg-indigo-950/90 rounded-2xl border border-indigo-800 p-6 flex flex-col md:flex-row gap-6 shadow-xl relative overflow-hidden mb-12">
+                <div class="warmup-workspace bg-indigo-950/90 rounded-2xl border border-indigo-800 p-6 flex flex-col md:flex-row gap-6 shadow-xl relative overflow-hidden mb-12">
                     <div class="absolute top-0 right-0 w-32 h-32 bg-purple-500 rounded-full mix-blend-screen filter blur-[60px] opacity-20 pointer-events-none"></div>
                     
                     <div class="w-full md:w-1/2 flex flex-col gap-4 z-10">
-                        <div class="lesson-question lesson-question--compact" data-question-label="填充題">
+                        <div class="flex flex-col gap-4" data-warmup-questions>
+                        <div id="warmup-question" tabindex="-1" class="lesson-question lesson-question--compact" data-question-label="填充題">
                             先用兩個變數練習累加：<strong>[序號]</strong> 與 <strong>[累加值]</strong>。<br>
                             請透過下拉選單<mark class="quiz-keyword">完成迴圈內的邏輯</mark>，<strong>答對後才能解鎖執行按鈕！</strong>
                         </div>
@@ -274,12 +294,13 @@
                             </div>
                             <div id="warmup-quiz-feedback" role="status" class="text-center"></div>
                         </div>
+                        </div>
                         <div class="flex gap-3 mt-auto pt-2">
                             <button id="btn-warm-verify" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2">
                                 <i data-lucide="check-square" class="w-5 h-5"></i> 驗證邏輯
                             </button>
                             <button id="btn-warm-next" class="hidden flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95 items-center justify-center gap-2">
-                                <i data-lucide="zap" class="w-5 h-5"></i> 執行迴圈 (下一步)
+                                <i data-lucide="zap" class="w-5 h-5"></i> 執行下一圈
                             </button>
                             <button id="btn-warm-reset" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95" title="重置暖身">
                                 <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
@@ -287,9 +308,9 @@
                         </div>
                     </div>
                     
-                    <div class="w-full md:w-1/2 bg-slate-900 rounded-xl p-6 border border-indigo-900 shadow-inner z-10 flex flex-col justify-start h-[450px]">
+                    <div data-warmup-results class="w-full md:w-1/2 bg-slate-900 rounded-xl p-6 border border-indigo-900 shadow-inner z-10 flex flex-col justify-start">
                         <div class="flex justify-between text-xs text-indigo-300 mb-2 font-bold shrink-0">
-                            <span>累加迴圈進度</span>
+                            <span id="warm-results-heading" tabindex="-1">累加迴圈進度</span>
                             <span id="warm-loop-text" class="text-white bg-indigo-900 px-2 py-0.5 rounded">0 / 5 次</span>
                         </div>
                         <div class="w-full h-3 bg-slate-800 rounded-full mb-6 overflow-hidden shadow-inner shrink-0">
@@ -767,7 +788,7 @@
                             </details>
                             
                             <!-- 🚀 課前暖身 -->
-                            <section>
+                            <section id="accumulator-warmup" data-task-state="answer" data-book-unit>
                                 <h3 id="route-accumulator-warmup" class="flex items-center gap-2 text-lg font-bold text-slate-800 mb-4"><span class="bg-purple-100 text-purple-600 p-1.5 rounded-lg"><i data-lucide="refresh-cw" class="w-5 h-5"></i></span>🚀 課前暖身：變數累加原理 (重複迴圈)</h3>
                                 ${renderWarmupHTML()}
                             </section>

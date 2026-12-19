@@ -25,13 +25,15 @@ new vm.Script(read('lesson-route.js'), { filename: 'lesson-route.js' });
   const source = read('lesson-route.js').replace('  window.LessonRoute =', '  window.packBookPages = packBookPages;\n  window.LessonRoute =');
   vm.runInNewContext(source, { window });
   const pack = (blocks, height) => JSON.parse(JSON.stringify(window.packBookPages(
-    blocks.map(([start, end]) => ({ start, end })), height)));
+    blocks.map(([start, end, heading]) => ({ start, end, heading })), height)));
   assert.deepEqual(pack([[6, 180], [220, 560], [220, 655], [680, 815]], 600),
     [{ start: 6, end: 180 }, { start: 220, end: 815 }], 'keeps both columns together and uses the gap between cards');
   assert.deepEqual(pack([[0, 80], [100, 540], [570, 630]], 500),
     [{ start: 0, end: 80 }, { start: 100, end: 540 }, { start: 570, end: 630 }], 'keeps the whole activity on the next page');
   assert.deepEqual(pack([[0, 140], [160, 1100], [1140, 1300]], 600),
     [{ start: 0, end: 140 }, { start: 160, end: 1100 }, { start: 1140, end: 1300 }], 'keeps an oversized activity on its own page');
+  assert.deepEqual(pack([[0, 45, true], [55, 800]], 600),
+    [{ start: 0, end: 800 }], 'keeps a heading with its activity even on a short screen');
 }
 
 for (const page of pages) {
@@ -88,6 +90,12 @@ for (const page of pages) {
   assert.ok(program?.cases.length && steps.some(step => step.anchors.includes('#block-program')), `${page} should include the simulator step`);
   assert.ok(program.flow?.length >= 3, `${page}: the simulator has a flowchart`);
   assert.ok(steps.slice(1).some(step => step.period === 1 && !step.optional), `${page}: first period has required work`);
+  for (const step of steps.slice(1).filter(step => !step.optional)) {
+    assert.ok(step.activity || step.response || step.submission, `${page}: ${step.title} requires student work`);
+    for (const part of step.parts?.slice(0, -1) || []) {
+      assert.ok(part.activity, `${page}: ${part.title} requires an activity before the next part`);
+    }
+  }
   const secondPeriod = steps.findIndex(step => step.period === 2);
   assert.ok(secondPeriod > 1 && steps.slice(secondPeriod).every(step => step.period === 2), `${page}: clear second period boundary`);
   if (page === '1150703.html') {
@@ -154,6 +162,8 @@ for (const page of pages) {
     assert.doesNotMatch(html, answer, `${page}: the drawing preview must not reveal an assembly solution`);
   }
   if (page === '1150802.html') {
+    assert.match(steps[1].parts[0].activity.selector, /#melody-index-check\[data-lesson-activity\]/);
+    assert.ok(html.includes('id="melody-index-check"'));
     assert.equal(steps[2], lessonProgram);
     assert.equal(steps[3].title, '錄音與素材判斷');
     assert.match(lessonProgram.activity.selector, /data-program-two-runs/);
