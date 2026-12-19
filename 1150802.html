@@ -31,6 +31,9 @@
         @keyframes popIn { 0% { opacity: 0; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1); } }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @media (max-width: 30rem) {
+            #melody-index-check .lesson-question { padding: .5rem; font-size: .93rem; }
+        }
         
         /* 自訂滾動條樣式 (針對資料庫清單與DP圖表) */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -216,46 +219,56 @@
                         <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回任務儀表板
                     </button>
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden mb-10">
-                        <div class="p-8 md:p-10 flex flex-col gap-10">
+                        <div class="p-3 sm:p-8 md:p-10 flex flex-col gap-4 sm:gap-10">
                             <details id="route-lesson-objectives" class="lesson-reference"><summary>任務說明</summary>
                                 <div class="bg-indigo-50 text-indigo-900 p-5 rounded-2xl border border-indigo-100/50 leading-relaxed font-medium">${lesson.objective}</div>
                             </details>
-                            <form id="melody-index-check" data-book-unit class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4"
+                            <form id="melody-index-check" data-book-unit class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 sm:p-4"
                                 oninput="resetMelodyPositions()" onsubmit="checkMelodyPositions(event)">
-                                <p id="melody-index-instructions" class="mb-3 text-sm text-slate-700">範例用「第幾個音」記住目前要讀的位置。每題填一個清單項次。</p>
-                                <div class="grid gap-3 sm:grid-cols-2">
+                                <div id="melody-index-example" class="mb-3">
+                                    <h3 class="mb-1 text-sm font-bold text-slate-800">〈小星星〉程式範例</h3>
+                                    <pre class="whitespace-pre-wrap rounded-lg bg-slate-800 px-3 py-2 font-mono text-xs leading-relaxed text-slate-100 sm:text-sm"><code>將「第幾個音」<mark class="rounded bg-amber-200 px-0.5 text-amber-950">設為 1</mark>
+重複清單長度次：
+  播放第［第幾個音］項
+  將「第幾個音」<mark class="rounded bg-amber-200 px-0.5 text-amber-950">加 1</mark></code></pre>
+                                </div>
+                                <p id="melody-index-instructions" class="mb-2 text-sm text-slate-700">對照上方範例，每題填一個清單項次。</p>
+                                <div class="grid grid-cols-2 gap-2 sm:gap-3">
                                     <div class="lesson-question lesson-question--compact" data-question-label="第 1 題">
-                                        <label for="melody-index-first">程式<strong>剛開始</strong>時，先讀清單的第幾項？</label>
-                                        <div class="mt-2 flex items-center gap-2">第
-                                            <input id="melody-index-first" type="number" min="1" step="1" required aria-describedby="melody-index-instructions" class="w-20 px-2 py-1 border border-indigo-300 rounded-lg bg-white aria-[invalid=true]:border-rose-600">
+                                        <label for="melody-index-first">程式<strong>剛開始</strong>時，先讀第幾項？</label>
+                                        <div class="mt-2 flex items-center gap-1 sm:gap-2">第
+                                            <input id="melody-index-first" type="number" min="1" step="1" required aria-describedby="melody-index-instructions" class="w-12 min-w-0 px-1 py-1 border border-indigo-300 rounded-lg bg-white sm:w-20 sm:px-2 aria-[invalid=true]:border-rose-600">
                                             項
                                         </div>
                                     </div>
                                     <div class="lesson-question lesson-question--compact" data-question-label="第 2 題">
-                                        <label for="melody-index-after"><mark class="quiz-keyword">播完兩個音</mark>後，接下來讀清單的第幾項？</label>
-                                        <div class="mt-2 flex items-center gap-2">第
-                                            <input id="melody-index-after" type="number" min="1" step="1" required aria-describedby="melody-index-instructions" class="w-20 px-2 py-1 border border-indigo-300 rounded-lg bg-white aria-[invalid=true]:border-rose-600">
+                                        <label for="melody-index-after"><mark class="quiz-keyword">播完兩個音</mark>後，接下來讀第幾項？</label>
+                                        <div class="mt-2 flex items-center gap-1 sm:gap-2">第
+                                            <input id="melody-index-after" type="number" min="1" step="1" required aria-describedby="melody-index-instructions" class="w-12 min-w-0 px-1 py-1 border border-indigo-300 rounded-lg bg-white sm:w-20 sm:px-2 aria-[invalid=true]:border-rose-600">
                                             項
                                         </div>
                                     </div>
                                 </div>
                                 <button id="melody-index-verify" type="submit" class="mt-3 px-4 py-2 bg-indigo-700 text-white rounded-lg font-bold">檢查兩題答案</button>
                                 <p id="melody-index-feedback" role="status" class="whitespace-pre-line text-sm font-bold text-indigo-900 mt-2"></p>
+                                <details class="lesson-reference mt-3">
+                                    <summary>完整程式與積木</summary>
+                                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                        <section>
+                                            <h3 id="route-music-pseudocode" class="mb-2 text-lg font-bold text-slate-800">用文字讀音符程式</h3>
+                                            <div class="bg-slate-800 text-slate-200 p-4 rounded-xl">
+                                                <pre class="font-mono text-sm leading-relaxed whitespace-pre-wrap"><code>${lesson.pseudoCode}</code></pre>
+                                            </div>
+                                        </section>
+                                        <section>
+                                            <h3 id="route-music-blocks" class="mb-2 text-lg font-bold text-slate-800">音符積木範例</h3>
+                                            <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl flex flex-col gap-2 overflow-x-auto items-start">
+                                                ${lesson.scratchBlocks.map(renderScratchBlock).join('')}
+                                            </div>
+                                        </section>
+                                    </div>
+                                </details>
                             </form>
-                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                                <section class="h-full flex flex-col">
-                                    <h3 id="route-music-pseudocode" class="flex items-center gap-2 text-lg font-bold text-slate-800 mb-4"><span class="bg-blue-100 text-blue-600 p-1.5 rounded-lg"><i data-lucide="code-2" class="w-5 h-5"></i></span>用文字讀音符程式</h3>
-                                    <div class="bg-slate-800 text-slate-200 p-6 rounded-2xl overflow-x-auto shadow-inner grow no-scrollbar border border-slate-700">
-                                        <pre class="font-mono text-sm md:text-base leading-relaxed whitespace-pre-wrap"><code>${lesson.pseudoCode}</code></pre>
-                                    </div>
-                                </section>
-                                <section class="h-full flex flex-col">
-                                    <h3 id="route-music-blocks" class="flex items-center gap-2 text-lg font-bold text-slate-800 mb-4"><span class="bg-orange-100 text-orange-600 p-1.5 rounded-lg"><i data-lucide="blocks" class="w-5 h-5"></i></span>音符積木範例</h3>
-                                    <div class="bg-[#F9F9F9] border border-slate-200 p-6 rounded-2xl flex flex-col gap-2 overflow-x-auto grow items-start no-scrollbar shadow-inner">
-                                        ${lesson.scratchBlocks.map(renderScratchBlock).join('')}
-                                    </div>
-                                </section>
-                            </div>
                         </div>
                     </div>
                 </div>`;

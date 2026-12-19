@@ -164,7 +164,11 @@ for (const page of pages) {
   }
   if (page === '1150802.html') {
     assert.match(steps[1].parts[0].activity.selector, /#melody-index-check\[data-lesson-activity\]/);
-    assert.ok(html.includes('id="melody-index-check"'));
+    assert.equal(steps[1].anchors[0], '#melody-index-check');
+    const questionPanel = html.match(/<form id="melody-index-check" data-book-unit[^>]*>([\s\S]*?)<\/form>/)?.[1];
+    assert.match(questionPanel, /id="melody-index-example"[\s\S]*?設為 1[\s\S]*?加 1[\s\S]*?id="melody-index-first"[\s\S]*?id="melody-index-after"/,
+      'the program excerpt stays with both answer fields when the book paginates');
+    assert.match(questionPanel, /<details[^>]*>[\s\S]*?id="route-music-pseudocode"[\s\S]*?id="route-music-blocks"[\s\S]*?<\/details>/);
     assert.equal(steps[2], lessonProgram);
     assert.equal(steps[3].title, '錄音與素材判斷');
     assert.match(lessonProgram.activity.selector, /data-program-two-runs/);

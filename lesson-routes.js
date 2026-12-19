@@ -349,12 +349,11 @@
         hints: ['從第 1 項開始比，[[找到或比完才停止]]。'] })
     ], { warmup: page === '1150801.html' ? listWarmup() : undefined, requirePractice: true }),
     '1150802.html': route([], [
-      { title: '讀懂清單點播', anchors: ['#melody-index-check', { up: '#route-music-pseudocode' }, { up: '#route-music-blocks' },
-          { up: '#route-song-library' }, { up: '#song-title' }],
+      { title: '讀懂清單點播', anchors: ['#melody-index-check', { up: '#route-song-library' }, { up: '#song-title' }],
         parts: [
-          { title: '讀懂音符程式', todo: '對照範例，把[[第一次讀的位置]]和[[播完兩個音後要讀的位置]]分別填入第 1、2 題。', anchorCount: 3,
+          { title: '讀懂音符程式', todo: '對照題目上方的〈小星星〉範例，把[[第一次讀的位置]]和[[播完兩個音後要讀的位置]]分別填入第 1、2 題。',
             activity: achieved('#melody-index-check', '在第 1、2 題各填一個項次，再按「檢查兩題答案」。'),
-            taskActions: [press('#melody-index-verify')] },
+            taskActions: [press('#melody-index-verify', { label: '核對' })] },
           { title: '播放清單並記錄音符', todo: '選一首曲目，按「依序播放清單」，記下依序亮起的前四個音。', anchorCount: 2,
             taskActions: [press('#btn-play', { when: '#song-title:not([data-lesson-activity])' })] }
         ],
