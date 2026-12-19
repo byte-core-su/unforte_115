@@ -50,7 +50,7 @@
     };
     const loop = (count, caption) => frame(
       table(['目前加到', '累計總和'], [[0, 0], ...run.rows.slice(0, count)]) +
-      metric(count === n ? '到達 N，停止並輸出' : `還沒到 N ＝ ${n}，繼續`,
+      metric(count === n ? '到達 N，離開迴圈' : `還沒到 N ＝ ${n}，繼續`,
         count ? run.rows[count - 1][1] : 0), caption, 2.3, '重複');
     return [
       sequence(0, '循序｜先讀入兩個數。'),
@@ -61,7 +61,7 @@
       selection(grades[1], true, `選擇｜換一組輸入得到 ${grades[1].score} 分，走「否」，顯示未及格。`),
       loop(0, `重複｜把輸入值 ${n} 存入變數 N，總和從 0 開始，準備重複 N 次。`),
       ...run.rows.map(([value, total], i) => loop(i + 1,
-        `重複｜用舊總和加上目前數字，${run.rows[i - 1]?.[1] ?? 0} ＋ ${value} ＝ ${total}。${value === n ? '已到達 N，停止。' : '還沒到 N，再做一輪。'}`)),
+        `重複｜用舊總和加上目前數字，${run.rows[i - 1]?.[1] ?? 0} ＋ ${value} ＝ ${total}。${value === n ? '迴圈做完了。單獨的累加練習在此顯示總和；綜合實作接著求平均。' : '還沒到 N，再做一輪。'}`)),
       frame(metric('重複｜累加 1 到 N', `${run.rows.map(([value]) => value).join(' ＋ ')} ＝ ${run.total}`) +
         metric('循序｜累加完才求平均', `${run.total} ÷ ${n} ＝ ${run.mean}`) +
         metric('選擇｜平均達到 3 嗎？', run.branch),
@@ -79,17 +79,14 @@
     return { x: x + nx / length * outward, y: y + ny / length * outward, value, at };
   }
 
-  function polygonPreview(label, run, sideLength) {
+  function polygonPreview(label, run) {
     const { edges, angle } = run;
     const [[x1, y1], [x2, y2]] = run.points;
-    const length = Math.hypot(x2 - x1, y2 - y1);
-    const scale = sideLength / length;
-    const shape = { ...run, points: run.points.map(point => point.map(value => value * scale)) };
-    const options = {
-      labels: [edgeLabel(shape.points, 0, sideLength, 1 / edges, sideLength * .22)],
-      parameters: `走 ${edges} 次 × 轉 ${angle}° ＝ 轉滿 360°`
-    };
-    return (from, to) => plot(label, shape, from, to, options);
+    const sideLength = Math.round(Math.hypot(x2 - x1, y2 - y1));
+    const labels = [edgeLabel(run.points, 0, sideLength, 1 / edges, sideLength * .22)];
+    return (from, to) => plot(label, run, from, to, {
+      labels, parameters: `每邊 ${sideLength} 點｜${edges} 次 × ${angle}° ＝ ${edges * angle}°`
+    });
   }
 
   function mandalaPreview(label, run) {
@@ -112,7 +109,7 @@
       ${noteList('音符清單', notes, position)}
       ${metric('索引｜現在讀第幾項', position)}
       ${metric('程式現在做什麼', action)}
-      ${tiles('已播放的音符', played.length ? played : ['尚未播放'])}
+      ${tiles('依序送出的音符', played.length ? played : ['尚未播放'])}
     </div>`;
     const setup = '看懂清單';
     const walk = '逐項播放';
@@ -138,30 +135,46 @@
         ${noteList('原本的清單', notes, 3)}
         ${noteList('換音後的清單', after.notes, 3)}
         ${metric('只替換第 3 項', `${notes[2]} → ${after.notes[2]}`)}
+        <div class="lesson-preview__listen">
+          <button type="button" data-preview-listen="0">聽原本旋律</button>
+          <button type="button" data-preview-listen="1">聽換音後</button>
+          <span role="status" data-preview-listen-status hidden>此瀏覽器無法播放音符，可比較上方第 3 項的數值。</span>
+        </div>
       </div>`, `把第 3 項換成 ${after.notes[2]}。清單長度和讀取順序都一樣，所以第二次播放時只有第 3 個音不同。`, 5, compare)
     ];
   }
 
   const previews = {
-    '1150701.html': [8, ([run]) => [
-      frame(plot('角色移動的路徑', run, 0) + metric('移動前的 x 座標', 0), '點綠旗，讓程式開始。'),
-      frame(plot('角色移動的路徑', run, 0, 1) + metric('移動距離', run.rows[0][0]), '移動積木讓角色往右走。'),
-      frame(plot('角色移動的路徑', run) + metric('移動後的 x 座標', run.rows[0][0]),
-        '點綠旗後，角色往右移了 10 點。用 x 座標確認移動了多遠。')
-    ]],
-    '1150702.html': [null, structurePreview],
-    '1150703.html': [13, ([, pentagon], task) => {
-      const square = window.BlockProgram.execute(task, task.goal, { edges: 4, angle: 90 }, task.variables);
-      const drawSquare = polygonPreview('正方形', square, 100);
-      const drawPentagon = polygonPreview('五邊形', pentagon, 100);
+'1150701.html': ([run]) => [
+      frame(plot('角色的起點', run, 0) + metric('事件｜何時開始', '當綠旗被點擊'),
+        '事件積木決定程式何時開始。這個例子等到點綠旗，才往下執行。', 3.5, '事件與動作'),
+      frame(plot('角色移動的路徑', run, 0, 1) + metric('動作｜位置怎麼變', `x：0 → ${run.rows[0][0]}`),
+        '動作積木讓角色向右移動。看執行前後的 x 座標，就知道位置改了多少。', 4, '事件與動作'),
+      frame(metric('控制｜決定做幾次', '重複 3 次') + metric('外觀｜改變畫面呈現', '說出「出發！」') + metric('變數｜記住數值', '步數設為 10'),
+        '做積木診斷時，先問它負責什麼，再想它執行後會改變什麼。', 5, '辨認積木'),
+      frame(tiles('使用與分享作品前', ['個人資料', '素材授權', '可疑連結']),
+        '本課也會練習資訊使用判斷。遇到這三種情境時，選一個合宜的做法並說明理由。', 4, '資訊使用')
+    ],
+    '1150702.html': structurePreview,
+'1150703.html': ([triangle, pentagon, heptagon]) => {
+      const fixed = window.BlockProgramPractice['polygon-fixed-block-program'];
+      const { task } = fixed.assembly(fixed);
+      const open = window.BlockProgram.execute(task, task.goal, triangle.input, task.variables,
+        undefined, [triangle.edges, 90], task.goalParents);
+      const drawOpen = polygonPreview('三角形試畫｜未閉合', { ...open, edges: triangle.edges });
+      const drawTriangle = polygonPreview('三角形修正｜閉合', triangle);
+      const drawPentagon = polygonPreview('五邊形試畫｜閉合', pentagon);
       return [
-        frame(drawSquare(0) + drawPentagon(0), '本課先畫一段 100 點的直線。組成多邊形時，每畫一段就轉 360° ÷ 邊數。'),
-        frame(drawSquare(0, 1) + drawPentagon(0), '正方形走 4 條邊，每畫完一邊轉 90°。'),
-        frame(drawSquare(1) + drawPentagon(0, 1), '五邊形走 5 條邊，每畫完一邊轉 72°。'),
-        frame(drawSquare(1) + drawPentagon(1), '每條邊等長，各轉滿 360°，最後一條邊接回起點。')
+        frame(drawOpen(0, 1), '先用固定數字試畫。畫三條等長的邊，每次右轉 90°，終點沒有回到起點。', 4, '試畫與修正'),
+        frame(drawTriangle(0, 1), '保留三次重複，只修正每次轉角。觀察第三條邊能不能接回起點。', 4, '試畫與修正'),
+        frame(drawPentagon(0, 1) + drawTriangle(1),
+          '改用五邊形的固定數字。比較兩個閉合圖形，每次轉角不同，全部轉過的角度一樣。', 4.5, '比較總轉角'),
+        frame(plot('只換邊數的通用程式｜七邊形', heptagon, 0, 1) +
+          metric('每次轉角 ＝ 一圈總轉角 ÷ 邊數', `360° ÷ ${heptagon.edges}`),
+          '觀察過兩組固定數字，就能整理出通用規則。輸入新的邊數，程式算出每次轉角，再重複畫邊。', 5, '用邊數算轉角')
       ];
-    }],
-    '1150704.html': [16, ([run]) => {
+    },
+'1150704.html': ([run], task) => {
       const lengths = run.rows.map(row => row[1]);
       const { start, growth } = run.input;
       let distance = 0;
@@ -176,49 +189,74 @@
       const drawSpiral = (from, to) => plot('螺旋路徑', run, from, to, {
         labels, parameters: `每段多走 ${growth} 點，每次轉 90°，共 ${lengths.length} 段`
       });
+      const alternateOrder = [...task.goal];
+      const update = alternateOrder.indexOf('update');
+      const move = alternateOrder.indexOf('draw');
+      [alternateOrder[update], alternateOrder[move]] = [alternateOrder[move], alternateOrder[update]];
+      const alternate = window.BlockProgram.execute(task, alternateOrder, run.input, task.variables);
       return [
         frame(metric('將「長度」設為', `${start} 點`) + drawSpiral(0),
-          '變數「長度」記住這一輪要移動幾點。「設為」會把原來的值換成指定的值。'),
+          '變數「長度」記住這一輪要移動幾點。「設為」會把原來的值換成指定的值。', 3.5, '更新長度'),
         frame(metric(`將「長度」增加 ${growth} 點`, `${start} ＋ ${growth} ＝ ${lengths[0]}`) + drawSpiral(0, labels[0].at),
-          `「增加」是在目前的值上加 ${growth}。觀察第一段走了幾點。`),
-        frame(drawSpiral(labels[0].at, labels[2].at), `前三段走 ${lengths.slice(0, 3).join('、')} 點，觀察相鄰兩段的差值。`),
-        frame(drawSpiral(labels[2].at, 1), '探測車每往外畫一段，線段就比上一段更長。'),
-        frame(drawSpiral(1), '接下來先試畫並預測點數，再組裝你自己的螺旋程式。')
+          `「增加」是在目前的值上加 ${growth}。先增加，再用新的長度移動。`, 3.5, '更新長度'),
+        frame(drawSpiral(labels[0].at, labels[2].at),
+          `前三段走 ${lengths.slice(0, 3).join('、')} 點，觀察相鄰兩段的差值。`, 4, '追蹤前三輪'),
+        frame(drawSpiral(labels[2].at, 1), '每次轉角相同，邊長逐輪增加，路徑向外繞成螺旋。', 3, '追蹤前三輪'),
+        frame(metric('先更新，再移動', `第一輪走 ${lengths[0]} 點`) +
+          metric('先移動，再更新', `第一輪走 ${alternate.rows[0][1]} 點`),
+          '同一個初始值和增加量，只換更新積木的位置。比較第一輪用到的是舊長度還是新長度。', 5, '交換更新順序')
       ];
-    }],
-    '1150705.html': [13, ([triangle, pentagon]) => {
+    },
+'1150705.html': ([triangle, pentagon], task) => {
       const drawTriangles = mandalaPreview('三角形組合', triangle);
       const drawPentagons = mandalaPreview('五邊形組合', pentagon);
+      const morePentagons = window.BlockProgram.execute(task, task.goal,
+        { edges: pentagon.edges, copies: triangle.copies }, task.variables);
+      const changeEdges = mandalaPreview('只換邊數 N', morePentagons);
       const first = 1 / triangle.input.copies;
       return [
-        frame(drawTriangles(0, first) + drawPentagons(0), '先用內層迴圈，畫出完整的一個小三角形。'),
-        frame(drawTriangles(first, 1) + drawPentagons(0), '外層迴圈每次轉 30°，再畫一個，直到畫完 12 個三角形。'),
-        frame(drawTriangles(1) + drawPentagons(0, 1), '換成五邊形。內層走 5 條邊，外層每次轉 36°，重畫 10 個。'),
-        frame(drawTriangles(1) + drawPentagons(1), '內層決定小圖形，外層決定重複幾個和怎麼轉一圈。')
+        frame(drawTriangles(0, first) + metric('內層迴圈', '畫完 1 個正 N 邊形'),
+          '邊數 N 先決定一個小圖形要畫幾條邊。這裡畫完三條邊，才完成一個三角形。', 4, '內層與外層'),
+        frame(drawTriangles(first, 1) + metric('外層迴圈', '畫一個圖形，再轉向下一個'),
+          '外層每次呼叫「畫正 N 邊形」，畫完再轉 30°。圖形數 X 是 12，就做 12 輪。', 4, '內層與外層'),
+        frame(drawTriangles(1) + changeEdges(0, 1),
+          '固定都畫 12 個，只把邊數 N 從 3 改成 5。每個小圖形變成五邊形。', 4.5, '只換一個參數'),
+        frame(changeEdges(1) + drawPentagons(0, 1),
+          '保持五邊形，只把圖形數 X 從 12 改成 10。小圖形還是五邊形，排列的個數和間隔改變了。', 4.5, '只換一個參數'),
+        frame(metric('總線段數 ＝ 一個圖形的邊數 × 圖形數', `${pentagon.edges} × ${pentagon.copies} ＝ ${pentagon.points.length - 1}`),
+          '要預測整張曼陀羅的線段總數，用內層的邊數乘上外層的圖形數。', 4, '預測總線段')
       ];
-    }],
-    '1150706.html': [16, runs => {
-      const [first, , last] = runs;
-      const cost = ({ input }) => input.copies * input.width;
-      const best = runs.filter(run => run.text.includes('：擋住')).sort((a, b) => cost(a) - cost(b))[0];
-      const drawNet = (run, from, to) => plot('防禦網', run, from, to, {
+    },
+'1150706.html': (runs, task) => {
+      const [first] = runs;
+      const cost = ({ copies, width }) => copies * width;
+      const effective = run => run.text.includes('：擋住');
+      const best = runs.filter(effective).sort((a, b) => cost(a.input) - cost(b.input))[0];
+      const retest = window.BlockProgram.execute(task, task.goal, { ...best.input, width: 8 }, task.variables);
+      const drawNet = (run, from, to, label = '防禦網') => plot(label, run, from, to, {
         parameters: `每個圖形 ${run.input.edges} 邊，畫 ${run.input.copies} 個，筆跡寬 ${run.input.width}`
       });
+      const testRow = (run, index) => [index + 1, effective(run) ? '擋住' : '未擋住',
+        `${run.input.copies} × ${run.input.width} ＝ ${cost(run.input)}`];
       return [
-        frame(drawNet(first, 0), '紅點是固定的測試位置。每組都用同一個位置檢查。'),
-        ...runs.map((run, i) => frame(drawNet(run, 0, 1), `第 ${i + 1} 組。看線有沒有擋住紅點。消耗量用「圖形個數 × 筆跡寬度」計算。`)),
-        frame(drawNet(last, 1) + table(['組別', '測試結果'], runs.map((run, index) => [index + 1, run.text.replace('固定測試點：', '')])),
-          best ? `第 ${runs.indexOf(best) + 1} 組能擋住紅點，在擋得住的組別中消耗最少（${cost(best)}）。` : '這三組都沒擋住紅點。')
+        frame(drawNet(first, 0), '先設定邊數、圖形數和筆跡寬度。三組都用同一個紅點檢查，結果才可以比較。', 3.5, '固定測試點'),
+        ...runs.map((run, i) => frame(drawNet(run, 0, 1) + output(run.text),
+          `第 ${i + 1} 組畫完後，記下能不能擋住紅點。消耗量是圖形個數乘以筆跡寬度。`, 3.5, '比較測試結果')),
+        frame(table(['第幾組', '紅點', '消耗量'], runs.map(testRow)),
+          `先篩出擋得住的組別，再比較消耗量。這三組裡，第 ${runs.indexOf(best) + 1} 組符合要求。`, 4.5, '比較測試結果'),
+        frame(drawNet(best, 1, 1, '調整前') + drawNet(retest, 0, 1, '重測後') +
+          metric('有效設定的消耗量｜重測前 → 重測後', `${cost(best.input)} → ${cost(retest.input)}`),
+          '保留邊數和圖形數，只減少筆跡寬度。這次重測仍擋得住紅點，消耗量也降低了。', 5, '改一項再測')
       ];
-    }],
-    '1150801.html': [null, ([found, missing]) => {
+    },
+'1150801.html': ([found, missing]) => {
       const { items, registrationExample } = window.CourseScenarios.active.inventory;
       const after = registrationExample.map(key => items[key].label);
       const before = after.slice(0, -1);
       const latest = after.at(-1);
       const operations = [
-        ['點數清單', [4, 6, 5], [], '接下來用點數清單練習四種操作。項次從第 1 項開始。'],
-        ['添加', [4, 6, 5, 7], [3], '把 7 加到最後，原來的三項都留在原位。'],
+        ['點數清單', [4, 6, 5], [0], '項次從 1 開始。這裡的第 1 項是 4，清單長度是 3。'],
+        ['新增到末端', [4, 6, 5, 7], [3], '把 7 加到最後，原來的三項都留在原位。'],
         ['插入', [4, 6, 9, 5, 7], [2], '把 9 插在第 3 項，原本在第 3 項的 5 往後移。'],
         ['替換', [4, 7, 9, 5, 7], [1], '把第 2 項的 6 換成 7，項目數不變。'],
         ['刪除', found.input.data, [], '拿掉第 4 項的 5，後面的 7 往前補上。']
@@ -235,14 +273,18 @@
           '已登記兩件裝備。變數「最後登記」只記最新一件，清單按順序保留兩筆。', 3.5, '變數與清單'),
         frame(metric('變數「最後登記」', latest) + tiles('清單「登記紀錄」', after, after.length - 1),
           `登記「${items[registrationExample.at(-1)].name}」後，變數換成這件裝備，清單在末端多一筆，前兩筆都還在。`, 4, '變數與清單'),
-        ...operations.map(([label, data, active, caption]) => frame(tiles(label, data, active), caption, 2.4, '清單操作')),
+        ...operations.map(([label, data, active, caption], i) => {
+          const previousLength = operations[i - 1]?.[1].length;
+          const length = previousLength === undefined ? data.length : `${previousLength} → ${data.length}`;
+          return frame(tiles(label, data, active) + metric('清單長度', length), caption, 3, '清單操作');
+        }),
         ...[found, missing].flatMap(run => run.rows.map(([index, value]) => compare(run, index, value))),
         frame(tiles('整理後的清單', found.input.data) + metric('找 7', found.text) + metric('找 8', missing.text),
-          '找到第一筆符合的資料就停；走到最後仍沒找到，才顯示找不到。', 3.5)
+          '找到第一筆符合的資料就停。走到最後仍沒找到，才顯示找不到。', 3.5, '逐項搜尋')
       ];
-    }],
-    '1150802.html': [null, melodyPreview],
-    '1150803.html': [null, ([run, , empty]) => [
+    },
+    '1150802.html': melodyPreview,
+'1150803.html': ([run, single, empty]) => [
       frame(tiles('能源清單', run.input.data) + metric('總和從 0 開始', 0),
         '先把總和設為 0。清單有幾筆，就從第一項開始讀幾次。', 3.5, '逐項累加'),
       ...run.rows.map(([index, value, total], offset) => {
@@ -252,17 +294,39 @@
           `讀第 ${index} 項。把 ${value} 加進舊總和 ${previous}，新的總和是 ${total}。`, 3.2, '逐項累加');
       }),
       frame(metric('總和 ÷ 資料筆數', `${run.total} ÷ ${run.rows.length}`) + output(run.text),
-        '讀完所有資料後，才用總和除以筆數並輸出平均。', 4, '算平均'),
+        '讀完所有資料後，才用總和除以筆數並輸出平均。', 4, '多筆與單筆'),
+      frame(tiles('只有一筆資料', single.input.data, 0) + metric('總和 ÷ 資料筆數', `${single.total} ÷ 1 ＝ ${single.average}`),
+        '只有一筆時，迴圈仍讀一次。總和就是這筆資料，除以 1 得到的平均也一樣。', 4, '多筆與單筆'),
       frame(metric('資料筆數', 0) + output(empty.text),
-        '遇到空清單，程式在做除法前先停止，並顯示「沒有資料，無法計算平均」。', 4, '空清單')
-    ]],
-    '1150804.html': [11, ([run]) => [
-      frame(metric('抽取前的候選人數', run.rows[0][2].split(' → ')[0]), '先從候選清單抽一名隊員。'),
-      ...run.rows.map(([round, seat, poolAfter]) => frame(tiles('已選名單', run.chosen.slice(0, round), round - 1) +
-        metric('候選人數', poolAfter), `第 ${round} 輪抽出 ${seat} 號，從候選清單移除。`)),
-      frame(tiles('抽到的四名隊員', run.chosen) + metric('剩餘候選人數', run.pool.length), '結果會留下四個不同的座號，以及候選名單剩下幾人。')
-    ]],
-    '1150805.html': [null, ([, run]) => {
+        '空清單有 0 筆，不能用總和除以 0。程式先檢查筆數，直接顯示提示並停止。', 4, '空清單')
+    ],
+'1150804.html': ([run]) => {
+      const candidates = [...run.pool, ...run.chosen].sort((a, b) => a - b);
+      return [
+        frame(metric('候選清單', candidates.length) + metric('已選清單', 0),
+          '開始時，每個座號都在候選清單，已選清單是空的。', 3.5, '準備兩份清單'),
+        ...run.rows.flatMap(([round, seat, poolCounts, selected]) => {
+          const index = candidates.indexOf(seat);
+          const start = Math.max(0, index - 1);
+          const near = candidates.slice(start, index + 2).map((value, offset) => `第 ${start + offset + 1} 項：${value} 號`);
+          candidates.splice(index, 1);
+          const next = candidates[index];
+          const transfer = frame(tiles('已選清單', run.chosen.slice(0, selected), selected - 1) +
+            metric('候選人數', poolCounts) + metric('已選人數', `${selected - 1} → ${selected}`) +
+            (next === undefined ? '' : metric(`後面的 ${next} 號往前補`, `第 ${index + 2} 項 → 第 ${index + 1} 項`)),
+            `第 ${round} 輪，把 ${seat} 號加到已選清單，再刪除候選清單第 ${index + 1} 項。下一輪只從留下的候選人抽。`,
+            3.2, '加入後刪除');
+          return round === 1 ? [
+            frame(tiles('候選清單的一部分', near, index - start),
+              `程式抽的是目前的第 ${index + 1} 項，再讀出那一項的座號 ${seat}。項次在刪除後可能改變。`, 4, '加入後刪除'),
+            transfer
+          ] : [transfer];
+        }),
+        frame(tiles('已選清單', run.chosen) + metric('剩餘候選人數', run.pool.length),
+          '已選的四個座號互不重複。每抽出一人，就從候選清單移除一人，所以下一輪抽不到同一人。', 4, '檢查有無重複')
+      ];
+    },
+'1150805.html': ([, run]) => {
       const deck = [...run.values];
       const shuffled = [];
       let round = 0;
@@ -275,60 +339,66 @@
             `抽到 ${value}，移到洗好區。原牌堆剩 ${deck.length} 張。`, 1.8, '洗牌');
         }),
         frame(tiles('目前順序', run.input.data, [], true), '洗好後，換成從左往右比相鄰的兩張牌。', 2.5, '相鄰比較'),
-        ...run.rows.map(([nextRound, pair, action, data]) => {
+        ...run.rows.flatMap(([nextRound, pair, action, data], i) => {
           if (nextRound !== round) { round = nextRound; position = 0; }
           const active = [position, ++position];
-          return frame(tiles(`第 ${round} 輪`, data.split('、').map(Number), active, true),
-            `比較 ${pair}，${action}。`, 1.25, '相鄰比較');
+          const [left, right] = pair.split('、').map(Number);
+          const values = data.split('、').map(Number);
+          const comparison = frame(tiles(`第 ${round} 輪｜比較後`, values, active, true),
+            `比較 ${left} 和 ${right}。${left > right ? '左邊較大，交換。' : `${left === right ? '兩邊相等' : '左邊較小'}，不交換。`}`,
+            1.65, '相鄰比較');
+          if (round !== 1 || run.rows[i + 1]?.[0] === round) return [comparison];
+          return [comparison, frame(tiles('第一輪結束', values, values.length - 1),
+            '最大值已移到最右邊。下一輪少比一對，留在最右邊的項目不用再動。', 4, '相鄰比較')];
         }),
         frame(tiles('洗牌前', run.values) + tiles('洗完牌', run.input.data) + tiles('由小到大排列', run.values),
-          '洗牌、排序都只改順序。兩個 2、兩個 4 都留在結果裡。', 3.5)
+          `每輪固定一個最右邊的項目，比完 ${run.values.length - 1} 輪就停止。洗牌、排序前後，兩個 2 和兩個 4 都有保留。`, 5, '何時停止')
       ];
-    }],
-    '1150806.html': [null, ([run, short]) => {
+    },
+'1150806.html': ([run, short, exact]) => {
       const need = run.input.count * 2;
+      const phases = ['建立裝備庫', '洗牌', '分配', '對決'];
       const teamWins = run.rows.filter(row => row[3] === '小隊得分').length;
+      const procedure = (active, visual) =>
+        `<div class="lesson-preview__procedures">${tiles('主程式依序呼叫四個自訂積木', phases, active)}<div>${visual}</div></div>`;
+      const inventoryCheck = test => metric('庫存與兩隊合計需求', `${test.input.stock} 件 / ${test.input.count * 2} 件`);
+      const cases = [[run, '足夠有剩'], [short, '數量不足'], [exact, '剛好分完']];
       return [
-        frame(metric('倉庫有', `${run.input.stock} 件`) + metric('兩隊需要', `${run.input.count} × 2 ＝ ${need} 件`),
-          '先建立裝備庫並洗牌。分配前，再檢查裝備夠不夠兩隊使用。', 2.8),
-        frame(tiles('小隊', run.team) + tiles('對手', run.enemy), '從同一個牌堆分給兩隊，每件裝備只會分到一隊。', 3),
-        ...run.rows.map(([round, team, enemy, point], i) => frame(
-          tiles('小隊', run.team, i) + tiles('對手', run.enemy, i) + metric(`第 ${round} 回合｜${team} 對 ${enemy}`, point),
-          `兩隊都拿自己清單的第 ${round} 項來比。這一回合${point}。`, 1.6)),
-        frame(metric('這組庫存', `${short.input.stock} 件`) + metric('兩隊需要', `${short.input.count * 2} 件`) + output(short.text),
-          '庫存不足時就停在這裡，分配和對決都不會執行。', 3),
-        frame(table(['回合', '小隊', '對手', '得分'], run.rows) +
-          metric('對決結果', `小隊 ${teamWins} 分、對手 ${run.rows.length - teamWins} 分`) +
-          metric('未分配的裝備', `${run.input.stock - need} 件`),
-          '分配成功時，畫面會留下每回合的得分和庫存剩幾件。', 4)
+        frame(procedure(0, tiles('裝備庫｜前 6 項', run.inventory.slice(0, 6)) + metric('裝備總數', run.inventory.length)),
+          '主程式先呼叫「建立裝備庫」，把每件裝備依序登記在清單。', 3.5, '建立與洗牌'),
+        frame(procedure(1, tiles('洗牌後｜前 6 項', run.deck.slice(0, 6)) + metric('裝備總數', run.deck.length)),
+          '「洗牌」打亂裝備順序。比對洗牌前後，裝備的總數沒有改變。', 3.5, '建立與洗牌'),
+        frame(procedure(2, inventoryCheck(run) + tiles('小隊', run.team) + tiles('對手', run.enemy)),
+          `「分配」先檢查兩隊共需要 ${need} 件。夠用就從洗好的順序分給兩隊，每件裝備只分給其中一隊。`, 4.5, '分配與對決'),
+        ...run.rows.slice(0, 2).map(([round, team, enemy, point], i) => frame(procedure(3,
+          tiles('小隊', run.team, i) + tiles('對手', run.enemy, i) + metric(`第 ${round} 回合｜${team} 對 ${enemy}`, point)),
+          `「對決」讀取兩隊清單各自的第 ${round} 項來比大小。這一回合${point}。`, 3.2, '分配與對決')),
+        frame(procedure(3, metric('對決結果', `小隊 ${teamWins} 分、對手 ${run.rows.length - teamWins} 分`)),
+          '依序比完各回合，再顯示兩隊分數。分配與對決各自負責不同的工作。', 3.5, '分配與對決'),
+        frame(procedure(2, inventoryCheck(short) + output(short.text)),
+          '換成庫存不足的情況。分配積木先停止程式，後面的對決也不會執行。', 4, '核對三組庫存'),
+        frame(table(['案例', '庫存／需求', '分配結果'], cases.map(([test, label]) => [label,
+          `${test.input.stock}／${test.input.count * 2}`, test.stopped ? '停止' : `剩 ${test.deck.length - test.team.length - test.enemy.length} 件`])),
+          '用同一個主程式比對三組資料。庫存足夠才分配，剛好夠用也能完成對決，最後剩 0 件。', 5, '核對三組庫存')
       ];
-    }]
+    }
   };
 
   function mount(page, host, { required = false, onComplete } = {}) {
     const task = window.BlockProgramTasks?.[page];
-    const config = previews[page];
-    if (!task || !config || !window.BlockProgram) return null;
-    const [standardSeconds, storyboard] = config;
+    const storyboard = previews[page];
+    if (!task || !storyboard || !window.BlockProgram) return null;
     const runs = task.cases.map(({ values }) => window.BlockProgram.execute(
       task, task.goal, values, task.variables, task.branch?.solution, task.addition?.solution));
     if (runs.some(run => run.error || !run.passed)) return null;
     const frames = storyboard(runs, task);
     const chapters = [...new Set(frames.map(({ chapter }) => chapter).filter(Boolean))];
-    let total = 0;
-    const boundaries = frames.map((frame, index) => {
-      if (!standardSeconds) {
-        const start = total;
-        total += frame.seconds;
-        return start * 1000;
-      }
-      if (index === 0) return 0;
-      const dense = frames.length > 7;
-      const intro = dense ? .10 : .17;
-      const action = dense ? .75 : .62;
-      return standardSeconds * 1000 * (intro + action * (index - 1) / (frames.length - 2));
+    let duration = 0;
+    const boundaries = frames.map(({ seconds }) => {
+      const start = duration;
+      duration += Math.round(seconds * 1000);
+      return start;
     });
-    const duration = Math.round((standardSeconds || total) * 1000);
     const seconds = Math.ceil(duration / 1000);
     const root = document.createElement('section');
     root.className = 'lesson-preview';
@@ -363,6 +433,8 @@
     const timeline = root.querySelector('[data-preview-seek]');
     const clock = root.querySelector('[data-preview-time]');
     const watch = root.querySelector('[data-preview-watch]');
+    const listenButtons = [...root.querySelectorAll('[data-preview-listen]')];
+    const notePlayer = listenButtons.length ? window.BlockProgram.createNotePlayer() : null;
     const watched = [];
     let request = null;
     let playing = false;
@@ -389,6 +461,7 @@
 
     function show(index, playing = false) {
       if (index === active) return;
+      notePlayer?.stop();
       motions.forEach(animation => animation.cancel());
       motions = [];
       const previous = views[active];
@@ -530,6 +603,7 @@
 
     play.addEventListener('click', () => {
       if (playing) { pause(); return; }
+      notePlayer?.stop();
       if (elapsed === duration) {
         const firstUnwatched = watched[0]?.[0] === 0 ? watched[0][1] : 0;
         seek(completed ? 0 : firstUnwatched);
@@ -544,7 +618,12 @@
     }));
     timeline.addEventListener('input', () => seek(timeline.valueAsNumber));
     finishButton.addEventListener('click', () => { if (completed) seek(duration); });
+    listenButtons.forEach(button => button.addEventListener('click', () => {
+      const status = root.querySelector('[data-preview-listen-status]');
+      if (status) status.hidden = notePlayer.play(runs[Number(button.dataset.previewListen)].notes);
+    }));
     document.addEventListener('visibilitychange', () => {
+      if (document.hidden) notePlayer?.stop();
       if (!playing) return;
       if (document.hidden) stopClock();
       else if (request === null) startClock();
@@ -555,6 +634,7 @@
     renderAt(0);
     return {
       setVisible(visible) {
+        if (!visible) notePlayer?.stop();
         if (!visible && playing) pause();
         root.hidden = !visible;
       }

@@ -271,7 +271,26 @@ for (const page of pages) {
     cancelAnimationFrame: id => frames.delete(id) };
   for (const file of ['block-program-tasks.js', 'block-program.js', 'lesson-preview.js']) vm.runInNewContext(read(file), runtime);
   const host = { append(root) { this.preview = root; } };
-  for (const page of pages) assert.ok(window.LessonPreview.mount(page, host), `${page}: the required preview must load`);
+  const previewFocus = {
+    '1150701.html': /事件｜何時開始[\s\S]*?變數｜記住數值[\s\S]*?素材授權/,
+    '1150702.html': /輸入[\s\S]*?離開迴圈[\s\S]*?平均達到 3/,
+    '1150703.html': /3 次 × 90° ＝ 270°[\s\S]*?3 次 × 120° ＝ 360°[\s\S]*?5 次 × 72° ＝ 360°[\s\S]*?360° ÷ 7/,
+    '1150704.html': /先更新，再移動<\/span><strong>第一輪走 10 點<\/strong>[\s\S]*?先移動，再更新<\/span><strong>第一輪走 0 點/,
+    '1150705.html': /只換邊數 N[\s\S]*?5 × 10 ＝ 50[\s\S]*?只把圖形數 X 從 12 改成 10/,
+    '1150706.html': /重測前 → 重測後<\/span><strong>48 → 32/,
+    '1150801.html': /清單長度[\s\S]*?找到第一筆[\s\S]*?找不到/,
+    '1150802.html': /聽原本旋律[\s\S]*?聽換音後/,
+    '1150803.html': /350 ÷ 3[\s\S]*?80 ÷ 1 ＝ 80[\s\S]*?不能用總和除以 0/,
+    '1150804.html': /已選人數[\s\S]*?下一輪只從留下的候選人抽/,
+    '1150805.html': /第一輪結束[\s\S]*?兩邊相等，不交換[\s\S]*?比完 4 輪就停止/,
+    '1150806.html': /建立裝備庫[\s\S]*?剛好分完<\/td><td>12／12<\/td><td>剩 0 件/
+  };
+  for (const page of pages) {
+    assert.ok(window.LessonPreview.mount(page, host), `${page}: the required preview must load`);
+    assert.match(host.preview.innerHTML, /data-preview-chapter=/, `${page}: named preview chapters`);
+    assert.match(host.preview.innerHTML, /max="[1-9]\d+"[^>]*data-preview-seek/, `${page}: positive preview duration`);
+    assert.match(host.preview.innerHTML, previewFocus[page], `${page}: opening models the lessons' core behavior`);
+  }
   window.LessonPreview.mount('1150704.html', host);
   assert.match(host.preview.innerHTML, /將「長度」設為<\/span><strong>0 點/);
   assert.match(host.preview.innerHTML, /將「長度」增加 10 點<\/span><strong>0 ＋ 10 ＝ 10/);

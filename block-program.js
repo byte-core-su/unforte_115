@@ -140,6 +140,39 @@
     return '沒有輸出。';
   }
 
+  function createNotePlayer() {
+    let audio;
+    function stop() {
+      if (audio) void audio.close().catch(() => {});
+      audio = undefined;
+    }
+
+    function play(notes) {
+      if (!window.AudioContext || !notes.length) return false;
+      stop();
+      const context = new window.AudioContext();
+      audio = context;
+      const now = context.currentTime;
+      notes.forEach((note, index) => {
+        const oscillator = context.createOscillator();
+        const volume = context.createGain();
+        const time = now + index * 0.4;
+        oscillator.frequency.value = 440 * 2 ** ((note - 69) / 12);
+        volume.gain.setValueAtTime(0.12, time);
+        volume.gain.exponentialRampToValueAtTime(0.001, time + 0.32);
+        oscillator.connect(volume).connect(context.destination);
+        oscillator.start(time);
+        oscillator.stop(time + 0.34);
+        if (index === notes.length - 1) oscillator.onended = () => {
+          if (audio === context) stop();
+        };
+      });
+      return true;
+    }
+
+    return { play, stop };
+  }
+
   function mount(root, task, { draft, onSave, freeAssembly = false } = {}) {
     if (freeAssembly && task.assembly) ({ task, draft } = task.assembly(task, draft));
     const branch = task.branch;
@@ -202,7 +235,7 @@
     const runs = sameExercise && Array.isArray(draft?.runs) ? draft.runs.filter(entry =>
       typeof entry?.key === 'string' && entry.key.length <= 1000 &&
       typeof entry.text === 'string' && entry.text.length <= 16000).slice(-8) : [];
-    let audio;
+    const notePlayer = createNotePlayer();
     let result;
     let checked;
     let copiedReport = '';
@@ -394,7 +427,7 @@
       pickedOutcome = null;
       pickedOperand = null;
       checked = undefined;
-      stopAudio();
+      notePlayer.stop();
       result = undefined;
       currentReport = '';
       output.hidden = true;
@@ -780,36 +813,6 @@
       invalidate();
     }
 
-    function stopAudio() {
-      if (audio) void audio.close().catch(() => {});
-      audio = undefined;
-    }
-
-    function play(notes) {
-      if (!window.AudioContext) {
-        feedback.textContent += ' 此瀏覽器無法播放音符，可查看下方索引表。';
-        return;
-      }
-      stopAudio();
-      audio = new AudioContext();
-      const context = audio;
-      const now = context.currentTime;
-      notes.forEach((note, index) => {
-        const oscillator = audio.createOscillator();
-        const volume = audio.createGain();
-        const time = now + index * 0.4;
-        oscillator.frequency.value = 440 * 2 ** ((note - 69) / 12);
-        volume.gain.setValueAtTime(0.12, time);
-        volume.gain.exponentialRampToValueAtTime(0.001, time + 0.32);
-        oscillator.connect(volume).connect(audio.destination);
-        oscillator.start(time);
-        oscillator.stop(time + 0.34);
-        if (index === notes.length - 1) oscillator.onended = () => {
-          if (audio === context) stopAudio();
-        };
-      });
-    }
-
     function run() {
       if (!checkVariables()) return;
       if (inputs.some(input => !input.reportValidity())) return;
@@ -845,7 +848,9 @@
         showRunCount();
         saveDraft();
       }
-      if (result.notes?.length) play(result.notes);
+      if (result.notes?.length && !notePlayer.play(result.notes)) {
+        feedback.textContent += ' 此瀏覽器無法播放音符，可查看下方索引表。';
+      }
       updateToolbar();
       if (!window.LessonRoute?.showProgramResult?.(root, '本組執行結果', feedback.textContent, stage)) {
         window.LessonRoute?.showTask?.(stage);
@@ -1094,5 +1099,5 @@
     updateToolbar();
   }
 
-  window.BlockProgram = { mount, execute, compare, graph };
+  window.BlockProgram = { mount, execute, compare, graph, createNotePlayer };
 })();
