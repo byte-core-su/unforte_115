@@ -138,8 +138,14 @@ async function melody(page) {
   assert.ok(await page.locator(continueStep).isDisabled(), '只用翻頁即可進入音符播放');
   await place(page, '#melody-index-first');
   await onPage(page, ['#melody-index-example', '#melody-index-first', '#melody-index-after', '#melody-index-verify']);
+  const question = await page.locator('label[for="melody-index-after"]').textContent();
+  const played = Number(question.match(/播完\s+(\d+)\s+個音/)?.[1]);
+  assert.ok(played >= 1 && played <= 4, '音符題缺少本次播放的音符數');
   await page.locator('#melody-index-first').fill('1');
-  await page.locator('#melody-index-after').fill('3');
+  await page.locator('#melody-index-after').fill(String(played));
+  await page.locator('#melody-index-verify').click();
+  assert.ok(await page.locator(continueStep).isDisabled(), '音符題答錯時可以繼續');
+  await page.locator('#melody-index-after').fill(String(played + 1));
   await page.locator('#melody-index-verify').click();
   assert.equal(await page.locator(`${viewport} .lesson-route--completion:visible`).count(), 0,
     '音符題答對後出現只有達標摘要的頁面');

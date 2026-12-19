@@ -6,7 +6,7 @@ const test = require('node:test');
 const { webcrypto } = require('node:crypto');
 const CourseScenarios = require('../course-scenarios.js');
 
-function loadLesson(filename) {
+function loadLesson(filename, random = Math.random) {
   const html = fs.readFileSync(path.join(__dirname, '..', filename), 'utf8');
   const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
     .map(match => match[1]).filter(script => script.trim());
@@ -31,7 +31,7 @@ function loadLesson(filename) {
   };
   const context = {
     document: { getElementById: get, addEventListener() {}, createElement: () => node(), createElementNS: () => node() },
-    window: { CourseScenarios, addEventListener() {} }, Math,
+    window: { CourseScenarios, addEventListener() {} }, Math: Object.assign(Object.create(Math), { random }),
     crypto: webcrypto, TextEncoder, TextDecoder, atob, lucide: { createIcons() {} },
     setInterval(callback) { timers.add(callback); return callback; },
     clearInterval(callback) { timers.delete(callback); },
@@ -517,31 +517,36 @@ test('draw block questions keep choices available and withhold answers', async (
   assert.equal(task['data-lesson-activity'], '');
 });
 
-test('melody asks for two separate positions and reports only the incorrect field', () => {
-  const { context, get } = loadLesson('1150802.html');
+test('melody varies the playback count and checks the positions printed on screen', () => {
   const event = { preventDefault() {} };
-  const form = get('melody-index-check');
-  const first = get('melody-index-first');
-  const after = get('melody-index-after');
-  const feedback = get('melody-index-feedback');
-  first.value = '1';
-  after.value = '2';
-  context.checkMelodyPositions(event);
-  assert.equal(first.getAttribute('aria-invalid'), 'false');
-  assert.equal(after.getAttribute('aria-invalid'), 'true');
-  assert.match(feedback.textContent, /^第 2 題/);
-  assert.equal(form.hasAttribute('data-lesson-activity'), false);
-  first.value = '2';
-  after.value = '3';
-  context.checkMelodyPositions(event);
-  assert.match(feedback.textContent, /^第 1 題/);
-  assert.equal(form.hasAttribute('data-lesson-activity'), false);
-  first.value = '1';
-  context.checkMelodyPositions(event);
-  assert.equal(form.hasAttribute('data-lesson-activity'), true);
-  context.resetMelodyPositions();
-  assert.equal(form.hasAttribute('data-lesson-activity'), false);
-  assert.equal(after.hasAttribute('aria-invalid'), false);
+  for (let played = 1; played <= 4; played++) {
+    const { context, get } = loadLesson('1150802.html', () => (played - 0.5) / 4);
+    const html = vm.runInNewContext('renderLessonDetail(lesson)', context);
+    assert.ok(html.includes(`播完 ${played} 個音`));
+    const form = get('melody-index-check');
+    const first = get('melody-index-first');
+    const after = get('melody-index-after');
+    const feedback = get('melody-index-feedback');
+    first.value = '1';
+    after.value = String(played);
+    context.checkMelodyPositions(event);
+    assert.equal(first.getAttribute('aria-invalid'), 'false');
+    assert.equal(after.getAttribute('aria-invalid'), 'true');
+    assert.match(feedback.textContent, new RegExp(`^第 2 題.*加 ${played} 次`));
+    assert.equal(form.hasAttribute('data-lesson-activity'), false);
+    first.value = '2';
+    after.value = String(played + 1);
+    context.checkMelodyPositions(event);
+    assert.match(feedback.textContent, /^第 1 題/);
+    assert.equal(form.hasAttribute('data-lesson-activity'), false);
+    first.value = '1';
+    context.checkMelodyPositions(event);
+    assert.equal(form.hasAttribute('data-lesson-activity'), true);
+    assert.ok(feedback.textContent.includes(`第 ${played + 1} 項`));
+    context.resetMelodyPositions();
+    assert.equal(form.hasAttribute('data-lesson-activity'), false);
+    assert.equal(after.hasAttribute('aria-invalid'), false);
+  }
 });
 
 test('accumulator warmup accepts only the complete matching combination', async () => {

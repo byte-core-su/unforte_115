@@ -41,6 +41,48 @@ for (const grade of [7, 8]) {
   }
 }
 
+{
+  let seed = 49;
+  const random = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647; };
+  const replacements = new Set();
+  const replacementOutcomes = new Set();
+  for (const level of [1, 2, 3]) {
+    const listPositions = new Set();
+    const musicPositions = new Set();
+    const musicAnswers = new Set();
+    for (let i = 0; i < 60; i++) {
+      const list = createQuestion('1150801.html', level, random);
+      const equipment = list.prompt.match(/\[([^\]]+)\]/)[1].split('、');
+      const listPosition = Number(list.prompt.match(/第 (\d+) 項/)[1]);
+      listPositions.add(listPosition);
+      assert.equal(list.choices[matchingIndex(list)], equipment[level === 3 ? listPosition : listPosition - 1]);
+
+      const music = createQuestion('1150802.html', level, random);
+      const notes = music.prompt.match(/\[([^\]]+)\]/)[1].split('、');
+      if (level === 2) {
+        const [, a, b] = music.prompt.match(/交換第 (\d+)、(\d+) 項/);
+        [notes[a - 1], notes[b - 1]] = [notes[b - 1], notes[a - 1]];
+      }
+      if (level === 3) {
+        const [, replaced, pitch] = music.prompt.match(/第 (\d+) 項改為「(\w+)」/);
+        notes[replaced - 1] = pitch;
+        replacements.add(pitch);
+        replacementOutcomes.add(music.choices[matchingIndex(music)] === pitch);
+      }
+      const musicPosition = Number(music.prompt.match(/第 (\d+) (?:個音|項)(?:是什麼|是哪個音)/)[1]);
+      musicPositions.add(musicPosition);
+      const answer = notes[musicPosition - 1];
+      assert.equal(music.choices[matchingIndex(music)], answer);
+      musicAnswers.add(answer);
+    }
+    assert.ok(listPositions.size >= 3);
+    assert.ok(musicPositions.size >= 3);
+    assert.ok(musicAnswers.size >= 4);
+  }
+  assert.ok(replacements.size >= 4);
+  assert.equal(replacementOutcomes.size, 2, 'practice must ask about both changed and unaffected notes');
+}
+
 const base = { level: 1, streak: 0, attempts: 0, resolved: false };
 const first = gradeAttempt(base, true);
 assert.equal(first.streak, 1);

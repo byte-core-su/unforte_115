@@ -102,15 +102,47 @@
       case '1150801.html': {
         const { items: inventory, supplement } = scenario.inventory;
         const items = shuffle(['supply', 'priority', 'tool', 'chip'].map(key => inventory[key].practice ?? inventory[key].name), random);
-        if (level === 1) return question(`清單是 [${items.join('、')}]，[[第 2 項]]是什麼？`, items, items[1], ['Scratch 清單索引從 1 開始。', '從左邊數第 2 個項目。'], '清單第 2 項對應第二個位置。', random);
-        if (level === 2) return question(`清單是 [${items.join('、')}]，[[在第 2 項插入「${supplement}」]]。[[插入後第 3 項]]是什麼？`, [...items.slice(0, 3), supplement], items[1], ['插入會讓原本第 2 項往後移。', `插入後第 2 項是${supplement}，第 3 項是原第 2 項。`], '插入會改變後續項目的索引。', random);
-        return question(`清單是 [${items.join('、')}]，[[刪掉第 2 項]]後，[[新的第 2 項]]是什麼？`, items, items[2], ['刪除後，後面的項目往前移。', '原本第 3 項會變成第 2 項。'], '刪除一項後，後續索引往前移一格。', random);
+        const position = rand(1, level === 1 ? items.length : items.length - 1, random);
+        if (level === 1) {
+          return question(`清單是 [${items.join('、')}]，[[第 ${position} 項]]是什麼？`, items, items[position - 1],
+            ['Scratch 清單索引從 1 開始。', `從左邊數第 ${position} 個項目。`],
+            '清單項次由左到右從 1 開始計數。', random);
+        }
+        if (level === 2) {
+          return question(`清單是 [${items.join('、')}]，[[在第 ${position} 項插入「${supplement}」]]。[[插入後第 ${position + 1} 項]]是什麼？`,
+            [...items.slice(0, -1), supplement], items[position - 1],
+            ['插入會讓原本同一位置的項目往後移。', `插入後第 ${position + 1} 項是原本的第 ${position} 項。`],
+            '從插入位置起，原有項目的索引都增加 1。', random);
+        }
+        return question(`清單是 [${items.join('、')}]，[[刪掉第 ${position} 項]]後，[[新的第 ${position} 項]]是什麼？`, items, items[position],
+          ['刪除後，後面的項目往前移。', `原本第 ${position + 1} 項會移到第 ${position} 項。`],
+          '從刪除位置的下一項起，原有項目的索引都減少 1。', random);
       }
       case '1150802.html': {
-        const notes = shuffle(['Do', 'Re', 'Mi', 'Sol'], random);
-        if (level === 1) return question(`音符清單 [${notes.join('、')}] 依索引播放，[[第 3 個音]]是什麼？`, notes, notes[2], ['索引 1 對應第一個音。', '由左到右數第 3 項。'], '逐項走訪時，播放順序與清單索引一致。', random);
-        if (level === 2) return question(`音符清單 [${notes.join('、')}]，[[交換第 1、4 項]]後，[[第一個音]]是什麼？`, notes, notes[3], ['交換只改變兩個位置。', '原本第 4 項會移到第 1 項。'], '交換後應依新順序讀取清單。', random);
-        return question(`音符清單 [${notes.join('、')}]，把[[第 2 項改為「La」]]，播放到[[索引 2]] 時是哪個音？`, [...notes.filter((_, index) => index !== 1), 'La'], 'La', ['替換不改變清單長度。', '第 2 項的新資料會取代原音符。'], '依索引讀取時會讀到替換後的音符。', random);
+        const pitches = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+        const notes = shuffle(pitches, random).slice(0, 4);
+        const position = rand(1, notes.length, random);
+        if (level === 1) {
+          return question(`音符清單 [${notes.join('、')}] 依索引播放，[[第 ${position} 個音]]是什麼？`, notes, notes[position - 1],
+            ['索引 1 對應第一個音。', `由左到右數第 ${position} 項。`],
+            '逐項走訪時，播放順序與清單索引一致。', random);
+        }
+        const otherPositions = notes.map((_, index) => index + 1).filter(index => index !== position);
+        const other = otherPositions[rand(0, otherPositions.length - 1, random)];
+        if (level === 2) {
+          const [left, right] = [position, other].sort((a, b) => a - b);
+          return question(`音符清單 [${notes.join('、')}]，[[交換第 ${left}、${right} 項]]後，[[第 ${position} 個音]]是什麼？`, notes, notes[other - 1],
+            ['交換只改變兩個位置。', `看原本的第 ${other} 項，它會移到第 ${position} 項。`],
+            '交換後，程式會依新的順序讀取清單。', random);
+        }
+        const available = pitches.filter(pitch => !notes.includes(pitch));
+        const replacement = available[rand(0, available.length - 1, random)];
+        const target = rand(0, 1, random) === 0 ? position : other;
+        const answer = target === position ? replacement : notes[target - 1];
+        const choices = [...new Set([answer, replacement, notes[position - 1], ...notes])].slice(0, 4);
+        return question(`音符清單 [${notes.join('、')}]，把[[第 ${position} 項改為「${replacement}」]]，播放到[[第 ${target} 項]]是哪個音？`, choices, answer,
+          ['替換只影響指定位置，清單長度不變。', `比較被替換的第 ${position} 項和要讀的第 ${target} 項。`],
+          `只有第 ${position} 項換成 ${replacement}。更新清單後，第 ${target} 項是 ${answer}。`, random);
       }
       case '1150803.html': {
         const values = [rand(2, 8, random), rand(3, 9, random), rand(2, 8, random)];
