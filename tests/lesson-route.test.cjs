@@ -87,6 +87,7 @@ for (const page of pages) {
     assert.equal(entry, undefined, `${page}: students can start directly`);
   }
   assert.deepEqual(Array.from(steps.slice(-2), step => step.title), ['換題練習', '離堂任務'], `${page} should end with practice and the exit task`);
+  assert.ok(steps.filter(step => step.response).every(step => step.answerFormat), `${page}: written responses state what belongs in the answer`);
   assert.ok(program?.cases.length && steps.some(step => step.anchors.includes('#block-program')), `${page} should include the simulator step`);
   assert.ok(program.flow?.length >= 3, `${page}: the simulator has a flowchart`);
   assert.ok(steps.slice(1).some(step => step.period === 1 && !step.optional), `${page}: first period has required work`);
@@ -556,7 +557,7 @@ for (const page of pages) {
   completion.action('skip');
   assert.match(panel.innerHTML, /交件/);
   assert.match(completion.innerHTML, /怎樣算達標[\s\S]*<label for="lesson-route-response" class="lesson-question" data-question-label="離堂題目">你改了哪一個條件或次數？<\/label>\s*<textarea id="lesson-route-response" data-response/);
-  for (const label of ['操作前先猜', '操作中觀察', '做完後說明']) {
+  for (const label of ['操作前先在心裡猜', '操作中觀察', '做完後想一想']) {
     assert.ok(panel.innerHTML.includes(`class="lesson-question" data-question-label="${label}"`));
   }
   assert.equal(completion.button.disabled, true);

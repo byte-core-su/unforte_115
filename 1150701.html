@@ -68,11 +68,13 @@
                     <span class="text-sm font-bold text-slate-400">目前得分：<span id="quiz-score" class="text-emerald-500">0</span></span>
                 </div>
                 
-                <div class="bg-slate-50 p-6 md:p-8 rounded-2xl border border-slate-200 mb-6 flex-grow flex items-center justify-center text-left">
-                    <h3 id="quiz-question-text" class="lesson-question" data-question-label="題目">題目載入中...</h3>
+                <div data-book-unit>
+                    <div class="bg-slate-50 p-6 md:p-8 rounded-2xl border border-slate-200 mb-6 flex-grow flex items-center justify-center text-left">
+                        <h3 id="quiz-question-text" class="lesson-question" data-question-label="題目">題目載入中...</h3>
+                    </div>
+                    <div id="quiz-options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4" role="group" aria-labelledby="quiz-question-text"></div>
+                    <p id="quiz-check-status" role="status" class="text-sm text-rose-700 mt-3"></p>
                 </div>
-                <div id="quiz-options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-                <p id="quiz-check-status" role="status" class="text-sm text-rose-700 mt-3"></p>
             </div>
 
             <div id="quiz-result-screen" class="hidden flex-grow flex flex-col items-center justify-center text-center pb-8 slide-up-fade">

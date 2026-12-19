@@ -1112,13 +1112,13 @@
         </div>
         ${demo ? `<div class="lesson-route__demo"><span>教師示範模式，可直接選取上方步驟。</span><button type="button" data-action="show-all">${showAll ? '恢復逐步路線' : '全部展開'}</button><button type="button" data-action="end-demo">結束示範</button></div>` : ''}
         <div class="lesson-route__body">
-          ${before ? questionBox(before, '操作前先猜') : ''}
+          ${before ? questionBox(before, '操作前先在心裡猜') : ''}
           <p class="lesson-route__todo"><b>要做什麼</b>${formatPrompt(todo || '')}</p>
           ${step.evidence?.length ? `<ul class="evidence-list" role="list">${step.evidence.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
           ${viewing !== null && step.response && !continuesPart ? questionBox(step.response) : ''}
           ${viewing !== null && answers[step.index] ? `<p class="lesson-route__todo"><b>我的紀錄</b>${escapeHtml(answers[step.index])}</p>` : ''}
           ${during ? questionBox(during, '操作中觀察') : ''}
-          ${after ? questionBox(after, '做完後說明') : ''}
+          ${after ? questionBox(after, '做完後想一想') : ''}
           ${step.link ? `<p class="lesson-route__link"><a href="${escapeHtml(step.link.href)}" target="_blank" rel="noopener">${escapeHtml(step.link.label)}</a></p>` : ''}
           ${hints.length ? `<div class="lesson-route__hints">${hints.slice(0, hintsShown).map((hint, i) => /[？?]/.test(hint)
             ? questionBox(hint, `提示 ${i + 1}`, true) : `<p tabindex="-1"><b>提示 ${i + 1}</b>${formatPrompt(hint)}</p>`).join('')}${hintsShown < hints.length ? `<button type="button" data-action="hint">卡住了？看提示 ${hintsShown + 1}／${hints.length}</button>` : ''}</div>` : ''}
@@ -1142,9 +1142,10 @@
             <p class="lesson-route__criteria-count" data-route-criteria-count></p>
             <div data-route-criteria></div>
           </div>
-          ${step.response && !continuesPart ? `<div class="lesson-route__response">
+          ${step.response && !continuesPart ? `<div class="lesson-route__response" data-book-unit>
             <label for="lesson-route-response" class="lesson-question" data-question-label="${step.submission ? '離堂題目' : '題目'}">${formatPrompt(step.response)}</label>
-            <textarea id="lesson-route-response" data-response rows="2" maxlength="300" placeholder="寫下一句具體的觀察或說明">${escapeHtml(answer)}</textarea>
+            ${step.answerFormat ? `<p id="lesson-route-answer-format"><strong>寫法提示</strong> ${escapeHtml(step.answerFormat)}</p>` : ''}
+            <textarea id="lesson-route-response" data-response rows="3" maxlength="300" ${step.answerFormat ? 'aria-describedby="lesson-route-answer-format" ' : ''}placeholder="在這裡回答上方題目">${escapeHtml(answer)}</textarea>
           </div>` : ''}
           ${step.submission ? `<label class="lesson-route__submit"><input type="checkbox" data-check="0" ${ticked[0] ? 'checked' : ''}> 已到班級平台繳交</label>` : ''}
           <p class="lesson-route__msg" role="status"></p>
@@ -1252,8 +1253,8 @@
           criteria.push({ label: wording(activity.pending), done: false, hint: activity.pending });
         }
       }
-      if (!continuesPart && step.response) criteria.push({ label: '在題目下方寫一句具體的說明', done: hasResponse,
-        hint: '請先在上方寫下一句具體的說明。' });
+      if (!continuesPart && step.response) criteria.push({ label: '在題目下方填寫回答', done: hasResponse,
+        hint: '請先在本步的回答欄完成題目。' });
       if (boxes.length) criteria.push({ label: '到班級平台繳交後，勾選繳交確認', done: boxes.every(box => box.checked),
         hint: '繳交後，請勾選「已到班級平台繳交」。' });
       const firstPending = criteria.findIndex(item => !item.done);

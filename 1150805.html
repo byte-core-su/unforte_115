@@ -292,7 +292,7 @@
                             <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500 rounded-full mix-blend-screen filter blur-[50px] opacity-20 pointer-events-none"></div>
                             <i data-lucide="party-popper" class="w-12 h-12 text-emerald-400 mx-auto mb-3 animate-bounce"></i>
                             <h4 class="text-emerald-400 font-bold text-2xl mb-2">洗牌步驟排好了</h4>
-                            <p class="text-emerald-200 text-sm">你排對了洗牌步驟。</p><p class="lesson-question lesson-question--spaced" data-question-label="反思題">每抽出一張牌後，為什麼要把它<mark class="quiz-keyword">從原清單刪掉</mark>？</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="對照程式">在下方找出<mark class="quiz-keyword">抽出後從原清單刪掉</mark>的積木，確認下一輪只會從剩下的牌抽。</p>
                         </div>
                         <div class="text-slate-400 text-xs font-bold mb-2 flex items-center gap-1.5"><i data-lucide="code-2" class="w-4 h-4"></i> 完整程式積木：</div>
                         <div class="bg-[#F9F9F9] p-6 rounded-xl border border-slate-200 shadow-inner overflow-x-auto custom-scrollbar w-full">
@@ -316,13 +316,13 @@
 
             container.innerHTML = `
                 <!-- 上半部：Q&A 提問與零件區 -->
-                <div class="flex flex-col lg:flex-row gap-6 w-full shrink-0">
+                <div class="flex flex-col lg:flex-row gap-6 w-full shrink-0" data-book-unit>
                     <!-- 左側：Step & Q&A -->
                     <div class="w-full lg:w-5/12 flex flex-col">
                         <div class="bg-indigo-950/60 border border-indigo-800 p-6 rounded-xl shadow-inner relative overflow-hidden h-full flex flex-col justify-center">
                             <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-500 rounded-full mix-blend-screen filter blur-[40px] opacity-20 pointer-events-none"></div>
                             <div class="text-indigo-300 font-bold mb-3 tracking-widest text-[11px] uppercase bg-indigo-900/80 w-max px-3 py-1 rounded-md border border-indigo-700 shadow-sm">Step ${spStep + 1} / 5</div>
-                        <h5 class="lesson-question lesson-question--spaced relative z-10" data-question-label="題目">${window.CourseScenarios.formatPrompt(currentQ.title)}</h5>
+                        <h5 id="shuffle-block-question" class="lesson-question lesson-question--spaced relative z-10" data-question-label="題目">${window.CourseScenarios.formatPrompt(currentQ.title)}</h5>
                             <div class="text-emerald-400 text-sm font-bold mb-4 relative z-10 bg-emerald-950/40 p-3.5 rounded-lg border border-emerald-900/50 leading-relaxed">${currentQ.desc}</div>
                             ${currentQ.note ? `<div class="bg-indigo-900/40 p-4 rounded-lg text-indigo-200 text-sm leading-relaxed border border-indigo-700/50 relative z-10">${window.CourseScenarios.formatPrompt(currentQ.note)}</div>` : ''}
                         </div>
@@ -331,7 +331,7 @@
                     <!-- 右側：零件區 (受第一關解鎖控制) -->
                     <div class="w-full lg:w-7/12 flex flex-col">
                         <div class="text-slate-400 text-xs font-bold mb-2 flex items-center gap-1.5"><i data-lucide="mouse-pointer-click" class="w-4 h-4"></i> 請從下方點擊選出對應的積木碎片：</div>
-                        <div class="relative flex flex-wrap gap-4 p-5 sm:p-6 bg-slate-900 rounded-xl border border-slate-700 min-h-[200px] content-start shadow-inner flex-1 overflow-hidden">
+                        <div class="relative flex flex-wrap gap-4 p-5 sm:p-6 bg-slate-900 rounded-xl border border-slate-700 min-h-[200px] content-start shadow-inner flex-1 overflow-hidden" role="group" aria-labelledby="shuffle-block-question">
                             ${!puz1Solved ? `
                             <div class="absolute inset-0 z-[100] flex flex-col items-center justify-center bg-slate-900/80 backdrop-blur-md">
                                 <div class="bg-slate-800 p-4 rounded-full shadow-lg mb-3 border border-slate-700 shadow-black/50">
@@ -341,9 +341,9 @@
                             </div>
                             ` : ''}
                             ${spPool.map(id => `
-                                <div onclick="${!puz1Solved ? '' : `clickScratchPoolItem(${id})`}" class="${!puz1Solved ? 'opacity-30 pointer-events-none' : 'cursor-pointer hover:scale-[1.03] hover:-translate-y-0.5 active:scale-95'} transition-all shadow-md w-max">
+                                <button type="button" ${puz1Solved ? `onclick="clickScratchPoolItem(${id})"` : 'disabled'} class="${!puz1Solved ? 'opacity-30 pointer-events-none' : 'cursor-pointer hover:scale-[1.03] hover:-translate-y-0.5 active:scale-95'} transition-all shadow-md w-max">
                                     ${P_POOL_HTML[id]}
-                                </div>
+                                </button>
                             `).join('')}
                         </div>
                         <div id="sp-feedback" class="h-6 mt-3 text-sm text-center"></div>
@@ -832,7 +832,7 @@
                             <section class="mt-8 border-t border-slate-200 pt-10">
                                 <div class="flex items-center gap-3 mb-6">
                                     <span class="flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-black text-sm shadow-sm"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></span>
-                                    <h3 id="route-initial-deck" class="lesson-question" data-question-label="複習題">最後複習：如何<mark class="quiz-keyword">建立初始牌堆</mark>？</h3>
+                                    <h3 id="route-initial-deck" class="lesson-question" data-question-label="程式回顧">觀察<mark class="quiz-keyword">建立初始牌堆</mark>的步驟</h3>
                                 </div>
                                 <p class="text-slate-600 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100 font-medium">在成功學會「洗牌」之後，別忘了回顧一下！在洗牌程式執行前，我們必須先清空舊的清單，並利用變數與重複迴圈，自動生成 1 到 13 的點數牌放進「牌堆」中喔。請看下方的逐行積木解析：</p>
                                 
@@ -978,7 +978,7 @@
                                                 <p class="text-blue-900/70 text-sm leading-relaxed mb-4">我們重複 13 次，每次讓 <strong>[選牌]</strong> 變數改變 1，接著把「洗牌」清單的該項存入「分牌」中，並將其從原清單刪除。</p>
                                                 
                                                 <div class="bg-white/60 p-4 rounded-xl border border-blue-200 text-sm text-slate-700 leading-relaxed font-medium">
-                                                    <span class="lesson-question lesson-question--compact lesson-question--spaced" data-question-label="思考題">為什麼發牌程式看起來像<mark class="quiz-keyword">跳著拿牌</mark>？</span>
+                                                    <span class="lesson-question lesson-question--compact lesson-question--spaced" data-question-label="結果說明">刪除後，後面牌的<mark class="quiz-keyword">項次會往前補</mark></span>
                                                     當你執行這段程式時，模擬器會呈現「跳著抽牌」的現象！<br>
                                                     這是因為 陣列的特性：當你刪除第 1 項時，後面的牌會往前遞補。所以當迴圈跑到第 2 次要抽「第 2 項」時，其實抽到的是原本的「第 3 項」喔！<br><br>
                                                     <span class="text-blue-600">（雖然因為牌已經洗亂了，抽到的還是亂數，但最標準的「發牌」寫法應該是永遠拿「洗牌」的第 1 項，這樣才不會漏牌喔！）</span>

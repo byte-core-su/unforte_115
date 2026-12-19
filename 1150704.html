@@ -86,9 +86,13 @@
                                     </dl>
                                 </div>
 
-                                <div id="spiral-prediction-task" class="mt-4 text-sm font-bold text-slate-700" hidden>
+                                <div id="spiral-prediction-task" data-book-unit class="mt-4 text-sm font-bold text-slate-700" hidden>
                                     <label for="spiral-prediction" id="spiral-prediction-prompt" class="lesson-question" data-question-label="預測題"></label>
-                                    <input id="spiral-prediction" type="number" min="1" step="1" class="mt-2 block w-28 rounded-lg border border-slate-300 px-3 py-2">
+                                    <div class="mt-2 flex items-center gap-2">
+                                        <input id="spiral-prediction" type="number" min="1" step="1" class="w-28 rounded-lg border border-slate-300 px-3 py-2">
+                                        <span>點</span>
+                                    </div>
+                                    <p class="mt-2">填入這一輪走的點數，再按「啟動螺旋繪圖」核對。</p>
                                 </div>
                             <button id="spiral-run" onclick="runSpiralLab()" class="w-full mt-6 bg-indigo-600 text-white px-4 py-2.5 rounded-xl font-bold hover:bg-indigo-700 shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-95">
                                     <span>🚀 啟動螺旋繪圖</span>

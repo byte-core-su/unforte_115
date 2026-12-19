@@ -14,7 +14,26 @@
     '1150706.html': {
       title: escapeHtml(defense.labTitle),
       intro: `使用匿名範例資料，先搜尋指定測試、比較${escapeHtml(defense.labResult)}，再計算平均資源消耗；將結論用於改良${escapeHtml(defense.project)}。`,
-      html: `<label for="g7-data-prediction" class="lesson-question lesson-question--spaced" data-question-label="預測題">哪一組<mark class="quiz-keyword">有效</mark>，而且<mark class="quiz-keyword">消耗資源最少</mark>？</label><div class="curriculum-lab__controls"><label>搜尋測試編號 <select id="g7-data-query"></select></label><select id="g7-data-prediction"><option value="">先選答案</option><option>A</option><option>B</option><option>C</option><option>D</option></select><button type="button" id="g7-data-run">核對預測並分析</button><button type="button" id="g7-data-new" class="curriculum-lab__secondary">再產生一題</button><button type="button" id="g7-data-demo" class="curriculum-lab__secondary">固定示範</button></div><div id="g7-data-result" class="curriculum-lab__result" aria-live="polite"></div><p class="curriculum-lab__task">積木程式測試提示：在自己的作品試不同的邊數、圖形數量和筆跡寬度。把參數及是否${escapeHtml(defense.outcome)}的結果填進本課紀錄表，再比較通過測試的組合。</p>`
+      html: `
+        <div data-book-unit>
+          <p>先挑一個編號查資料，再比較表格裡的各組資料，選出你的答案。</p>
+          <div class="curriculum-lab__controls">
+            <label>1. 選擇要查的測試編號 <select id="g7-data-query"></select></label>
+            <button type="button" id="g7-data-search">查詢這一組</button>
+          </div>
+          <p id="g7-data-found" role="status"></p>
+          <div id="g7-data-result" class="curriculum-lab__result" aria-live="polite"></div>
+          <label for="g7-data-prediction" class="lesson-question lesson-question--spaced" data-question-label="2. 提交預測">哪一組<mark class="quiz-keyword">有效</mark>，而且<mark class="quiz-keyword">消耗資源最少</mark>？</label>
+          <div class="curriculum-lab__controls">
+            <select id="g7-data-prediction"><option value="">選一組作為答案</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+            <button type="button" id="g7-data-run">核對預測</button>
+          </div>
+        </div>
+        <div class="curriculum-lab__controls">
+          <button type="button" id="g7-data-new" class="curriculum-lab__secondary">再產生一題</button>
+          <button type="button" id="g7-data-demo" class="curriculum-lab__secondary">固定示範</button>
+        </div>
+        <p class="curriculum-lab__task">在自己的作品試不同的邊數、圖形數量和筆跡寬度。把參數及是否${escapeHtml(defense.outcome)}的結果填進本課紀錄表，再比較通過測試的組合。</p>`
     },
     '1150801.html': {
       title: '循序搜尋：逐項檢查清單',
@@ -26,7 +45,7 @@
           <ol id="g8-search-trace" aria-label="清單與已比對項目"></ol>
           <p id="g8-search-state" role="status"></p>
         </div>
-        <div class="curriculum-lab__controls">
+        <div class="curriculum-lab__controls" data-book-unit>
           <label id="g8-search-prediction-label" hidden><span class="lesson-question lesson-question--compact" data-question-label="預測題">從第 1 項<mark class="quiz-keyword">比到第幾項</mark>？</span>
             <select id="g8-search-prediction"></select>
           </label>
@@ -60,33 +79,37 @@
           </div>
         </details>
         <h3>找出正確的洗牌結果</h3>
-        <p id="g8-shuffle-prompt" class="lesson-question lesson-question--spaced" data-question-label="題目"></p>
-        <div class="curriculum-lab__controls">
-          <label>洗牌結果 <select id="g8-shuffle-choice">
-            <option value="">請選一個結果</option>
-          </select></label>
-          <button type="button" id="g8-shuffle-check">檢查牌數</button>
-          <button type="button" id="g8-shuffle-retry" class="curriculum-lab__secondary" hidden>重做洗牌判斷</button>
+        <div data-book-unit>
+          <label for="g8-shuffle-choice" id="g8-shuffle-prompt" class="lesson-question lesson-question--spaced" data-question-label="題目"></label>
+          <div class="curriculum-lab__controls">
+            <select id="g8-shuffle-choice">
+              <option value="">請選一個洗牌結果</option>
+            </select>
+            <button type="button" id="g8-shuffle-check">檢查牌數</button>
+            <button type="button" id="g8-shuffle-retry" class="curriculum-lab__secondary" hidden>重做洗牌判斷</button>
+          </div>
+          <p id="g8-shuffle-state" class="curriculum-lab__result" role="status"></p>
         </div>
-        <p id="g8-shuffle-state" class="curriculum-lab__result" role="status"></p>
         </div>`,
       sortingHtml: `
           <h2 id="g8-sort-title">比較相鄰兩項</h2>
-          <div id="g8-sort-actions">
+          <div id="g8-sort-actions" data-book-unit>
             <p id="g8-sort-question" class="lesson-question lesson-question--spaced" data-question-label="判斷題" aria-live="polite"></p>
-            <div class="curriculum-lab__controls">
+            <div class="curriculum-lab__controls" role="group" aria-labelledby="g8-sort-question">
               <button type="button" id="g8-sort-swap">交換</button>
               <button type="button" id="g8-sort-keep">不交換</button>
             </div>
           </div>
           <div id="g8-sort-stop-task" hidden>
             <div id="g8-sort-trace" class="curriculum-lab__result"></div>
-            <label for="g8-sort-stop" class="lesson-question lesson-question--spaced" data-question-label="題目">哪個情況可以<mark class="quiz-keyword">提早停止</mark>？</label>
-            <div class="curriculum-lab__controls">
-              <select id="g8-sort-stop">
-                <option value="">請選停止條件</option>
-              </select>
-              <button type="button" id="g8-sort-check">檢查停止條件</button>
+            <div data-book-unit>
+              <label for="g8-sort-stop" class="lesson-question lesson-question--spaced" data-question-label="停止條件">比較完一整輪後，哪個情況可以<mark class="quiz-keyword">提早停止排序</mark>？</label>
+              <div class="curriculum-lab__controls">
+                <select id="g8-sort-stop">
+                  <option value="">請選停止條件</option>
+                </select>
+                <button type="button" id="g8-sort-check">檢查停止條件</button>
+              </div>
             </div>
           </div>
           <p id="g8-sort-state" class="curriculum-lab__result" role="status"></p>
@@ -100,7 +123,14 @@
     '1150806.html': {
       title: `用自訂積木分工完成${escapeHtml(duel.activity)}`,
       intro: '把一大段程式拆成具名的自訂積木。先決定呼叫順序，再到 積木程式建立並測試各段功能。',
-      html: `<p class="lesson-question lesson-question--spaced" data-question-label="排序題">點綠旗後，應依<mark class="quiz-keyword">什麼順序</mark>呼叫這<mark class="quiz-keyword">四個自訂積木</mark>？</p><div class="curriculum-lab__controls" id="g8-module-options"></div><div id="g8-module-state" class="curriculum-lab__result" aria-live="polite"></div><button type="button" id="g8-module-reset" class="curriculum-lab__secondary">重排呼叫順序</button><p class="curriculum-lab__task">積木程式實作提示：建立${duel.modules.map(name => `「${escapeHtml(name)}」`).join('')}四個自訂積木，分別測試。改變${escapeHtml(duel.item)}數量，看看裝備不足時程式怎麼處理。</p>`
+      html: `
+        <div data-book-unit>
+          <p id="g8-module-question" class="lesson-question lesson-question--spaced" data-question-label="排序題">想一想點綠旗後要先做什麼。依執行順序點選下方<mark class="quiz-keyword">四個自訂積木</mark>。</p>
+          <div class="curriculum-lab__controls" id="g8-module-options" role="group" aria-labelledby="g8-module-question"></div>
+          <div id="g8-module-state" class="curriculum-lab__result" aria-live="polite"></div>
+          <button type="button" id="g8-module-reset" class="curriculum-lab__secondary">重排呼叫順序</button>
+        </div>
+        <p class="curriculum-lab__task">積木程式實作提示：建立${duel.modules.map(name => `「${escapeHtml(name)}」`).join('')}四個自訂積木，分別測試。改變${escapeHtml(duel.item)}數量，看看裝備不足時程式怎麼處理。</p>`
     }
   };
 
@@ -148,7 +178,7 @@
     function showQuestion() {
       const [question, options, seal, encodedFeedback] = questions[questionIndex];
       const choices = shuffle(options.map((label, slot) => ({ label, slot })));
-      quizRoot.innerHTML = `<fieldset>
+      quizRoot.innerHTML = `<div data-book-unit><fieldset>
         <legend class="lesson-question" data-question-label="第 ${questionIndex + 1} 題 / 共 ${questions.length} 題">${formatPrompt(question)}</legend>
         ${choices.map(({ label }, position) => `<label><input type="radio" name="lab-q-${questionIndex}" value="${position}"> ${label}</label>`).join('')}
       </fieldset>
@@ -157,7 +187,7 @@
         <button type="button" data-quiz-next hidden>下一題</button>
         <button type="button" data-quiz-retry class="curriculum-lab__secondary" hidden>重新作答</button>
       </div>
-      <p class="curriculum-lab__result" role="status"></p>`;
+      <p class="curriculum-lab__result" role="status"></p></div>`;
       const fieldset = quizRoot.querySelector('fieldset');
       const check = quizRoot.querySelector('[data-quiz-check]');
       const next = quizRoot.querySelector('[data-quiz-next]');
@@ -215,8 +245,10 @@
     let checked = false;
     const result = section.querySelector('#g7-data-result');
     const query = section.querySelector('#g7-data-query');
+    const found = section.querySelector('#g7-data-found');
     const prediction = section.querySelector('#g7-data-prediction');
-    query.innerHTML = '<option value="all">全部</option>' + demoRecords.map(item => `<option value="${item.id}">${item.id}</option>`).join('');
+    query.innerHTML = '<option value="">選一組查詢</option>' + demoRecords.map(item => `<option value="${item.id}">${item.id}</option>`).join('');
+    const cost = item => item.count * item.width;
     const signature = () => `${threshold}:${records.map(item => `${item.count}-${item.width}`).join(',')}`;
     const newCase = () => {
       let attempts = 0;
@@ -236,45 +268,47 @@
       mode = '練習題';
       resetCase();
     };
-    const resetCase = (reveal = false) => {
+    const resetCase = () => {
       searched = false;
       checked = false;
-      query.value = 'all';
+      query.value = '';
+      found.textContent = '';
       prediction.value = '';
       prediction.disabled = false;
       section.removeAttribute('data-lesson-activity');
-      run(reveal);
+      run(false);
     };
     const run = (reveal = true) => {
-      const chosen = query.value;
-      const all = chosen === 'all';
       const demo = mode === '固定示範';
-      const rows = records.filter(item => chosen === 'all' || item.id === chosen);
-      if (reveal && !all && rows.length) searched = true;
-      const cost = item => item.count * item.width;
-      const average = rows.reduce((total, item) => total + cost(item), 0) / rows.length;
-      const bestCost = Math.min(...rows.filter(item => item.blocked).map(cost));
-      const best = rows.filter(item => item.blocked && cost(item) === bestCost);
+      const average = records.reduce((total, item) => total + cost(item), 0) / records.length;
+      const bestCost = Math.min(...records.filter(item => item.blocked).map(cost));
+      const best = records.filter(item => item.blocked && cost(item) === bestCost);
       const predicted = records.find(item => item.id === prediction.value);
       const correct = best.includes(predicted);
-      if (reveal && all && !demo && searched && predicted && !checked) {
+      if (reveal && !demo && searched && predicted && !checked) {
         checked = true;
         prediction.disabled = true;
         if (correct) section.setAttribute('data-lesson-activity', '');
       }
-      const showResults = (reveal && (demo || !all)) || (all && checked);
-      const feedback = !all ? '回到「全部」，再比較各組。'
-        : demo ? '看完固定示範後，按「再產生一題」完成練習。'
+      const showResults = demo || checked;
+      const feedback = demo ? '看完固定示範後，按「再產生一題」完成練習。'
         : checked ? (correct ? '預測符合條件，可以完成這一步。' : '預測不同。對照表格的門檻與消耗量，再按「再產生一題」試一次。')
-        : searched ? '先選出達到門檻且消耗量最小的一組，再核對。' : '先選一個測試編號並查詢，再回到「全部」預測。';
+        : searched ? '比較表格，在第 2 步選出達到門檻且消耗量最小的一組。' : '先在第 1 步選一個測試編號並查詢。';
       const comparison = best.length ? `有效且最省資源的是 ${best.map(item => item.id).join('、')}（消耗量 ${bestCost}）。` : '目前結果中沒有通過測試的組合。';
-      const summary = showResults && rows.length ? `共 ${rows.length} 筆；平均消耗量 ${average.toFixed(1)}。${all ? comparison : ''}` : '';
+      const summary = showResults ? `共 ${records.length} 筆；平均消耗量 ${average.toFixed(1)}。${comparison}` : '';
       section.setAttribute('data-task-state', demo || (checked && !correct) ? 'retry' : searched ? 'predict' : 'query');
-      result.innerHTML = `<p>${mode}；本題${escapeHtml(defense.labThreshold)}為 ${threshold}，圖形數 × 筆跡寬度達到門檻才算${escapeHtml(defense.outcome)}。</p><table><caption>測試資料（消耗量＝圖形數 × 筆跡寬度）</caption><thead><tr><th>編號</th><th>圖形數</th><th>寬度</th><th>${escapeHtml(defense.outcome)}</th><th>消耗量</th></tr></thead><tbody>${rows.map(item => `<tr><td>${item.id}</td><td>${item.count}</td><td>${item.width}</td><td>${item.blocked ? '是' : '否'}</td><td>${showResults ? cost(item) : '？'}</td></tr>`).join('')}</tbody></table><p>${summary}${feedback}</p>`;
+      result.innerHTML = `<p>${mode}；本題${escapeHtml(defense.labThreshold)}為 ${threshold}，圖形數 × 筆跡寬度達到門檻才算${escapeHtml(defense.outcome)}。</p><table><caption>測試資料（消耗量＝圖形數 × 筆跡寬度）</caption><thead><tr><th>編號</th><th>圖形數</th><th>寬度</th><th>${escapeHtml(defense.outcome)}</th><th>消耗量</th></tr></thead><tbody>${records.map(item => `<tr><td>${item.id}</td><td>${item.count}</td><td>${item.width}</td><td>${item.blocked ? '是' : '否'}</td><td>${showResults ? cost(item) : '？'}</td></tr>`).join('')}</tbody></table><p>${summary}${feedback}</p>`;
     };
+    section.querySelector('#g7-data-search').addEventListener('click', () => {
+      const record = records.find(item => item.id === query.value);
+      if (!record) { found.textContent = '請先選擇要查的測試編號。'; return; }
+      searched = true;
+      found.textContent = `查到 ${record.id} 組。圖形數 ${record.count}，筆跡寬度 ${record.width}，消耗量 ${cost(record)}。${defense.labResult}結果：${record.blocked ? '有效' : '未通過'}。`;
+      run(false);
+      window.LessonRoute?.showTask?.(found);
+    });
     section.querySelector('#g7-data-run').addEventListener('click', () => {
       run();
-      if (searched && !checked) query.value = 'all';
       window.LessonRoute?.showTask?.(result);
     });
     section.querySelector('#g7-data-new').addEventListener('click', newCase);
@@ -282,7 +316,7 @@
       records = demoRecords.map(item => ({ ...item }));
       threshold = 15;
       mode = '固定示範';
-      resetCase(true);
+      resetCase();
     });
     newCase();
   }

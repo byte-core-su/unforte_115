@@ -219,18 +219,20 @@
         <button type="button" data-level="3">挑戰</button>
       </div>
     </div>
-    <fieldset class="adaptive-practice__exercise">
-      <legend class="adaptive-practice__question lesson-question">
-        <span class="adaptive-practice__question-label">題目</span>
-        <span class="adaptive-practice__prompt"></span>
-      </legend>
-      <div class="adaptive-practice__choices"></div>
-    </fieldset>
-    <div class="adaptive-practice__actions">
-      <button type="button" class="adaptive-practice__check">${window.LessonLabels.checkPrediction}</button>
-      <button type="button" class="adaptive-practice__next">換一題（跳過不升級）</button>
+    <div data-book-unit>
+      <fieldset class="adaptive-practice__exercise">
+        <legend class="adaptive-practice__question lesson-question">
+          <span class="adaptive-practice__question-label">題目</span>
+          <span class="adaptive-practice__prompt"></span>
+        </legend>
+        <div class="adaptive-practice__choices"></div>
+      </fieldset>
+      <div class="adaptive-practice__actions">
+        <button type="button" class="adaptive-practice__check">${window.LessonLabels.checkPrediction}</button>
+        <button type="button" class="adaptive-practice__next">換一題（跳過不升級）</button>
+      </div>
+      <p class="adaptive-practice__feedback" role="status" aria-live="polite"></p>
     </div>
-    <p class="adaptive-practice__feedback" role="status" aria-live="polite"></p>
     <p class="adaptive-practice__instructions">連續兩道新題首次答對會提高難度。兩次答錯會顯示詳解並降低難度。重新整理後會重置，作答資料不保存。</p>
     <p class="adaptive-practice__note">這是形成性練習，不能取代作品、資料追蹤與教師評量；繳交時請依本課的必交項目準備。</p>
   </div>`;
@@ -274,7 +276,7 @@
       <span class="adaptive-practice__choice-letter">${'ABCD'[index]}.</span>
       <span class="adaptive-practice__choice-text">${escapeHtml(choice)}</span>
     </label>`).join('');
-    feedback.textContent = '先選擇並說出理由，再檢查。';
+    feedback.textContent = `選一個答案，再按「${window.LessonLabels.checkPrediction}」。`;
     check.disabled = false;
     next.textContent = '換一題（跳過不升級）';
     updateStatus();

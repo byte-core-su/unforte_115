@@ -194,18 +194,18 @@
                         <div>
                             <h4 class="text-lg font-bold text-slate-700 mb-4 flex items-center border-b border-slate-100 pb-3"><span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 填寫迴圈次數與轉角</h4>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-6">
-                                <p class="lesson-question lesson-question--spaced" data-question-label="填充題">要畫出正方形，應<mark class="quiz-keyword">重複幾次</mark>？<mark class="quiz-keyword">每次右轉幾度</mark>？</p>
+                                <p class="lesson-question lesson-question--spaced" data-question-label="填充題">要畫出正方形，請在「重複執行」填入<mark class="quiz-keyword">次數</mark>，在「右轉」填入<mark class="quiz-keyword">角度</mark>。</p>
                                 <div class="font-mono text-sm text-slate-600 leading-relaxed bg-white border border-slate-100 p-5 rounded-lg mb-4 shadow-inner">
                                     <span class="text-slate-400 italic">// 任務：精簡畫出正方形的控制指令</span><br>
-                                    <span class="text-orange-500 font-bold">重複執行</span> 
-                                    ( <input id="fill-times" type="text" placeholder="？" class="w-10 text-center border-b-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-bold text-indigo-600 bg-transparent" maxlength="3"> )次 <span class="text-slate-400 text-xs font-light">← 提示：正方形共有幾條邊？</span><br>
+                                    <label for="fill-times" class="text-orange-500 font-bold">重複執行</label>
+                                    ( <input id="fill-times" type="text" inputmode="numeric" placeholder="？" class="w-10 text-center border-b-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-bold text-indigo-600 bg-transparent" maxlength="3"> )次 <span class="text-slate-400 text-xs font-light">← 提示：正方形共有幾條邊？</span><br>
                                     &nbsp;&nbsp;移動 100 點<br>
-                            &nbsp;&nbsp;右轉 ( <input id="fill-angle" type="text" placeholder="？" class="w-12 text-center border-b-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-bold text-indigo-600 bg-transparent" maxlength="3"> ) 度 <span class="text-slate-400 text-xs font-light">← 轉向正方形的下一條邊</span><br>
+                                    &nbsp;&nbsp;<label for="fill-angle">每次右轉</label> ( <input id="fill-angle" type="text" inputmode="numeric" placeholder="？" class="w-12 text-center border-b-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-bold text-indigo-600 bg-transparent" maxlength="3"> ) 度 <span class="text-slate-400 text-xs font-light">← 轉向正方形的下一條邊</span><br>
                                     停筆
                                 </div>
                                 <div class="flex items-center gap-3">
                                     <button onclick="checkLesson3Answers()" class="text-xs font-semibold text-white bg-slate-800 px-4 py-2 rounded-full hover:bg-slate-700 transition shadow-sm">驗證答案</button>
-                                    <p id="lesson-3-feedback" class="text-xs font-medium"></p>
+                                    <p id="lesson-3-feedback" role="status" class="text-xs font-medium"></p>
                                 </div>
                             </div>
                         </div>
@@ -308,7 +308,7 @@
                         <!-- 最終公式揭曉 -->
                         <div id="poly-formula-reveal" class="hidden mt-8 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 p-6 md:p-8 rounded-2xl shadow-md slide-up-fade relative overflow-hidden" data-book-unit>
                             <div class="absolute -right-10 -bottom-10 text-9xl opacity-10">💡</div>
-                            <h4 class="lesson-question lesson-question--spaced" data-question-label="複習題">畫正多邊形時，<mark class="quiz-keyword">每次要轉幾度</mark>？</h4>
+                            <h4 class="lesson-question lesson-question--spaced" data-question-label="公式回顧">從<mark class="quiz-keyword">邊數算出每次轉角</mark></h4>
                             <p class="text-base text-slate-700 leading-relaxed mb-6">
                                 無論是畫哪一種正多邊形，探測車只要繞著邊緣轉完一圈回到原本的方向，它總共就轉了 <strong>360 度</strong>。<br>
                                 這就是數學上著名的「外角和定理」！用一圈的角度除以邊數，就能算出每次的轉角。
@@ -323,8 +323,8 @@
                     </section>
                     <section id="polygon-rule" class="polygon-rule">
                         <h4 tabindex="-1">從試畫結果找出規律</h4>
-                        <form id="polygon-rule-observation" onsubmit="checkPolygonObservation(event)">
-                            <p class="lesson-question lesson-question--spaced" data-question-label="比較題">比較三角形和五邊形的紀錄。從開始畫到<mark class="quiz-keyword">回到原方向</mark>，兩種圖形各<mark class="quiz-keyword">總共右轉幾度</mark>？</p>
+                        <form id="polygon-rule-observation" data-book-unit onsubmit="checkPolygonObservation(event)">
+                            <p class="lesson-question lesson-question--spaced" data-question-label="比較題">用右轉次數乘以每次轉角。請分別填入<mark class="quiz-keyword">三角形總轉角</mark>和<mark class="quiz-keyword">五邊形總轉角</mark>。</p>
                             <div class="polygon-rule__fields">
                                 <label for="polygon-rule-triangle">三角形：3 次 × 120° ＝ <input type="number" id="polygon-rule-triangle" required>°</label>
                                 <label for="polygon-rule-pentagon">五邊形：5 次 × 72° ＝ <input type="number" id="polygon-rule-pentagon" required>°</label>
@@ -332,8 +332,8 @@
                             <button type="submit" id="polygon-rule-observe">核對總轉角</button>
                             <p id="polygon-rule-observe-feedback" role="status"></p>
                         </form>
-                        <form id="polygon-rule-form" onsubmit="checkPolygonRule(event)" hidden>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="歸納題">兩種圖形都轉了 <mark class="quiz-keyword">360°</mark>。換成任意邊數時，<mark class="quiz-keyword">每次轉角</mark>要怎麼算？</p>
+                        <form id="polygon-rule-form" data-book-unit onsubmit="checkPolygonRule(event)" hidden>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="歸納題">完成<mark class="quiz-keyword">每次轉角</mark>的算式。先填一圈的<mark class="quiz-keyword">總轉角</mark>，再選擇和邊數之間的<mark class="quiz-keyword">運算符號</mark>。</p>
                             <div class="polygon-rule__fields">
                                 <label for="polygon-rule-total">每次轉角 ＝ <input type="number" id="polygon-rule-total" aria-label="總轉角" required>°</label>
                                 <select id="polygon-rule-operation" aria-label="運算符號" required>
@@ -679,7 +679,8 @@
             
             if(!feedback) return;
             if (!timesInput || !angleInput) {
-                feedback.textContent = "請填寫完兩個空格再驗證喔！✍️";
+                feedback.textContent = !timesInput && !angleInput ? '請填重複次數和每次右轉角度。'
+                    : !timesInput ? '請填重複次數。' : '請填每次右轉角度。';
                 feedback.className = "text-xs font-semibold text-amber-500 self-center";
                 return;
             }
@@ -689,7 +690,10 @@
                 feedback.textContent = "答對了。正方形有 4 條邊，每次轉 90°。";
                 feedback.className = "text-xs font-semibold text-emerald-600 self-center animate-pulse";
             } else {
-                feedback.textContent = "請再試一次。每畫一條邊就重複一次，正方形每個角都轉直角。";
+                feedback.textContent = [
+                    timesInput === '4' ? '' : '重複次數：每畫一條邊就重複一次。',
+                    angleInput === '90' ? '' : '右轉角度：從一邊轉到下一邊時，角色轉的是直角。'
+                ].filter(Boolean).join(' ');
                 feedback.className = "text-xs font-semibold text-rose-500 self-center";
             }
         }
@@ -946,7 +950,9 @@
             const triangle = document.getElementById('polygon-rule-triangle');
             const pentagon = document.getElementById('polygon-rule-pentagon');
             if (triangle.valueAsNumber !== 360 || pentagon.valueAsNumber !== 360) {
-                document.getElementById('polygon-rule-observe-feedback').textContent = '用重複次數乘每次右轉角度，再比較兩個答案。';
+                const missing = [triangle.valueAsNumber === 360 ? '' : '三角形', pentagon.valueAsNumber === 360 ? '' : '五邊形'].filter(Boolean);
+                document.getElementById('polygon-rule-observe-feedback').textContent =
+                    `請再算一次${missing.join('和')}的總轉角。用右轉次數乘每次轉角。`;
                 window.LessonRoute?.showTask?.(triangle.valueAsNumber !== 360 ? triangle : pentagon);
                 return;
             }
@@ -963,7 +969,10 @@
             const total = document.getElementById('polygon-rule-total');
             const operation = document.getElementById('polygon-rule-operation');
             if (total.valueAsNumber !== 360 || operation.value !== 'divide') {
-                document.getElementById('polygon-rule-feedback').textContent = '想一想：把相同的總轉角平均分成每一條邊，要用哪一個運算？';
+                document.getElementById('polygon-rule-feedback').textContent = [
+                    total.valueAsNumber === 360 ? '' : '總轉角：想一想兩個圖形都轉了幾度。',
+                    operation.value === 'divide' ? '' : '運算符號：把一圈的角度平均分給每一條邊，要用哪種運算？'
+                ].filter(Boolean).join(' ');
                 window.LessonRoute?.showTask?.(total.valueAsNumber !== 360 ? total : operation);
                 return;
             }

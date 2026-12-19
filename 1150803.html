@@ -95,9 +95,10 @@
             const fields = Array.from({ length: 5 }, (_, index) => document.getElementById(`q-blank-${index + 1}`));
             const values = fields.map(field => field.value);
             const feedback = document.getElementById('warmup-quiz-feedback');
-            if (values.some(value => !value)) {
-                feedback.textContent = '先選完五個空格，再驗證邏輯。';
-                window.LessonRoute?.showTask?.(fields[values.indexOf('')]);
+            const blank = values.indexOf('');
+            if (blank !== -1) {
+                feedback.textContent = `第 ${blank + 1} 格還沒選。填完五格後再按「驗證邏輯」。`;
+                window.LessonRoute?.showTask?.(fields[blank]);
                 return;
             }
             let valid = false;
@@ -259,7 +260,7 @@
                         <div class="flex flex-col gap-4" data-warmup-questions>
                         <div id="warmup-question" tabindex="-1" class="lesson-question lesson-question--compact" data-question-label="填充題">
                             先用兩個變數練習累加：<strong>[序號]</strong> 與 <strong>[累加值]</strong>。<br>
-                            請透過下拉選單<mark class="quiz-keyword">完成迴圈內的邏輯</mark>，<strong>答對後才能解鎖執行按鈕！</strong>
+                            依照下方的 <mark class="quiz-keyword">① 到 ⑤</mark>，每格選一個詞。五格選完後按「驗證邏輯」。
                         </div>
                         <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl font-mono text-sm text-slate-300 shadow-inner">
                             <div><span class="text-pink-400 font-bold">變數</span> [序號] 設為 <span class="font-bold text-white">0</span></div>
@@ -269,27 +270,27 @@
                             <div class="pl-4 border-l-2 border-orange-500/30 ml-2 mt-1 py-3 bg-slate-800/50 rounded-r-lg flex flex-col gap-3">
                                 <div class="flex items-center gap-2 flex-wrap font-bold">
                                     <span class="text-pink-400">變數</span>
-                                    <select id="q-blank-1" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
+                                    <label for="q-blank-1" class="flex items-center gap-1"><span class="text-indigo-200" aria-hidden="true">①</span><select id="q-blank-1" aria-label="第 1 格，第一行要改哪個變數" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
                                         <option value="">(請選擇)</option><option value="7bf98945">序號</option><option value="28f424e9">累加值</option>
-                                    </select>
-                                    <select id="q-blank-2" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
+                                    </select></label>
+                                    <label for="q-blank-2" class="flex items-center gap-1"><span class="text-indigo-200" aria-hidden="true">②</span><select id="q-blank-2" aria-label="第 2 格，第一行用哪個動作" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
                                         <option value="">(請選擇)</option><option value="ebef80ed">改變</option><option value="fe56283b">設為</option>
-                                    </select>
+                                    </select></label>
                                     <span class="font-bold text-white bg-slate-950 px-2 py-1 rounded border border-slate-600">1</span>
                                 </div>
                                 <div class="flex items-center gap-2 flex-wrap font-bold mt-1">
                                     <span class="text-pink-400">變數</span>
-                                    <select id="q-blank-3" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
+                                    <label for="q-blank-3" class="flex items-center gap-1"><span class="text-indigo-200" aria-hidden="true">③</span><select id="q-blank-3" aria-label="第 3 格，第二行要更新哪個變數" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
                                         <option value="">(請選擇)</option><option value="703e4788">序號</option><option value="78b348a2">累加值</option>
-                                    </select>
+                                    </select></label>
                                     <span class="text-slate-300 text-xs">=</span>
-                                    <select id="q-blank-4" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
+                                    <label for="q-blank-4" class="flex items-center gap-1"><span class="text-indigo-200" aria-hidden="true">④</span><select id="q-blank-4" aria-label="第 4 格，加號左邊是哪個變數" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
                                         <option value="">(請選擇)</option><option value="ff8f4415">序號</option><option value="136f9f6b">累加值</option>
-                                    </select>
+                                    </select></label>
                                     <span class="text-slate-300 text-xs">+</span>
-                                    <select id="q-blank-5" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
+                                    <label for="q-blank-5" class="flex items-center gap-1"><span class="text-indigo-200" aria-hidden="true">⑤</span><select id="q-blank-5" aria-label="第 5 格，加號右邊是哪個變數" class="bg-slate-950 border border-slate-600 text-white rounded px-2 py-1 outline-none font-bold text-sm focus:border-indigo-500">
                                         <option value="">(請選擇)</option><option value="73c96b0c">序號</option><option value="8c715176">累加值</option>
-                                    </select>
+                                    </select></label>
                                 </div>
                             </div>
                             <div id="warmup-quiz-feedback" role="status" class="text-center"></div>
@@ -887,13 +888,12 @@
                                         </div>
                                         
                                         <p class="text-indigo-800/80 text-sm mb-4 font-medium leading-relaxed">
-                                            <span class="lesson-question lesson-question--compact lesson-question--spaced" data-question-label="思考題">目前固定重複 5 次。如果每次匯入的<mark class="quiz-keyword">艙房數量不同</mark>，應該<mark class="quiz-keyword">重複幾次</mark>？</span>
-                                            👉 <strong>請拖曳下方滑桿，對寫死的程式進行壓力測試：</strong>
+                                            <span class="lesson-question lesson-question--compact lesson-question--spaced" data-question-label="拖曳觀察">程式固定重複 5 次。拖動下方滑桿改變<mark class="quiz-keyword">艙房數量</mark>，觀察哪些項目被漏掉，或程式多讀了幾次。</span>
                                         </p>
                                         
                                         <!-- 互動體驗 2：壓力測試器 -->
                                         <div class="mb-5 bg-white p-5 rounded-xl border border-indigo-100 shadow-sm">
-                                            <label class="block text-sm font-bold text-slate-600 mb-2 flex justify-between items-center">
+                                            <label for="room-slider" class="block text-sm font-bold text-slate-600 mb-2 flex justify-between items-center">
                                                 <span class="flex items-center gap-2"><i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-500"></i> 改變匯入的艙房數量</span>
                                                 <span class="text-indigo-600 text-xl font-black bg-indigo-50 px-3 py-1 rounded-lg border border-indigo-100"><span id="slider-val">5</span> 個</span>
                                             </label>

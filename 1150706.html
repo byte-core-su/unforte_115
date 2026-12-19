@@ -131,11 +131,11 @@
                     <ul class="space-y-3 text-sm text-slate-600">
                         <li class="flex items-start">
                             <svg class="w-5 h-5 text-rose-500 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            <span class="lesson-question lesson-question--compact" data-question-label="思考題">如何把舊程式的「<mark class="quiz-keyword">詢問與等待</mark>」拿掉？</span>
+                            <span class="lesson-question lesson-question--compact" data-question-label="讀程式">找找舊程式中的「<mark class="quiz-keyword">詢問與等待</mark>」，確認它負責讀取哪個數值。</span>
                         </li>
                         <li class="flex items-start">
                             <svg class="w-5 h-5 text-emerald-500 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            <span class="lesson-question lesson-question--compact" data-question-label="思考題">怎麼在程式<mark class="quiz-keyword">一開始</mark>就設定<mark class="quiz-keyword">邊數和圖形數量</mark>，讓防禦網可以直接啟動？</span>
+                            <span class="lesson-question lesson-question--compact" data-question-label="讀程式">再看改寫的程式，找出<mark class="quiz-keyword">開始時設定邊數和圖形數量</mark>的積木。</span>
                         </li>
                     </ul>
                 </div>
@@ -200,8 +200,7 @@
                         </div>
                         <div class="space-y-4 mb-8 text-sm text-slate-300 font-light leading-relaxed max-w-3xl">
                             <p><strong class="text-orange-300">怎麼測：</strong>改邊數或圖形數量，再按「啟動防禦網」。記下隕石有沒有穿過。比較兩組設定時，可以一次只改一個數值。</p>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="預測題">如果<mark class="quiz-keyword">防禦網太薄</mark>，會發生什麼情況？</p>
-                                <p>請在下方測試不同的強度，並將「筆跡寬度」參數加大，體會強度對防禦效果的關鍵影響。</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="先想再試">先在心裡猜：「筆跡變細時，還擋得住嗎？」只改下方的<mark class="quiz-keyword">筆跡寬度</mark>，再按「啟動防禦網」核對。</p>
                         </div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
@@ -213,7 +212,7 @@
                                     
                                     <div class="space-y-4">
                                         <div>
-                                            <label class="block text-xs font-bold text-slate-400 mb-2">變數：正幾邊形 (參數 N)</label>
+                                            <label for="shield-sides-select" class="block text-xs font-bold text-slate-400 mb-2">邊數 N</label>
                                             <select id="shield-sides-select" onchange="updateLabBlocks()" class="w-full text-sm border border-slate-800 bg-slate-900 rounded-lg p-2 focus:outline-none focus:border-orange-500 font-bold text-orange-500">
                                                 <option value="3">正三角形 (N=3) - 高密度孔洞多</option>
                                                 <option value="4">正方形 (N=4) - 標準基地壁</option>
@@ -223,7 +222,7 @@
                                         </div>
 
                                         <div>
-                                            <label class="block text-xs font-bold text-slate-400 mb-2">圖形數量（X）</label>
+                                            <label for="shield-count" class="block text-xs font-bold text-slate-400 mb-2">圖形數量 X</label>
                                             <input type="range" id="shield-count" min="2" max="15" value="5" oninput="updateLabBlocks()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-orange-500">
                                             <div class="flex justify-between text-xs text-slate-400 mt-1">
                                                 <span>2 組</span>
@@ -233,7 +232,7 @@
                                         </div>
 
                                         <div>
-                                            <label class="block text-xs font-bold text-slate-400 mb-2">防護網範圍大小 (邊長微調)</label>
+                                            <label for="shield-spacing" class="block text-xs font-bold text-slate-400 mb-2">防護網範圍大小（邊長）</label>
                                             <input type="range" id="shield-spacing" min="30" max="80" value="50" oninput="updateLabBlocks()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-orange-500">
                                             <div class="flex justify-between text-xs text-slate-400 mt-1">
                                                 <span>30 點</span>
@@ -243,7 +242,7 @@
                                         </div>
 
                                         <div>
-                                            <label class="block text-xs font-bold text-slate-400 mb-2">能量網強度 (筆跡寬度)</label>
+                                            <label for="shield-thickness" class="block text-xs font-bold text-slate-400 mb-2">筆跡寬度</label>
                                             <select id="shield-thickness" onchange="updateLabBlocks()" class="w-full text-sm border border-slate-800 bg-slate-900 rounded-lg p-2 focus:outline-none focus:border-orange-500 font-bold text-orange-400">
                                                 <option value="1">寬度 1 (脆弱易碎：容易被貫穿)</option>
                                                 <option value="3" selected>寬度 3 (標準防護：一般強度)</option>
@@ -295,7 +294,7 @@
                                 <div class="mt-6 flex flex-col sm:flex-row items-center justify-between bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-md">
                                     <div class="text-sm text-slate-300 font-medium mb-4 sm:mb-0">
                                         <span class="text-orange-400 font-bold block mb-1">📝 任務紀錄：</span>
-                                        <p class="lesson-question lesson-question--compact lesson-question--spaced" data-question-label="反思題">測試出「<mark class="quiz-keyword">無死角且強度足夠</mark>」的參數了嗎？</p>
+                                        <p class="lesson-question lesson-question--compact lesson-question--spaced" data-question-label="填入測試紀錄">哪一組參數有效？把<mark class="quiz-keyword">參數和對應的測試結果</mark>一起記下來。</p>
                                         請記錄數值、結果與修正理由，依教師指定方式繳交；不要上傳含同學個資的截圖。
                                     </div>
                                 </div>

@@ -239,7 +239,7 @@
                                 
                                 <div class="space-y-4 mb-6 bg-slate-50 p-4 rounded-lg border border-slate-100">
                                     <div class="flex items-center justify-between">
-                                        <label class="text-xs font-bold text-slate-600">變數：正幾邊形</label>
+                                        <label for="mandala-shape-select" class="text-xs font-bold text-slate-600">邊數 N</label>
                                         <div class="flex items-center">
                                             <select id="mandala-shape-select" onchange="handleShapeChange()" class="text-sm border border-slate-300 bg-white rounded p-1.5 focus:outline-none focus:border-indigo-500 font-bold text-orange-600 w-32 shadow-sm">
                                                 <option value="3">輸入 3 (三角形)</option>
@@ -252,7 +252,7 @@
                                         </div>
                                     </div>
                                     <div class="flex items-center justify-between">
-                                        <label class="text-xs font-bold text-slate-600">變數：幾個圖形</label>
+                                        <label for="mandala-count" class="text-xs font-bold text-slate-600">圖形數 X</label>
                                         <div class="flex items-center">
                                             <input type="number" id="mandala-count" value="12" min="3" max="36" onchange="updateMandala()" class="w-16 text-center text-sm border border-slate-300 bg-white rounded p-1.5 focus:outline-none focus:border-orange-500 font-bold text-orange-600 shadow-sm mr-2">
                                             <span class="text-xs text-slate-500">個</span>
@@ -262,9 +262,13 @@
                                 <button type="button" onclick="setMandalaPreset(4, 12)" class="mb-6 text-xs font-bold bg-slate-100 text-slate-700 px-3 py-2 rounded">固定示範</button>
 
                                 <h5 class="text-sm font-bold text-slate-700">2. 執行繪圖</h5>
-                                <div id="mandala-prediction-task" class="mt-4 text-sm font-bold text-slate-700" hidden>
+                                <div id="mandala-prediction-task" data-book-unit class="mt-4 text-sm font-bold text-slate-700" hidden>
                                     <label for="mandala-prediction" class="lesson-question" data-question-label="預測題">畫完整個曼陀羅，畫筆<mark class="quiz-keyword">一共會畫幾條邊</mark>？</label>
-                                    <input id="mandala-prediction" type="number" min="1" step="1" class="mt-2 block w-28 rounded-lg border border-slate-300 px-3 py-2">
+                                    <div class="mt-2 flex items-center gap-2">
+                                        <input id="mandala-prediction" type="number" min="1" step="1" class="w-28 rounded-lg border border-slate-300 px-3 py-2">
+                                        <span>條邊</span>
+                                    </div>
+                                    <p class="mt-2">依本題的 N 和 X 填入總邊數，再按「執行繪圖」核對。</p>
                                 </div>
                                 <button id="mandala-run" onclick="runLabAnimation()" class="w-full mt-6 bg-indigo-600 text-white px-4 py-2.5 rounded-xl font-bold hover:bg-indigo-700 shadow-md transition-all flex items-center justify-center gap-2 transform active:scale-95">
                                     <span>🚀 執行繪圖</span>

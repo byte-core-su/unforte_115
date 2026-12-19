@@ -680,10 +680,12 @@
             modal.innerHTML = `
                 <form id="draw-delete-form" class="rounded-xl border border-indigo-500/70 bg-slate-800 p-3">
                     <label for="draw-delete-position" class="lesson-question lesson-question--compact" data-question-label="題目">
-                        座號 <strong>${selectedItem}</strong> 在<mark class="quiz-keyword">目前清單的第幾項</mark>？
+                        抽到座號 <strong>${selectedItem}</strong>。它在<mark class="quiz-keyword">候選清單的第幾項</mark>？
                     </label>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
+                        <span class="text-slate-200">第</span>
                         <input id="draw-delete-position" type="number" min="1" max="${classList.length}" step="1" required class="w-24 rounded-lg px-3 py-2 text-slate-900">
+                        <span class="text-slate-200">項</span>
                         <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-bold text-white">核對並刪除</button>
                     </div>
                     <p id="draw-delete-feedback" role="status" class="min-h-5 mt-2 text-sm text-amber-300"></p>

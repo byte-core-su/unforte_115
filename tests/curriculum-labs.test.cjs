@@ -58,7 +58,7 @@ function loadLab(page, scenario = CourseScenarios.active, random = Math.random, 
   const passed = () => get.section['data-lesson-activity'] === '';
   const rows = () => [...result.innerHTML.matchAll(/<tr><td>([A-D])<\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>(是|否)<\/td><td>(\d+|？)<\/td><\/tr>/g)]
     .map(([, id, count, width, blocked, shownCost]) => ({ id, cost: Number(count) * Number(width), blocked: blocked === '是', shownCost }));
-  const search = id => { query.value = id; run.click(); query.value = 'all'; };
+  const search = id => { query.value = id; get('#g7-data-search').click(); };
   assert.match(result.innerHTML, /練習題/);
   assert.match(result.innerHTML, /防護強度門檻/);
   const first = result.innerHTML;
@@ -77,10 +77,11 @@ function loadLab(page, scenario = CourseScenarios.active, random = Math.random, 
   const wrong = rows().find(row => !row.blocked).id;
   prediction.value = wrong;
   run.click();
-  assert.match(result.innerHTML, /先選一個測試編號並查詢/);
+  assert.match(result.innerHTML, /先在第 1 步選一個測試編號並查詢/);
   assert.ok(rows().every(row => row.shownCost === '？'));
   search('B');
-  assert.match(result.innerHTML, /共 1 筆/);
+  assert.match(get('#g7-data-found').textContent, /查到 B 組.*消耗量/);
+  assert.equal(rows().length, 4, 'querying one record keeps every option available for comparison');
   run.click();
   assert.match(result.innerHTML, /預測不同.*再產生一題/);
   assert.equal(prediction.disabled, true);

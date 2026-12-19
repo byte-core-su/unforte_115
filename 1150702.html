@@ -83,10 +83,10 @@
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">1</span> 步驟一：IPO 運算實驗室
                             </h4>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="預測題">這<mark class="quiz-keyword">兩個數的平均</mark>是多少？<mark class="quiz-keyword">先預測</mark>，再按「計算」。</p>
-                            <div class="flex items-center gap-2 mb-4 bg-slate-50 p-4 rounded-xl">
-                                <input type="number" id="seq-a" placeholder="A" class="w-16 border border-slate-300 rounded p-1.5 text-center font-bold text-sm focus:border-emerald-500 focus:outline-none"> 
-                                <span class="font-bold text-slate-400">+</span>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="預測題">填入要計算的 <mark class="quiz-keyword">A 和 B</mark>。先在心裡估算平均，再按「計算」核對。</p>
+                            <div class="flex flex-wrap items-center gap-2 mb-4 bg-slate-50 p-4 rounded-xl">
+                                <label for="seq-a" class="font-bold">A</label><input type="number" id="seq-a" placeholder="A" class="w-16 border border-slate-300 rounded p-1.5 text-center font-bold text-sm focus:border-emerald-500 focus:outline-none">
+                                <label for="seq-b" class="font-bold">B</label>
                                 <input type="number" id="seq-b" placeholder="B" class="w-16 border border-slate-300 rounded p-1.5 text-center font-bold text-sm focus:border-emerald-500 focus:outline-none">
                                 <button onclick="runSeqCalc()" class="ml-auto text-xs font-bold bg-slate-800 text-white px-4 py-2 rounded hover:bg-slate-700 transition shadow-sm">計算</button>
                             </div>
@@ -97,14 +97,14 @@
                         <div id="seq-demo-completion" data-l2-progress></div>
 
                         <!-- 步驟二：判斷 IPO -->
-                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" id="seq-ipo-quiz">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" id="seq-ipo-quiz" data-book-unit>
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：判斷 IPO (輸入-處理-輸出)
                             </h4>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">剛剛的實驗中，哪些動作屬於 <mark class="quiz-keyword">Input、Process、Output</mark>？請幫它們<mark class="quiz-keyword">配對</mark>。</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的平均數實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「驗證配對」。</p>
                             <div class="space-y-3 text-sm">
-                                <div class="flex justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
-                                    <span class="font-bold text-emerald-700">Input (輸入):</span>
+                                <div class="flex flex-wrap gap-2 justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
+                                    <label for="sel-seq-input" class="font-bold text-emerald-700">Input (輸入)</label>
                                     <select id="sel-seq-input" class="border border-slate-300 rounded p-1.5 bg-white focus:outline-none focus:border-emerald-500 text-slate-600 font-medium">
                                         <option value="">請選擇...</option>
                                         <option value="86118069">將 A、B 相加後除以 2</option>
@@ -112,8 +112,8 @@
                                         <option value="9eca5c46">在畫面顯示平均數</option>
                                     </select>
                                 </div>
-                                <div class="flex justify-between items-center bg-indigo-50/50 p-3 border border-indigo-100 rounded-lg">
-                                    <span class="font-bold text-indigo-700">Process (處理):</span>
+                                <div class="flex flex-wrap gap-2 justify-between items-center bg-indigo-50/50 p-3 border border-indigo-100 rounded-lg">
+                                    <label for="sel-seq-proc" class="font-bold text-indigo-700">Process (處理)</label>
                                     <select id="sel-seq-proc" class="border border-slate-300 rounded p-1.5 bg-white focus:outline-none focus:border-indigo-500 text-slate-600 font-medium">
                                         <option value="">請選擇...</option>
                                         <option value="86f9d9fb">將 A、B 相加後除以 2</option>
@@ -121,8 +121,8 @@
                                         <option value="1228536c">提供 A、B 兩個數字</option>
                                     </select>
                                 </div>
-                                <div class="flex justify-between items-center bg-rose-50/50 p-3 border border-rose-100 rounded-lg">
-                                    <span class="font-bold text-rose-700">Output (輸出):</span>
+                                <div class="flex flex-wrap gap-2 justify-between items-center bg-rose-50/50 p-3 border border-rose-100 rounded-lg">
+                                    <label for="sel-seq-out" class="font-bold text-rose-700">Output (輸出)</label>
                                     <select id="sel-seq-out" class="border border-slate-300 rounded p-1.5 bg-white focus:outline-none focus:border-rose-500 text-slate-600 font-medium">
                                         <option value="">請選擇...</option>
                                         <option value="f6f6c908">提供 A、B 兩個數字</option>
@@ -132,7 +132,7 @@
                                 </div>
                             </div>
                             <div class="mt-5 flex justify-between items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
-                                <p id="seq-ipo-msg" class="text-sm font-bold"></p>
+                                <p id="seq-ipo-msg" role="status" class="text-sm font-bold"></p>
                                 <button onclick="checkSeqIPO()" class="bg-slate-800 text-white px-5 py-2 rounded text-sm font-bold hover:bg-slate-700 transition shadow-sm ml-auto">驗證配對</button>
                             </div>
                         </div>
@@ -190,11 +190,11 @@
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">1</span> 步驟一：IPO 運算實驗室
                             </h4>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="預測題">這組成績會及格嗎？<mark class="quiz-keyword">各試出一次及格和不及格</mark>，再進入「<mark class="quiz-keyword">判斷 IPO</mark>」。</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="預測題">在下方填入三項成績，先在心裡猜會不會及格，再按「判斷成績」。<mark class="quiz-keyword">及格和不及格各試一次</mark>。</p>
                             <div class="space-y-3 mb-4 bg-slate-50 p-4 rounded-xl text-sm font-medium text-slate-600">
-                                <div class="flex items-center justify-between"><span>作業成績 (40%)：</span><input type="number" id="sel-hw" placeholder="0-100" class="w-16 border border-slate-300 rounded p-1.5 text-center font-bold focus:border-indigo-500 focus:outline-none"></div>
-                                <div class="flex items-center justify-between"><span>測驗成績 (40%)：</span><input type="number" id="sel-test" placeholder="0-100" class="w-16 border border-slate-300 rounded p-1.5 text-center font-bold focus:border-indigo-500 focus:outline-none"></div>
-                                <div class="flex items-center justify-between"><span>平時表現 (20%)：</span><input type="number" id="sel-daily" placeholder="0-100" class="w-16 border border-slate-300 rounded p-1.5 text-center font-bold focus:border-indigo-500 focus:outline-none"></div>
+                                <div class="flex items-center justify-between"><label for="sel-hw">作業成績 (40%)</label><input type="number" id="sel-hw" placeholder="0-100" class="w-16 border border-slate-300 rounded p-1.5 text-center font-bold focus:border-indigo-500 focus:outline-none"></div>
+                                <div class="flex items-center justify-between"><label for="sel-test">測驗成績 (40%)</label><input type="number" id="sel-test" placeholder="0-100" class="w-16 border border-slate-300 rounded p-1.5 text-center font-bold focus:border-indigo-500 focus:outline-none"></div>
+                                <div class="flex items-center justify-between"><label for="sel-daily">平時表現 (20%)</label><input type="number" id="sel-daily" placeholder="0-100" class="w-16 border border-slate-300 rounded p-1.5 text-center font-bold focus:border-indigo-500 focus:outline-none"></div>
                             </div>
                             <button onclick="runSelCalc()" class="w-full bg-slate-800 text-white px-4 py-2.5 rounded hover:bg-slate-700 transition shadow-sm text-sm font-bold mb-4">判斷成績</button>
                             <div class="flex flex-wrap gap-2 mb-4"><button type="button" onclick="setNumericExercise('sel')" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-3 py-2 rounded">再產生一題</button><button type="button" onclick="setNumericExercise('sel', true)" class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-2 rounded">固定示範</button></div>
@@ -205,14 +205,14 @@
                         <div id="sel-demo-completion" data-l2-progress></div>
 
                         <!-- 步驟二：判斷 IPO -->
-                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" id="sel-ipo-quiz" hidden>
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" id="sel-ipo-quiz" data-book-unit hidden>
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：判斷 IPO (輸入-處理-輸出)
                             </h4>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">回想剛才的<mark class="quiz-keyword">成績計算</mark>，幫它們<mark class="quiz-keyword">分類配對</mark>吧！</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的成績實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「驗證配對」。</p>
                             <div class="space-y-3 text-sm">
-                                <div class="flex justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
-                                    <span class="font-bold text-emerald-700">Input (輸入):</span>
+                                <div class="flex flex-wrap gap-2 justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
+                                    <label for="sel-sel-input" class="font-bold text-emerald-700">Input (輸入)</label>
                                     <select id="sel-sel-input" class="border border-slate-300 rounded p-1.5 bg-white focus:outline-none focus:border-emerald-500 text-slate-600 font-medium">
                                         <option value="">請選擇...</option>
                                         <option value="167dfef8">顯示學期成績與及格結果</option>
@@ -220,8 +220,8 @@
                                         <option value="a9f76e2c">提供作業、測驗與平時成績</option>
                                     </select>
                                 </div>
-                                <div class="flex justify-between items-center bg-indigo-50/50 p-3 border border-indigo-100 rounded-lg">
-                                    <span class="font-bold text-indigo-700">Process (處理):</span>
+                                <div class="flex flex-wrap gap-2 justify-between items-center bg-indigo-50/50 p-3 border border-indigo-100 rounded-lg">
+                                    <label for="sel-sel-proc" class="font-bold text-indigo-700">Process (處理)</label>
                                     <select id="sel-sel-proc" class="border border-slate-300 rounded p-1.5 bg-white focus:outline-none focus:border-indigo-500 text-slate-600 font-medium">
                                         <option value="">請選擇...</option>
                                         <option value="527a1e6a">提供作業、測驗與平時成績</option>
@@ -229,8 +229,8 @@
                                         <option value="d0049f09">顯示學期成績與及格結果</option>
                                     </select>
                                 </div>
-                                <div class="flex justify-between items-center bg-rose-50/50 p-3 border border-rose-100 rounded-lg">
-                                    <span class="font-bold text-rose-700">Output (輸出):</span>
+                                <div class="flex flex-wrap gap-2 justify-between items-center bg-rose-50/50 p-3 border border-rose-100 rounded-lg">
+                                    <label for="sel-sel-out" class="font-bold text-rose-700">Output (輸出)</label>
                                     <select id="sel-sel-out" class="border border-slate-300 rounded p-1.5 bg-white focus:outline-none focus:border-rose-500 text-slate-600 font-medium">
                                         <option value="">請選擇...</option>
                                         <option value="f8b6c137">顯示學期成績與及格結果</option>
@@ -240,7 +240,7 @@
                                 </div>
                             </div>
                             <div class="mt-5 flex justify-between items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
-                                <p id="sel-ipo-msg" class="text-sm font-bold"></p>
+                                <p id="sel-ipo-msg" role="status" class="text-sm font-bold"></p>
                                 <button onclick="checkSelIPO()" class="bg-slate-800 text-white px-5 py-2 rounded text-sm font-bold hover:bg-slate-700 transition shadow-sm ml-auto">驗證配對</button>
                             </div>
                         </div>
@@ -300,9 +300,9 @@
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">1</span> 步驟一：IPO 運算實驗室
                             </h4>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="預測題"><mark class="quiz-keyword">從 1 加到你輸入的數字</mark>，<mark class="quiz-keyword">總和</mark>是多少？先預測，再按「計算」。</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="預測題">填入要加到的 <mark class="quiz-keyword">N</mark>。先在心裡估算從 1 加到 N 的總和，再按「計算」核對。</p>
                             <div class="flex items-center gap-3 mb-4 bg-slate-50 p-4 rounded-xl">
-                                <span class="text-sm font-medium text-slate-600">計算 1 連續加到</span>
+                                <label for="iter-n" class="text-sm font-medium text-slate-600">累加到 N</label>
                                 <input type="number" id="iter-n" placeholder="N" class="w-20 border border-slate-300 rounded p-1.5 text-center font-bold text-sm focus:border-rose-500 focus:outline-none">
                                 <button onclick="runIterCalc()" class="ml-auto text-xs font-bold bg-slate-800 text-white px-4 py-2 rounded hover:bg-slate-700 transition shadow-sm">計算</button>
                             </div>
@@ -313,14 +313,14 @@
                         <div id="rep-demo-completion" data-l2-progress></div>
 
                         <!-- 步驟二：判斷 IPO -->
-                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" id="rep-ipo-quiz">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" id="rep-ipo-quiz" data-book-unit>
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：判斷 IPO (輸入-處理-輸出)
                             </h4>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">想想看，在這個累加程式中，<mark class="quiz-keyword">哪些步驟屬於哪個環節</mark>？</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的累加實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「驗證配對」。</p>
                             <div class="space-y-3 text-sm">
-                                <div class="flex justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
-                                    <span class="font-bold text-emerald-700">Input (輸入):</span>
+                                <div class="flex flex-wrap gap-2 justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
+                                    <label for="sel-rep-input" class="font-bold text-emerald-700">Input (輸入)</label>
                                     <select id="sel-rep-input" class="border border-slate-300 rounded p-1.5 bg-white focus:outline-none focus:border-emerald-500 text-slate-600 font-medium">
                                         <option value="">請選擇...</option>
                                         <option value="695b0f0a">提供要加到的整數 N</option>
@@ -328,8 +328,8 @@
                                         <option value="60e332e8">計數和總和先歸零，再從 1 累加到 N</option>
                                     </select>
                                 </div>
-                                <div class="flex justify-between items-center bg-indigo-50/50 p-3 border border-indigo-100 rounded-lg">
-                                    <span class="font-bold text-indigo-700">Process (處理):</span>
+                                <div class="flex flex-wrap gap-2 justify-between items-center bg-indigo-50/50 p-3 border border-indigo-100 rounded-lg">
+                                    <label for="sel-rep-proc" class="font-bold text-indigo-700">Process (處理)</label>
                                     <select id="sel-rep-proc" class="border border-slate-300 rounded p-1.5 bg-white focus:outline-none focus:border-indigo-500 text-slate-600 font-medium">
                                         <option value="">請選擇...</option>
                                         <option value="f44efb6c">在畫面顯示累加總和</option>
@@ -337,8 +337,8 @@
                                         <option value="8148ca72">計數和總和先歸零，再從 1 累加到 N</option>
                                     </select>
                                 </div>
-                                <div class="flex justify-between items-center bg-rose-50/50 p-3 border border-rose-100 rounded-lg">
-                                    <span class="font-bold text-rose-700">Output (輸出):</span>
+                                <div class="flex flex-wrap gap-2 justify-between items-center bg-rose-50/50 p-3 border border-rose-100 rounded-lg">
+                                    <label for="sel-rep-out" class="font-bold text-rose-700">Output (輸出)</label>
                                     <select id="sel-rep-out" class="border border-slate-300 rounded p-1.5 bg-white focus:outline-none focus:border-rose-500 text-slate-600 font-medium">
                                         <option value="">請選擇...</option>
                                         <option value="f987bb3a">計數和總和先歸零，再從 1 累加到 N</option>
@@ -348,7 +348,7 @@
                                 </div>
                             </div>
                             <div class="mt-5 flex justify-between items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
-                                <p id="rep-ipo-msg" class="text-sm font-bold"></p>
+                                <p id="rep-ipo-msg" role="status" class="text-sm font-bold"></p>
                                 <button onclick="checkRepIPO()" class="bg-slate-800 text-white px-5 py-2 rounded text-sm font-bold hover:bg-slate-700 transition shadow-sm ml-auto">驗證配對</button>
                             </div>
                         </div>

@@ -530,8 +530,8 @@
             
             container.innerHTML = activeQuiz.map((quiz, i) => {
                 return `
-                    <div class="mb-4 bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-inner">
-                    <p class="lesson-question lesson-question--spaced" data-question-label="第 ${i + 1} 題">${window.CourseScenarios.formatPrompt(quiz.q)}</p>
+                    <div class="mb-4 bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-inner" data-book-unit role="group" aria-labelledby="duel-quiz-question-${i}">
+                        <p id="duel-quiz-question-${i}" class="lesson-question lesson-question--spaced" data-question-label="第 ${i + 1} 題">${window.CourseScenarios.formatPrompt(quiz.q)}</p>
                         <div class="flex flex-col gap-2">
                             ${quiz.choices.map(({ label }, position) => `
                                 <label class="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 cursor-pointer bg-slate-900/50 hover:bg-slate-700 p-2.5 rounded-lg border border-slate-800 transition-colors">
@@ -552,11 +552,16 @@
             const picked = selections();
             const feedback = document.getElementById('quiz-feedback');
             const { verify, unavailable } = window.QuizVerification;
+            const missing = picked.flatMap((value, index) => value === undefined ? [index + 1] : []);
+            if (missing.length) {
+                feedback.textContent = `未填寫完整。請先選第 ${missing.join('、')} 題的答案。`;
+                return;
+            }
             checkingQuiz = true;
-            let allCorrect;
+            let results;
             try {
-                allCorrect = picked.every(value => value !== undefined) && (await Promise.all(shown.map((quiz, index) =>
-                    verify(quiz.seal, quiz.choices[Number(picked[index])]?.slot)))).every(Boolean);
+                results = await Promise.all(shown.map((quiz, index) =>
+                    verify(quiz.seal, quiz.choices[Number(picked[index])]?.slot)));
             } catch {
                 feedback.textContent = unavailable;
                 return;
@@ -564,7 +569,8 @@
                 checkingQuiz = false;
             }
             if (activeQuiz !== shown || selections().some((value, index) => value !== picked[index])) return;
-            if(allCorrect) {
+            const incorrect = results.flatMap((correct, index) => correct ? [] : [index + 1]);
+            if (!incorrect.length) {
                 feedback.innerHTML = '<span class="text-emerald-400 font-bold"><i data-lucide="unlock" class="w-4 h-4 inline mr-1"></i> 答對了！可以查看建立清單、洗牌和分配裝備的程式。</span>';
                 lucide.createIcons();
                 
@@ -577,8 +583,7 @@
                     secretContent.classList.add('animate-[slideUpFade_0.5s_ease-out]');
                 }, 1000);
             } else {
-                feedback.innerHTML = '<span class="text-rose-400 font-bold"><i data-lucide="lock" class="w-4 h-4 inline mr-1"></i> 答案有誤或未填寫完整，請再試一次！</span>';
-                lucide.createIcons();
+                feedback.textContent = `第 ${incorrect.join('、')} 題需要再想一想。修改後可重新檢查。`;
             }
         }
 
@@ -827,7 +832,7 @@
                             <section class="mt-4 pt-10 border-t border-slate-200">
                                 <div class="flex items-center gap-3 mb-6">
                                     <span class="flex items-center justify-center w-8 h-8 rounded-full bg-rose-100 text-rose-700 font-black text-sm shadow-sm"><i data-lucide="key" class="w-4 h-4"></i></span>
-                                    <h3 id="route-unique-equipment" class="lesson-question" data-question-label="思考題">怎麼<mark class="quiz-keyword">避免抽到重複的裝備</mark>？</h3>
+                                    <h3 id="route-unique-equipment" class="lesson-question" data-question-label="練習主題">避免抽到<mark class="quiz-keyword">重複的裝備</mark></h3>
                                 </div>
 
                                 <!-- 鎖定狀態畫面 (答題區) -->
@@ -839,8 +844,8 @@
                                         <div class="bg-slate-800/80 p-4 rounded-full shadow-lg mb-6 border border-slate-700">
                                             <i data-lucide="lock" class="w-10 h-10 text-indigo-400"></i>
                                         </div>
-                                        <h4 class="text-2xl font-black text-white mb-2">先做一題練習</h4>
-                                        <p class="text-slate-400 mb-8 text-center max-w-lg">答對後可以看程式範例。接著換成自己的清單試一次，看看每次抽取後，原清單少了哪一項。</p>
+                                        <h4 class="text-2xl font-black text-white mb-2">先完成三題練習</h4>
+                                        <p class="text-slate-400 mb-8 text-center max-w-lg">每題選一個答案，選完三題再按「檢查三題答案」。三題都答對後可以看程式範例。</p>
                                         
                                         <div class="w-full max-w-2xl bg-slate-950/80 p-6 sm:p-8 rounded-2xl border border-slate-700 shadow-inner">
                                             <div id="quiz-questions-container" class="flex flex-col w-full">
@@ -849,7 +854,7 @@
                                             
                                             <div class="mt-6 flex flex-col items-center gap-3 border-t border-slate-800 pt-6">
                                                 <button onclick="checkSecretQuiz()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-8 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 text-base">
-                                                    <i data-lucide="unlock" class="w-5 h-5"></i> 檢查答案
+                                                    <i data-lucide="unlock" class="w-5 h-5"></i> 檢查三題答案
                                                 </button>
                                                 <div id="quiz-feedback" role="status" class="text-sm text-center min-h-5 mt-1"></div>
                                             </div>
@@ -880,7 +885,7 @@
                                                 <h5 class="font-bold text-indigo-400 text-lg mb-3 flex items-center gap-2">
                                                     <i data-lucide="lightbulb" class="w-5 h-5"></i> 程式怎麼避免重複
                                                 </h5>
-                                                <p class="lesson-question lesson-question--spaced" data-question-label="觀察題">為什麼<mark class="quiz-keyword">兩隊分到的裝備不會重複</mark>？</p>
+                                                <p class="lesson-question lesson-question--spaced" data-question-label="結果說明">對照兩隊的清單，觀察<mark class="quiz-keyword">原清單刪除的項目</mark>會去哪裡。</p>
                                                 <ul class="list-disc list-inside text-slate-300 text-sm space-y-3 font-medium ml-1">
                                                     <li>先分 6 件給小隊，每取一件就從「裝備分配」清單刪掉。</li>
                                                     <li>接著從剩下的 18 件再取 6 件，放進「外星裝備」清單。</li>

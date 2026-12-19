@@ -517,6 +517,33 @@ test('draw block questions keep choices available and withhold answers', async (
   assert.equal(task['data-lesson-activity'], '');
 });
 
+test('melody asks for two separate positions and reports only the incorrect field', () => {
+  const { context, get } = loadLesson('1150802.html');
+  const event = { preventDefault() {} };
+  const form = get('melody-index-check');
+  const first = get('melody-index-first');
+  const after = get('melody-index-after');
+  const feedback = get('melody-index-feedback');
+  first.value = '1';
+  after.value = '2';
+  context.checkMelodyPositions(event);
+  assert.equal(first.getAttribute('aria-invalid'), 'false');
+  assert.equal(after.getAttribute('aria-invalid'), 'true');
+  assert.match(feedback.textContent, /^第 2 題/);
+  assert.equal(form.hasAttribute('data-lesson-activity'), false);
+  first.value = '2';
+  after.value = '3';
+  context.checkMelodyPositions(event);
+  assert.match(feedback.textContent, /^第 1 題/);
+  assert.equal(form.hasAttribute('data-lesson-activity'), false);
+  first.value = '1';
+  context.checkMelodyPositions(event);
+  assert.equal(form.hasAttribute('data-lesson-activity'), true);
+  context.resetMelodyPositions();
+  assert.equal(form.hasAttribute('data-lesson-activity'), false);
+  assert.equal(after.hasAttribute('aria-invalid'), false);
+});
+
 test('accumulator warmup accepts only the complete matching combination', async () => {
   const { context, get } = loadLesson('1150803.html');
   const next = get('btn-warm-next');
@@ -569,7 +596,7 @@ test('duel quiz samples three questions and checks their shuffled choices', asyn
   const feedback = get('quiz-feedback');
   context.document.querySelector = () => null;
   await context.checkSecretQuiz();
-  assert.match(feedback.innerHTML, /未填寫完整/);
+  assert.match(feedback.textContent, /未填寫完整.*第 1、2、3 題/);
   context.document.querySelector = selector => ({ value: String(pick[Number(selector.match(/quiz-(\d)/)[1])]) });
   await context.checkSecretQuiz();
   assert.match(feedback.innerHTML, /答對了/);
