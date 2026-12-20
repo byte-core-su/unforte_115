@@ -920,7 +920,16 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   scrollbar-gutter: stable both-edges;
 }
 .lesson-book__viewport[data-book-scroll] { overflow-y: auto; }
+@media (pointer: coarse) {
+  /* Touch devices scroll within tall pages without changing the page width. */
+  .lesson-book__viewport { scrollbar-gutter: auto; scrollbar-width: none; }
+}
 .lesson-book__surface { display: flow-root; padding-block: .45rem; }
+/* 首次觀看時，範例是唯一的任務；其他開課內容在觀看完成後才出現。 */
+.lesson-book[data-book-preview-required] #learning-guide,
+.lesson-book[data-book-preview-required] #learning-guide-heading .learning-guide__card > :not(.lesson-preview) {
+  display: none !important;
+}
 .lesson-book__surface .slide-up-fade { animation: none; opacity: 1; transform: none; }
 .lesson-book__surface > .lesson-activity { padding-block: .5rem; }
 .lesson-book__surface .polygon-lesson-shell,

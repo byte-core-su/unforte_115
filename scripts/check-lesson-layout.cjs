@@ -99,7 +99,42 @@ async function flipsStayInStep(page) {
 
 async function opening(page) {
   await page.locator('[data-preview-seek]').waitFor();
-  assert.ok(await page.locator('[data-lesson-start]').isDisabled(), '第一次觀看可跳過開頭動畫');
+  const start = page.locator('[data-lesson-start]');
+  const next = page.locator(nextPage);
+  const seek = page.locator('[data-preview-seek]');
+  const play = page.locator('[data-preview-play]');
+  const finish = page.locator('[data-preview-finish]');
+  const assertPreviewLocked = async () => {
+    assert.ok(await next.isDisabled(), '沒看完範例就能按本步下一頁');
+    assert.ok(await start.isDisabled(), '第一次觀看可跳過開頭動畫');
+    assert.ok(await page.locator('[data-lesson-second]').isDisabled(), '沒看完範例就能開始第二節');
+    assert.ok(await page.locator('#learning-guide').isHidden(), '觀看完成前顯示了下一個任務');
+    assert.equal(await page.locator('[data-book-page]').textContent(), '1 / 1', '範例被拆成不同任務頁');
+  };
+  await assertPreviewLocked();
+  await place(page, '[data-preview-play]');
+  await onPage(page, ['[data-preview-play]']);
+  await page.locator(viewport).focus();
+  await page.keyboard.press('PageDown');
+  await assertPreviewLocked();
+  const duration = Number(await seek.getAttribute('max'));
+  await seek.evaluate(element => {
+    element.value = element.max;
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  assert.ok(await finish.isDisabled(), '拖曳時間軸到最後就能通過觀看');
+  await assertPreviewLocked();
+  // The real click, seek and route callbacks run in Chrome; only the playback clock is accelerated.
+  await page.clock.install();
+  await place(page, '[data-preview-play]');
+  await play.click();
+  await page.clock.fastForward(duration + 100);
+  await finish.waitFor();
+  assert.ok(await finish.isEnabled(), '播完整段後未通過觀看');
+  assert.ok(await page.locator('#learning-guide').isVisible(), '看完範例仍未顯示開課任務');
+  assert.ok(await page.locator('[data-lesson-second]').isEnabled(), '看完範例仍無法開始第二節');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('unforte:lesson:v1:' + location.pathname)).previewSeen), true,
+    '觀看完成未保存');
   await flipsStayInStep(page);
   await place(page, '[data-preview-seek]');
   await onPage(page, ['[data-preview-seek]']);
@@ -289,7 +324,8 @@ async function main() {
     const results = await Promise.allSettled([
       inspect(browser, origin, desktop, standardCases, fail, useAssets),
       inspect(browser, origin, phone, standardCases, fail, useAssets),
-      inspect(browser, origin, narrow, [special.find(test => test.check === melody)], fail, useAssets)
+      inspect(browser, origin, narrow, [standardCases.find(test => test.entry === '1150802.html' && test.check === opening),
+        special.find(test => test.check === melody)], fail, useAssets)
     ]);
     for (const result of results) if (result.status === 'rejected') throw result.reason;
     if (failures) throw Error(`${failures} 組版面檢查未通過，請先修正再發布。`);

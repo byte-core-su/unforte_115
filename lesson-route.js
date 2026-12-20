@@ -201,7 +201,7 @@
     document.body.append(book);
     document.body.classList.add('lesson-book-active');
 
-    const indivisible = '[data-book-unit], .block-program, h1, h2, h3, h4, h5, p, label, button, summary, svg, img, video, iframe, canvas, pre, li:not(.block-program__c), tr';
+    const indivisible = '[data-book-unit], .block-program, #learning-guide-heading, h1, h2, h3, h4, h5, p, label, button, summary, svg, img, video, iframe, canvas, pre, li:not(.block-program__c), tr';
     const panels = '.lesson-route, .learning-guide__card, .learning-guide__item, .lesson-preview, .lesson-question, .lesson-next-case, .lesson-route__response, .lesson-route__requirements, .curriculum-lab__card, .curriculum-lab__result, .adaptive-practice__card, .sim-window, article, section, details, fieldset, form, table, [class*="rounded"][class*="border"]';
     let pages = [{ start: 0, end: 0 }];
     let page = 0;
@@ -211,6 +211,7 @@
     let revealed = 0;
     let tips = [];
     let taskAction;
+    let previewPending = false;
     function wave() {
       sprite.classList.remove('is-waving');
       void sprite.offsetWidth;
@@ -225,7 +226,8 @@
       viewport.scrollTop = Math.max(start, Math.min(position ?? start, end - size));
       viewport.style.setProperty('--book-clip', `${Math.max(0, size - (end - start))}px`);
       previous.disabled = page === 0;
-      next.disabled = page === pages.length - 1;
+      next.disabled = previewPending || page === pages.length - 1;
+      next.title = previewPending ? '請先播放並看完範例' : '本步下一頁';
       const label = `${page + 1} / ${pages.length}`;
       if (counter.textContent !== label) counter.textContent = label;
       counter.toggleAttribute('data-book-overflow', tall);
@@ -235,6 +237,8 @@
       return index < 0 ? pages.length - 1 : index;
     }
     function measure(keepFocus = true) {
+      const oldPage = page;
+      const oldCount = pages.length;
       const oldStart = pages[page].start;
       const oldTop = viewport.scrollTop;
       const wasScrollable = viewport.hasAttribute('data-book-scroll');
@@ -264,14 +268,16 @@
         }
       }
       [...content.children].forEach(collect);
-      pages = packBookPages(blocks, size - 8).map(({ start, end }, index, spreads) => ({
+      pages = previewPending ? [{ start: 0, end: length }] : packBookPages(blocks, size - 8).map(({ start, end }, index, spreads) => ({
         start: Math.max(0, Math.ceil(spreads[index - 1]?.end ?? 0), Math.floor(start - 4)),
         end: Math.min(Math.floor(spreads[index + 1]?.start ?? length), Math.ceil(end + 4))
       }));
       if (!pages.length) pages = [{ start: 0, end: 0 }];
       if (pages[0].end <= size) pages[0].start = 0;
       spacer.style.height = `${Math.max(0, pages.at(-1).start + size - length, pages.at(-1).end - length)}px`;
-      show(pageAt(oldStart + 6), oldTop);
+      // When a page changes between scrollable and clipped, its rendered height can shift.
+      // Preserve the selected page when the number of pages has not changed.
+      show(pages.length === oldCount ? oldPage : pageAt(oldStart + 6), oldTop);
       if (keepFocus && !wasScrollable) reveal(document.activeElement);
     }
     function update() {
@@ -290,6 +296,7 @@
       return true;
     }
     function turn(amount) {
+      if (previewPending) return;
       measure(false);
       if (page + amount < 0 || page + amount >= pages.length) return;
       show(page + amount);
@@ -352,6 +359,14 @@
     });
     return {
       content, assistant, reveal, update,
+      setPreviewPending(pending) {
+        if (previewPending === pending) return;
+        previewPending = pending;
+        book.toggleAttribute('data-book-preview-required', pending);
+        page = 0;
+        pages = [{ start: 0, end: 0 }];
+        measure(false);
+      },
       reset() { menu.open = false; page = 0; pages = [{ start: 0, end: 0 }]; measure(false); wave(); },
       setStep(label) {
         stepLabel.textContent = label;
@@ -860,6 +875,7 @@
     function updateStartControls() {
       if (!startButton) return;
       startButton.disabled = !previewReady || (current === 0 && !entryReady);
+      book?.setPreviewPending(!previewReady);
       if (secondButton) {
         const secondLocked = current > 0 || secondStart < 2 || Boolean(makeupFirst);
         secondButton.toggleAttribute('data-route-locked', secondLocked);
@@ -875,7 +891,7 @@
         showCriteria(opening, items);
       }
       if (status && current === 0) status.textContent = previewReady ? '' : preview
-        ? '請先看完「先看程式怎麼做」，再開始上課。'
+        ? '請按「播放範例」，看完各段才能翻頁與開始上課。'
         : '示範未能載入。請重新整理頁面。';
       updateAssistant();
     }
