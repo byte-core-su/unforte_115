@@ -43,11 +43,53 @@ test('every free assembly uses its own placed blocks to execute preset cases', (
       const run = (blocks = task.goal, parents = task.goalParents) => window.BlockProgram.execute(
         task, blocks, values, task.variables, task.branch?.solution, operands, parents);
       assert.equal(run().passed, true, id);
-      assert.equal(run(draft.blocks, draft.parents).passed, true, id + ' upgraded draft');
+      if (task.procedures?.length) {
+        // Older drafts retain their main program but never silently create a definition.
+        assert.ok(draft.blocks.every(block => !task.blocks[block].define));
+        assert.match(run(draft.blocks, draft.parents).error, /先建立函式/);
+      } else assert.equal(run(draft.blocks, draft.parents).passed, true, id + ' upgraded draft');
       if (!run(task.goal, {}).passed) rejectsEmptyBodies = true;
       assert.ok(!run([]).passed, id + ' empty workspace');
     }
     if (Object.keys(task.goalParents).length) assert.ok(rejectsEmptyBodies, id + ' control bodies must matter');
+  }
+});
+
+test('the three custom-block lessons require student-built definitions, calls and real body execution', () => {
+  const { execute } = window.BlockProgram;
+  for (const [page, count] of [['1150705.html', 1], ['1150706.html', 1], ['1150806.html', 4]]) {
+    const config = window.BlockProgramTasks[page];
+    const { task } = config.assembly(config);
+    assert.equal(task.procedures.length, count);
+    assert.ok(task.learningGoal && task.expectedOutcome && task.debugHint);
+    const run = (program, parents, input = task.cases[0].values) => execute(task, program, input, task.variables, undefined, undefined, parents);
+    for (const { values } of task.cases) assert.equal(run(task.goal, task.goalParents, values).passed, true, page);
+    for (const item of task.procedures) {
+      assert.ok(task.blocks[item.id].define);
+      assert.equal(task.blocks[item.call].definition, item.id);
+      assert.match(run(task.goal.filter(id => id !== item.id), task.goalParents).error, /先建立函式/);
+      assert.match(run(task.goal.filter(id => id !== item.call), task.goalParents).error, /尚未呼叫/);
+      assert.match(run(task.goal.filter(id => id !== item.body[0]), task.goalParents).error, /工作還不完整/);
+      const wrong = { ...task.goalParents };
+      delete wrong[item.body[0]];
+      assert.match(run(task.goal, wrong).error, /工作還不完整/);
+    }
+    if (page === '1150705.html') {
+      const bad = { ...task.goalParents, polygonTurn: 'define-single' };
+      assert.ok(!run(task.goal, bad).passed, 'rotating outside inner loop must change the path');
+    }
+    if (page === '1150706.html') {
+      const bad = { ...task.goalParents, defenseRotate: 'repeatEdges' };
+      assert.ok(!run(task.goal, bad).passed, 'incorrect nested loop must change defense geometry');
+    }
+    if (page === '1150806.html') {
+      const wrong = Array.from(task.goal);
+      const a = wrong.indexOf('checkStock'), b = wrong.indexOf('assignTeams');
+      [wrong[a], wrong[b]] = [wrong[b], wrong[a]];
+      // A faulty order might still stop in an insufficient case; no partial allocation is allowed.
+      const result = run(wrong, task.goalParents, task.cases[1].values);
+      assert.ok(!result.passed || (!result.team && !result.enemy));
+    }
   }
 });
 

@@ -576,8 +576,8 @@
     '1150704.html': ['設定起始長度和每次增加量', '清除筆跡並初始化長度',
       { label: '重複繪圖 8 次', loop: ['更新長度', '前進並右轉 90 度'] }, '觀察每輪移動長度'],
     '1150705.html': ['讀取邊數存入 N、圖形數存入 X', '清除舊筆跡並下筆',
-      { label: '重複 X 次', loop: ['畫一個正 N 邊形', '右轉 360 ÷ X 度'] }, '觀察完整曼陀羅'],
-    '1150706.html': ['讀取邊數', '讀取圖形數', '讀取筆跡寬度', '依參數畫出防禦網', '檢查固定測試點是否被擋住', '顯示防禦結果與消耗量'],
+      { label: '重複 X 次', loop: ['呼叫「畫正多邊形」，傳入 N', '右轉 360 ÷ X 度'] }, '觀察完整曼陀羅'],
+    '1150706.html': ['讀取邊數', '讀取圖形數', '讀取筆跡寬度', '呼叫「畫防禦網」，傳入三個數值', '檢查固定測試點是否被擋住', '顯示防禦結果與消耗量'],
     '1150801.html': ['從清單第 1 項開始',
       { label: '逐項比對，直到找到或比完', loop: ['比對目前項目', '不同就移到下一項'] }, '回報找到的位置或找不到'],
     '1150802.html': ['建立音符清單，並把索引設為 1',
@@ -591,20 +591,51 @@
     '1150805.html': ['把原始資料複製到待排序清單',
       { label: '重複「清單長度減 1」輪', loop: ['從第 1 項開始，逐對比較未排好的相鄰項', '每次比較時，左邊較大就交換', '每輪排好最後一項，下一輪少比較一對'] },
       '顯示從小到大的清單'],
-    '1150806.html': ['建立裝備庫', '洗牌，打亂裝備順序',
-      { label: '裝備夠兩隊分配嗎？', branches: ['夠 → 分給兩隊', '不夠 → 顯示裝備不足並結束'] },
-      '分配成功後逐項對決，顯示每輪結果和剩餘裝備']
+    '1150806.html': ['呼叫「建立裝備庫」，傳入庫存數', '呼叫「洗牌」，打亂裝備順序',
+      { label: '呼叫「分配裝備」：裝備夠兩隊分配嗎？', branches: ['夠 → 分給兩隊', '不夠 → 顯示裝備不足並結束'] },
+      '呼叫「逐項對決」，顯示每輪結果和剩餘裝備']
   };
   for (const [page, flow] of Object.entries(programFlows)) tasks[page].flow = flow;
   shuffleTask.flow = ['建立原牌堆，清空新牌堆',
     { label: `連續移牌 ${shuffleTask.loop.times} 次，直到原牌堆清空`, loop: ['隨機選一張牌', '加入新牌堆', '從原牌堆刪除這張牌'] },
     '核對每種牌的張數'];
 
+  const guidance = {
+    '1150701.html': ['讓角色在指定事件發生後移動。', '角色位置改變，只有啟動事件之後才執行動作。', '觀察角色是否真的移動；檢查事件與動作的前後關係。'],
+    '1150702.html': ['讀入 N，從 1 累加到 N，求平均並判斷是否達標。', '每輪有累加值，最後顯示總和、平均與判斷結果。', '比較累加表的第一個不同位置，再檢查初始化、迴圈內更新及判斷分支。'],
+    '1150703.html': ['讓程式依輸入的邊數畫出閉合正多邊形。', '三角形及五邊形等不同設定能各自閉合。', '若線段數不符，先檢查重複次數；若線段數正確卻未閉合，檢查轉角。'],
+    '1150704.html': ['每畫一段就依指定增加量更新長度，完成螺旋。', '移動距離逐輪變化，形成完整的螺旋路徑。', '查看第一輪與下一輪的距離差，再檢查更新長度的位置、移動值及轉角。'],
+    '1150705.html': ['建立能畫一個正多邊形的函式，再重複呼叫形成曼陀羅。', '每個小圖形閉合，圖形數隨輸入改變。', '先檢查函式能否畫好一個圖形，再檢查主程式每次呼叫後的旋轉與重複次數。'],
+    '1150706.html': ['建立繪製防禦網的函式，再用不同參數測試防禦效果。', '圖形依參數變化，回報能否擋住測試點與消耗量。', '確認傳入三個參數後函式確實使用它們；再比對線段數、筆跡寬度與測試點。'],
+    '1150801.html': ['逐項搜尋清單，找到目標即停止。', '找到時顯示正確項次；找不到時完成整份搜尋。', '檢查第一次比對的位置、找不到時的位置變化，以及停止條件。'],
+    '1150802.html': ['走訪音符清單，依序演奏每個音。', '依清單順序播放完，換音後能聽見對應位置的變化。', '比對讀取表中的索引與音符，確認每次迴圈讀的是下一項。'],
+    '1150803.html': ['逐項累加清單資料並求平均，處理空清單。', '有資料時顯示總和與平均；空清單有提示且不除以零。', '先比對累加過程，再確認空清單的判斷位置與停止動作。'],
+    '1150804.html': ['從候選清單抽出指定人數且不重複。', '已選清單增加，候選清單相應減少，抽出的人不重複。', '比較兩份清單的長度，檢查添加及刪除的是不是同一項。'],
+    '1150805.html': ['用相鄰比較把清單從小到大排序。', '排序後數值順序正確，原本的每種數值數量不變。', '從第一次不合理的相鄰比較開始，檢查交換條件與每輪比較範圍。'],
+    '1150806.html': ['將裝備對決拆成四個函式，再由主程式依分工呼叫。', '充足時分配且對決，裝備不足時不進入對決，兩隊沒有重複裝備。', '確認是哪一個函式的結果不符，檢查它的前置資料、參數、清單操作與停止條件。']
+  };
+  const setGuidance = (config, [learningGoal, expectedOutcome, debugHint]) => Object.assign(config, { learningGoal, expectedOutcome, debugHint });
+  for (const [page, messages] of Object.entries(guidance)) setGuidance(tasks[page], messages);
+  setGuidance(sequenceAverage, ['讀入兩個數值，計算平均數。', '輸入不同數字時能得到各自的平均數。', '檢查是否讀入兩個數，再算平均並輸出。']);
+  setGuidance(branchTask, ['依輸入的成績計算總分並判斷及格。', '及格與不及格資料分別輸出對應的結果。', '檢查計算使用的變數、判斷條件與兩個分支。']);
+  setGuidance(repeatTask, ['從 1 累加到輸入的 N。', '顯示每輪累加值及最後總和。', '檢查迴圈前的起始值、每輪目前數字與累加值。']);
+  setGuidance(shuffleTask, ['將原牌堆中的牌隨機移到新牌堆。', '原牌堆清空，新牌堆保留每種牌的數量。', '檢查每輪選擇、添加及刪除的項次是否一致。']);
+
   const command = (category, label, run, variables = []) => ({
     view: [category, 'stack', label], run, variables
   });
   const controlled = (label, control, variables = []) => ({
     view: ['control', 'stack', label], control, variables
+  });
+  const procedure = (call, name, parameters, purpose, body) => ({ id: `define-${call}`, call, name, parameters, purpose, body });
+  const definition = item => ({ view: ['custom', 'hat', `定義 ${item.name}${item.parameters.map(name => ` {${name}}`).join('')}`], define: true });
+  const invocation = (item, args, variables = [], label = item.name) => ({
+    view: ['custom', 'stack', `呼叫 ${label}`], definition: item.id, variables,
+    invoke(state, body) {
+      const previous = state.arguments;
+      state.arguments = args(state);
+      try { body(); } finally { state.arguments = previous; }
+    }
   });
   const each = (count, body, state) => {
     for (let index = 0; index < count && !state.stopped; index++) body(index);
@@ -615,6 +646,9 @@
   };
 
   function assembly(config, replacements = {}, children = {}, options = {}) {
+    const procedures = options.procedures || [];
+    replacements = { ...replacements, ...Object.fromEntries(procedures.map(item => [item.id, definition(item)])) };
+    children = { ...children, ...Object.fromEntries(procedures.map(item => [item.id, item.body])) };
     const goal = [];
     const goalParents = {};
     function addGoal(id, parent) {
@@ -622,12 +656,13 @@
       if (parent) goalParents[id] = parent;
       for (const child of children[id] || []) addGoal(child, id);
     }
-    (options.goal || config.goal).forEach(id => addGoal(id));
+    [...(options.goal || config.goal), ...procedures.map(item => item.id)].forEach(id => addGoal(id));
     const available = { ...config.blocks, ...replacements };
     const blocks = Object.fromEntries(goal.map(id => [id, available[id]]));
     const workspace = {
       ...config, assembly: undefined, freeAssembly: true, loop: undefined, shufflePalette: true,
       blocks, goal, goalParents, pass: options.pass || config.pass, addition: options.addition || config.addition,
+      ...(procedures.length ? { procedures, draftVersion: 'functions-v1' } : {}),
       toolbar: { ...config.toolbar, compareFirst: false }
     };
     config.assembly = (_, draft) => {
@@ -736,6 +771,7 @@
   fixedPolygon.flow = ['清除筆跡並下筆',
     { label: '按圖形的邊數重複固定次數', loop: ['畫一條邊', '右轉固定角度'] }, '觀察圖形是否閉合'];
   fixedPolygon.toolbar = { compare: false, requiredRuns: 2, change: '切換測試圖形，再修改積木裡的固定數字' };
+  setGuidance(fixedPolygon, ['用固定次數與固定轉角畫正三角形及五邊形。', '兩次試畫都能回到起點形成閉合圖形。', '若邊數正確卻未回到起點，檢查每次右轉角度；若邊數不符，檢查重複次數。']);
   assembly(fixedPolygon, {}, { draw: ['side', 'corner'] });
 
   const spiral = tasks['1150704.html'];
@@ -790,6 +826,7 @@
   };
 
   const design = tasks['1150705.html'];
+  const polygonFunction = procedure('single', '畫正多邊形', ['邊數'], '每次呼叫只畫一個正多邊形；邊數由呼叫時傳入。', ['polygonRepeat']);
   assembly(design, {
     draw: controlled('重複 {X} 次', (state, body) => {
       each(needs(state.copies, 'X'), body, state);
@@ -798,8 +835,12 @@
     nextShape: command('motion', '右轉 {360 ÷ X} 度', state => {
       if (state.heading === undefined) throw new Error('請先準備畫筆。');
       turn(state, 360 / needs(state.copies, 'X'));
-    }, ['X'])
-  }, { draw: ['single', 'nextShape'] }, { pass: state => {
+    }, ['X']),
+    single: invocation(polygonFunction, state => ({ edges: needs(state.edges, 'N') }), ['N'], '畫正多邊形 {N}'),
+    polygonRepeat: controlled('重複 {參數 邊數} 次', (state, body) => each(needs(state.arguments?.edges, '邊數參數'), body, state)),
+    polygonSide: command('motion', '移動 {35} 點', advance(35)),
+    polygonTurn: command('motion', '右轉 {360 ÷ 參數 邊數} 度', state => turn(state, 360 / needs(state.arguments?.edges, '邊數參數')))
+  }, { draw: ['single', 'nextShape'], polygonRepeat: ['polygonSide', 'polygonTurn'] }, { procedures: [polygonFunction], pass: state => {
     if (!design.pass(state)) return false;
     const reference = {};
     shape(reference);
@@ -807,6 +848,26 @@
       polygon(reference, state.input.edges, 360 / state.input.edges);
       turn(reference, 360 / state.input.copies);
     });
+    return shapeSame(state, reference);
+  } });
+
+  const defense = tasks['1150706.html'];
+  const defenseFunction = procedure('draw', '畫防禦網', ['邊數', '圖形數', '筆跡寬度'], '根據傳入的三個參數畫出一整組防禦網；測試與回報留在主程式。', ['preparePen', 'setPenWidth', 'repeatShapes']);
+  assembly(defense, {
+    draw: invocation(defenseFunction, state => ({ edges: needs(state.edges, '邊數'), copies: needs(state.copies, '圖形數'), width: needs(state.width, '筆跡寬度') }),
+      ['邊數', '圖形數', '筆跡寬度'], '畫防禦網 {邊數} {圖形數} {筆跡寬度}'),
+    preparePen: command('pen', '筆跡全部清除並下筆', shape),
+    setPenWidth: command('pen', '筆跡寬度設為 {參數 筆跡寬度}', state => { state.width = needs(state.arguments?.width, '筆跡寬度參數'); }),
+    repeatShapes: controlled('重複 {參數 圖形數} 次', (state, body) => each(needs(state.arguments?.copies, '圖形數參數'), body, state)),
+    repeatEdges: controlled('重複 {參數 邊數} 次', (state, body) => each(needs(state.arguments?.edges, '邊數參數'), body, state)),
+    defenseSide: command('motion', '移動 {35} 點', advance(35)),
+    defenseTurn: command('motion', '右轉 {360 ÷ 參數 邊數} 度', state => turn(state, 360 / needs(state.arguments?.edges, '邊數參數'))),
+    defenseRotate: command('motion', '右轉 {360 ÷ 參數 圖形數} 度', state => turn(state, 360 / needs(state.arguments?.copies, '圖形數參數')))
+  }, { repeatShapes: ['repeatEdges', 'defenseRotate'], repeatEdges: ['defenseSide', 'defenseTurn'] }, { procedures: [defenseFunction], pass: state => {
+    if (!defense.pass(state) || state.width !== state.input.width) return false;
+    const reference = {};
+    shape(reference);
+    repeat(state.input.copies, () => { polygon(reference, state.input.edges, 360 / state.input.edges); turn(reference, 360 / state.input.copies); });
     return shapeSame(state, reference);
   } });
 
@@ -906,7 +967,48 @@
   }, { sort: ['pairs', 'shorten'], pairs: ['ifSwap'], ifSwap: ['swap'] }, { pass: state =>
     sorting.pass(state) && state.rows.length === state.values.length * (state.values.length - 1) / 2 });
 
-  for (const config of [sequenceAverage, branchTask, tasks['1150701.html'], tasks['1150706.html'], tasks['1150806.html']]) assembly(config);
+  const duel = tasks['1150806.html'];
+  const modules = [
+    procedure('inventory', '建立裝備庫', ['庫存數'], '先準備空的裝備庫，再依庫存數建立每件裝備。', ['clearInventory', 'fillInventory']),
+    procedure('shuffle', '洗牌', [], '先保留原始裝備庫，再打亂複製清單中的順序。', ['copyInventory', 'mixDeck']),
+    procedure('deal', '分配裝備', ['每隊需求'], '先檢查庫存能否供應兩隊，足夠才分配。', ['checkStock', 'assignTeams']),
+    procedure('duel', '逐項對決', [], '依序比較兩隊裝備，最後整理對決及剩餘數量。', ['compareTeams', 'reportTeams'])
+  ];
+  assembly(duel, {
+    inventory: invocation(modules[0], state => ({ stock: state.input.stock }), [], '建立裝備庫 {庫存數}'),
+    shuffle: invocation(modules[1], () => ({})),
+    deal: invocation(modules[2], state => ({ count: state.input.count }), [], '分配裝備 {每隊需求}'),
+    duel: invocation(modules[3], () => ({})),
+    clearInventory: command('list', '清空 [裝備庫]', state => { state.inventory = []; }),
+    fillInventory: command('list', '加入 {1 到 參數 庫存數} 到 [裝備庫]', state => {
+      needs(state.inventory, '裝備庫').push(...sequence(needs(state.arguments?.stock, '庫存數參數')));
+    }),
+    copyInventory: command('list', '複製 [裝備庫] 到 [待分配清單]', state => { state.deck = [...needs(state.inventory, '裝備庫')]; }),
+    mixDeck: command('list', '打亂 [待分配清單] 的順序', state => { state.deck = shuffle(needs(state.deck, '待分配清單')); }),
+    checkStock: command('control', '若 <庫存不足兩隊> 則停止程式', state => {
+      if (needs(state.deck, '待分配清單').length < needs(state.arguments?.count, '每隊需求參數') * 2) {
+        state.text = '裝備不足，停止分配與對決。'; state.stopped = true;
+      }
+    }),
+    assignTeams: command('list', '依 {參數 每隊需求} 分配不重複裝備', state => {
+      const count = needs(state.arguments?.count, '每隊需求參數'), deck = needs(state.deck, '待分配清單');
+      state.team = deck.slice(0, count); state.enemy = deck.slice(count, count * 2);
+    }),
+    compareTeams: command('list', '逐項比較 [小隊裝備] 與 [對手裝備]', state => {
+      needs(state.team, '小隊裝備').forEach((value, index) => {
+        const opponent = needs(state.enemy, '對手裝備')[index];
+        state.rows.push([index + 1, value, opponent, value > opponent ? '小隊得分' : '對手得分']);
+      });
+    }),
+    reportTeams: command('looks', '顯示 {兩隊裝備與剩餘數量}', state => {
+      const assigned = [...needs(state.team, '小隊裝備'), ...needs(state.enemy, '對手裝備')];
+      state.text = `小隊：${list(state.team)}｜對手：${list(state.enemy)}｜未分配 ${state.deck.length - assigned.length} 件｜${new Set(assigned).size === assigned.length ? '兩隊裝備沒有重複' : '有重複裝備'}`;
+    })
+  }, {}, { procedures: modules, pass: state => duel.pass(state) && Boolean(state.text) &&
+    ((state.stopped && !state.team && !state.enemy) || (!state.stopped && state.inventory.length === state.input.stock && state.deck.length === state.input.stock &&
+      same([...state.deck].sort((a, b) => a - b), sequence(state.input.stock)))) });
+
+  for (const config of [sequenceAverage, branchTask, tasks['1150701.html']]) assembly(config);
 
   window.BlockProgramTasks = tasks;
   window.BlockProgramPractice = {

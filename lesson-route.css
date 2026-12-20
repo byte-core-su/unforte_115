@@ -263,6 +263,17 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 }
 .block-program input { width: 5rem; }
 .block-program [data-program-variable-name] { width: min(14rem, 100%); }
+.block-program :is([data-program-function-name], [data-program-function-parameters]) { width: min(15rem, 100%); }
+.block-program__goal { padding: .55rem .75rem; border: 1px solid #cbddeb; border-radius: .65rem; background: #f6fbff; }
+.block-program__goal p { margin: .3rem 0; }
+.block-program__destination { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .45rem 0; font-size: .9rem; font-weight: 700; }
+.block-program__definition { border: 1px solid #eab3bf; border-radius: .6rem; background: #fff5f7; padding: .55rem; list-style: none; }
+.block-program__definition-heading { display: grid; gap: .25rem; }
+.block-program__definition-heading p { margin: 0 0 .4rem; font-size: .9rem; }
+.block-program__main { border-color: #b9cde4; background: #f4f9ff; }
+.block-program__main h5 { margin: 0 0 .4rem; font-weight: 800; }
+.block-program__main > ol { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.block-program [hidden] { display: none !important; }
 .block-program textarea { width: 100%; min-height: 6rem; }
 .block-program__toolbar-note { margin: .8rem 0 .45rem; color: #475569; font-size: .9rem; }
 .block-program__toolbar-hint { margin: .45rem 0; padding: .45rem .65rem; border-left: 3px solid #2563eb; background: #eff6ff; }
@@ -983,8 +994,9 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-book #accumulator-warmup:is([data-task-state="answer"], [data-task-state="verify"]) [data-warmup-results],
 .lesson-book #accumulator-warmup:is([data-task-state="run"], [data-task-state="complete"]) [data-warmup-questions] { display: none; }
 .lesson-book #warm-math-text { height: auto; min-height: 1.5rem; }
-.lesson-book .block-program[data-program-guide="variables"] > :is(.block-program__assembly-intro, .block-program__workspace, .block-program__testing),
-.lesson-book .block-program:not([data-program-guide="variables"]) > .block-program__variables,
+.lesson-book .block-program:is([data-program-guide="variables"], [data-program-guide="functions"]) > :is(.block-program__assembly-intro, .block-program__workspace, .block-program__testing),
+.lesson-book .block-program:not([data-program-guide="variables"]) > [data-program-variable-form],
+.lesson-book .block-program:not([data-program-guide="functions"]) > [data-program-function-form],
 [data-program-floating] :is([data-program-comparison], [data-program-result]) { display: none; }
 .lesson-book__surface :is(.lesson-route__msg, .learning-guide__status, .block-program__toolbar-hint) { display: none; }
 .lesson-program-result {
@@ -1135,6 +1147,9 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   .lesson-book__glance { display: none; }
   .lesson-book__footer:has([data-book-task]:not([hidden])) nav button span { display: none; }
   .lesson-book__footer:has([data-book-task]:not([hidden])) nav button { min-width: 2.45rem; }
+  .lesson-book__footer:has([data-book-flow]:not([hidden])) nav :is([data-book-prev], [data-book-next]) span { display: none; }
+  .lesson-book__footer [data-book-flow] { padding-inline: .35rem; font-size: .75rem; white-space: nowrap; }
+  .lesson-book__footer:has([data-book-flow]:not([hidden])) .lesson-book__task { max-width: 29vw; padding-inline: .4rem; font-size: .78rem; }
 }
 @media (max-width: 380px) {
   .lesson-book__footer nav { gap: .25rem; }

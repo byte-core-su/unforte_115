@@ -26,6 +26,7 @@
   const isProgram = step => Boolean(step?.anchors?.some(anchor => /^#(?:[\w-]+-)?block-program$/.test(anchor)));
   const programActions = {
     variables: { label: '新增變數', target: '[data-program-variable-name]' },
+    functions: { label: '建立函式積木', target: '[data-program-function-name]' },
     palette: { label: '前往積木工具箱', target: '[data-program-palette-heading]' },
     values: { label: '填入積木空格', target: '[data-program-number-slot]:placeholder-shown, button[data-program-operand-slot][draggable="false"]' },
     branches: { label: '放入分支積木', target: '[data-program-branch-slot][draggable="false"]' },
@@ -172,6 +173,7 @@
         <p class="lesson-book__glance" aria-hidden="true"></p>
         <button type="button" class="lesson-book__task" data-book-task hidden></button>
         <nav aria-label="教材翻頁">
+          <button type="button" data-book-flow data-action="flow-hint" aria-haspopup="dialog" aria-label="流程圖提示" hidden>流程圖</button>
           <button type="button" data-book-prev aria-label="本步上一頁" title="本步上一頁">← <span>本步上一頁</span></button>
           <span data-book-page role="status" aria-label="教材頁碼"></span>
           <button type="button" data-book-next aria-label="本步下一頁" title="本步下一頁"><span>本步下一頁</span> →</button>
@@ -191,6 +193,7 @@
     let helpMessage, helpDirections;
     const more = assistant.querySelector('[data-book-more]');
     const flow = assistant.querySelector('[data-action="flow-hint"]');
+    const directFlow = book.querySelector('[data-book-flow]');
     const previous = book.querySelector('[data-book-prev]');
     const next = book.querySelector('[data-book-next]');
     const taskButton = book.querySelector('[data-book-task]');
@@ -358,7 +361,7 @@
       wave();
     });
     return {
-      content, assistant, reveal, update,
+      content, assistant, directFlow, reveal, update,
       setPreviewPending(pending) {
         if (previewPending === pending) return;
         previewPending = pending;
@@ -397,6 +400,7 @@
         }
         more.hidden = !hints.length;
         flow.hidden = !hasFlow;
+        directFlow.hidden = !hasFlow;
       }
     };
   }
@@ -998,7 +1002,7 @@
         const simulator = activeProgram();
         if (simulator) {
           const guidance = simulator.getAttribute('data-program-guide');
-          const selector = book && (guidance === 'variables' || guidance === 'palette')
+          const selector = book && (guidance === 'variables' || guidance === 'functions' || guidance === 'palette')
             ? programActions[guidance].target : 'h3';
           reveal(simulator.querySelector(selector), 'start');
           return;
@@ -1366,6 +1370,7 @@
     panel.addEventListener('click', handleClick);
     completion.addEventListener('click', handleClick);
     book?.assistant.querySelector('[data-action="flow-hint"]').addEventListener('click', handleClick);
+    book?.directFlow.addEventListener('click', handleClick);
     book?.content.addEventListener('lessonbookadvance', () => {
       if (viewing === null && !completion.hidden && updateCompletion()) {
         completion.querySelector('[data-action="done"]')?.click();

@@ -155,11 +155,77 @@ async function submission(page) {
 async function assembly(page) {
   const action = await page.locator('#block-program [data-program-variable-name]:visible').count()
     ? '#block-program [data-program-variable-name]'
-    : '#block-program [data-program-palette-heading]';
+    : await page.locator('#block-program [data-program-function-name]:visible').count()
+      ? '#block-program [data-program-function-name]' : '#block-program [data-program-palette-heading]';
   await place(page, action);
   await onPage(page, [action]);
+  const flow = page.locator('[data-book-flow]');
+  assert.ok(await flow.isVisible(), '自由組裝沒有直接可見的流程圖提示');
+  await flow.click();
+  await page.locator('.lesson-flow-hint[open]').waitFor();
+  assert.ok(await page.locator('[data-flow-hint-seconds]').isVisible(), '流程圖提示缺少倒數');
+  await page.locator('.lesson-flow-hint[open] button').click();
   assert.equal(await page.locator(`${viewport} .lesson-route--completion:visible`).count(), 0,
     '積木實作後方出現只有達標摘要的頁面');
+}
+
+const modularLessons = {
+  '1150705.html': { variables: ['N', 'X'], functions: [['畫正多邊形', '邊數', 'define-single', 'single']],
+    groups: [['define-single', ['polygonRepeat', 'polygonSide', 'polygonTurn']], ['', ['readEdges', 'readCopies', 'pen', 'draw', 'single', 'nextShape']]],
+    nest: [['polygonSide', 'polygonRepeat'], ['polygonTurn', 'polygonRepeat'], ['single', 'draw'], ['nextShape', 'draw']] },
+  '1150706.html': { variables: ['邊數', '圖形數', '筆跡寬度'], functions: [['畫防禦網', '邊數、圖形數、筆跡寬度', 'define-draw', 'draw']],
+    groups: [['define-draw', ['preparePen', 'setPenWidth', 'repeatShapes', 'repeatEdges', 'defenseSide', 'defenseTurn', 'defenseRotate']], ['', ['readEdges', 'readCopies', 'readWidth', 'draw', 'report']]],
+    nest: [['repeatEdges', 'repeatShapes'], ['defenseSide', 'repeatEdges'], ['defenseTurn', 'repeatEdges'], ['defenseRotate', 'repeatShapes']] },
+  '1150806.html': { variables: [], functions: [['建立裝備庫', '庫存數', 'define-inventory', 'inventory'], ['洗牌', '', 'define-shuffle', 'shuffle'], ['分配裝備', '每隊需求', 'define-deal', 'deal'], ['逐項對決', '', 'define-duel', 'duel']],
+    groups: [['define-inventory', ['clearInventory', 'fillInventory']], ['define-shuffle', ['copyInventory', 'mixDeck']], ['define-deal', ['checkStock', 'assignTeams']], ['define-duel', ['compareTeams', 'reportTeams']], ['', ['inventory', 'shuffle', 'deal', 'duel']]], nest: [] }
+};
+
+async function modularAssembly(page, entry) {
+  const task = modularLessons[entry];
+  const root = '#block-program ';
+  const click = async selector => { await place(page, root + selector); await page.locator(root + selector).click(); };
+  const fill = async (selector, value) => { await place(page, root + selector); await page.locator(root + selector).fill(value); };
+  const getDraft = () => page.evaluate(() => JSON.parse(localStorage.getItem('unforte:lesson:v1:' + location.pathname)).program);
+  for (const name of task.variables) {
+    await fill('[data-program-variable-name]', name);
+    await click('[data-program-variable-form] button[type="submit"]');
+  }
+  const call = task.functions[0][3];
+  assert.ok(await page.locator(`${root}[data-program-add="${call}"]`).isHidden(), '建立前就有呼叫積木');
+  await fill('[data-program-function-name]', '錯誤名稱');
+  if (task.functions[0][1]) await fill('[data-program-function-parameters]', task.functions[0][1]);
+  await click('[data-program-function-form] button[type="submit"]');
+  assert.ok(await page.locator(`${root}[data-program-add="${call}"]`).isHidden(), '錯誤函式名稱也能解鎖');
+  assert.ok(!(await getDraft())?.blocks?.includes(task.functions[0][2]), '錯誤名稱也建立了函式');
+  await fill('[data-program-function-name]', task.functions[0][0]);
+  await fill('[data-program-function-parameters]', '錯誤參數');
+  await click('[data-program-function-form] button[type="submit"]');
+  assert.ok(!(await getDraft())?.blocks?.includes(task.functions[0][2]), '錯誤參數也建立了函式');
+  for (const [name, parameters, definition] of task.functions) {
+    await fill('[data-program-function-name]', name);
+    if (parameters) await fill('[data-program-function-parameters]', parameters);
+    await click('[data-program-function-form] button[type="submit"]');
+    assert.ok((await getDraft()).blocks.includes(definition), '未保存建立的函式');
+  }
+  assert.ok(await page.locator(`${root}[data-program-add="${call}"]`).isVisible(), '建立後仍無法呼叫');
+  assert.ok(await page.locator(`${root}[data-program-definition]`).count() === task.functions.length, '缺少獨立定義區');
+  for (const [target, blocks] of task.groups) {
+    await place(page, root + '[data-program-insertion-target]');
+    await page.locator(root + '[data-program-insertion-target]').selectOption(target);
+    for (const id of blocks) await click(`[data-program-add="${id}"]`);
+  }
+  for (const [child, parent] of task.nest) {
+    const index = (await getDraft()).blocks.indexOf(child);
+    await click(`[data-program-pick="${index}"]`);
+    await click(`[data-program-append="${parent}"]`);
+    assert.equal((await getDraft()).parents[child], parent, '積木無法移入函式中的迴圈');
+  }
+  await click('[data-program-run]');
+  await page.locator('.lesson-program-result[open]').waitFor();
+  assert.ok((await getDraft()).runs.some(run => run.passed), '學生組裝的函式未實際執行成功');
+  await page.locator('.lesson-program-result[open] button').first().click();
+  await click('[data-program-compare]');
+  await page.locator('#block-program[data-program-passed]').waitFor();
 }
 
 async function melody(page) {
@@ -249,6 +315,7 @@ const special = [
   { entry: '1150801.html', name: '刪除預測', anchor: '#route-list-missions', check: listPrediction },
   { entry: '1150802.html', name: '音符範例與作答', anchor: '#melody-index-check', check: melody }
 ];
+for (const entry of Object.keys(modularLessons)) special.push({ entry, name: '函式建立與組裝實測', anchor: '#block-program', check: page => modularAssembly(page, entry) });
 const standardCases = [...lessons.flatMap(({ entry }) => common.map(test => ({ entry, ...test }))), ...special];
 
 async function inspect(browser, origin, size, cases, fail, useAssets) {
@@ -325,7 +392,7 @@ async function main() {
       inspect(browser, origin, desktop, standardCases, fail, useAssets),
       inspect(browser, origin, phone, standardCases, fail, useAssets),
       inspect(browser, origin, narrow, [standardCases.find(test => test.entry === '1150802.html' && test.check === opening),
-        special.find(test => test.check === melody)], fail, useAssets)
+        special.find(test => test.check === melody), special.find(test => test.entry === '1150806.html' && test.name === '函式建立與組裝實測')], fail, useAssets)
     ]);
     for (const result of results) if (result.status === 'rejected') throw result.reason;
     if (failures) throw Error(`${failures} 組版面檢查未通過，請先修正再發布。`);
