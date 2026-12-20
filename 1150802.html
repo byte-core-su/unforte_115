@@ -238,14 +238,14 @@
                                 <p id="melody-index-instructions" class="mb-2 text-sm text-slate-700">對照上方範例，每題填一個清單項次。</p>
                                 <div class="grid grid-cols-2 gap-2 sm:gap-3">
                                     <div class="lesson-question lesson-question--compact" data-question-label="第 1 題">
-                                        <label for="melody-index-first">程式<strong>剛開始</strong>時，先讀第幾項？</label>
+                                        <label for="melody-index-first">程式<strong class="quiz-keyword">剛開始</strong>時，先讀<mark class="quiz-keyword">第幾項</mark>？</label>
                                         <div class="mt-2 flex items-center gap-1 sm:gap-2">第
                                             <input id="melody-index-first" type="number" min="1" step="1" required aria-describedby="melody-index-instructions" class="w-12 min-w-0 px-1 py-1 border border-indigo-300 rounded-lg bg-white sm:w-20 sm:px-2 aria-[invalid=true]:border-rose-600">
                                             項
                                         </div>
                                     </div>
                                     <div class="lesson-question lesson-question--compact" data-question-label="第 2 題">
-                                        <label for="melody-index-after"><mark class="quiz-keyword">播完 ${melodyPlayedCount} 個音</mark>後，接下來讀第幾項？</label>
+                                        <label for="melody-index-after"><mark class="quiz-keyword">播完 ${melodyPlayedCount} 個音</mark>後，接下來讀<mark class="quiz-keyword">第幾項</mark>？</label>
                                         <div class="mt-2 flex items-center gap-1 sm:gap-2">第
                                             <input id="melody-index-after" type="number" min="1" step="1" required aria-describedby="melody-index-instructions" class="w-12 min-w-0 px-1 py-1 border border-indigo-300 rounded-lg bg-white sm:w-20 sm:px-2 aria-[invalid=true]:border-rose-600">
                                             項

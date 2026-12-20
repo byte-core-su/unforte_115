@@ -102,6 +102,19 @@
   const promptMarkers = /\[\[([^\]]+)\]\]/g;
   const plainPrompt = text => text.replace(promptMarkers, '$1');
   const formatPrompt = text => escapeHtml(text).replace(promptMarkers, '<mark class="quiz-keyword">$1</mark>');
+  // Instructions additionally emphasize named controls/identifiers and visible numerical constraints.
+  // Keep question generation and printed teacher materials on their existing explicit-marker contract.
+  const instructionTokens = /\[\[([^\]]+)\]\]|(「[^」\[]+」)|((?:第\s*)?[−-]?\d+(?:\.\d+)?(?:\s*(?:\/|／|到|至|–)\s*\d+(?:\.\d+)?)*(?:\s*(?:%|％|°|度|秒|點|筆|項|次|輪|個|組|題|張|人|分|件|格|邊|節))?)/g;
+  function formatInstruction(value) {
+    const text = String(value ?? '');
+    let result = '', end = 0;
+    for (const match of text.matchAll(instructionTokens)) {
+      result += escapeHtml(text.slice(end, match.index));
+      result += `<mark class="quiz-keyword">${escapeHtml(match[1] ?? match[2] ?? match[3])}</mark>`;
+      end = match.index + match[0].length;
+    }
+    return result + escapeHtml(text.slice(end));
+  }
   const format = (template, values) => template.replace(/\{(\w+)\}/g, (token, key) => Object.hasOwn(values, key) ? values[key] : token);
   const inventorySearchPool = scenario => ['supply', 'priority', 'repair', 'tool', 'engine', 'chip', 'signal', 'pack'].map(key => {
     const entry = scenario.inventory.items[key];
@@ -133,7 +146,7 @@
     }
   }
 
-  const api = { scenarios, activeId, active, applyPage, escapeHtml, plainPrompt, formatPrompt, format, inventorySearchPool };
+  const api = { scenarios, activeId, active, applyPage, escapeHtml, plainPrompt, formatPrompt, formatInstruction, format, inventorySearchPool };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else {
     window.CourseScenarios = api;

@@ -9,6 +9,19 @@ const { createQuestion } = require('../adaptive-practice.js');
 const { active, applyPage } = CourseScenarios;
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
+test('instruction highlighting safely emphasizes full parameters, numbers, ranges and controls', () => {
+  const { formatInstruction, formatPrompt } = CourseScenarios;
+  const sample = '第 2 個參數：[[邊數]]，範圍 3 到 12，按「執行本組」。';
+  const markup = formatInstruction(sample);
+  for (const keyword of ['第 2 個', '邊數', '3 到 12', '「執行本組」']) {
+    assert.ok(markup.includes('<mark class="quiz-keyword">' + keyword + '</mark>'), keyword);
+  }
+  assert.equal(formatInstruction('輸入「[[邊數]]」'), '輸入「<mark class="quiz-keyword">邊數</mark>」');
+  assert.equal(formatInstruction('[[<b>]]'), '<mark class="quiz-keyword">&lt;b&gt;</mark>');
+  assert.equal(formatInstruction('<script>'), '&lt;script&gt;');
+  assert.equal(formatPrompt('3 到 12'), '3 到 12');
+});
+
 test('all 14 pages load the catalog and preserve their default fallback copy', () => {
   for (const grade of [7, 8]) for (let lesson = 0; lesson <= 6; lesson++) {
     const page = `1150${grade}0${lesson}.html`;

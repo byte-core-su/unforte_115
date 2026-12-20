@@ -111,6 +111,8 @@
   };
   const escape = value => String(value).replace(/[&<>"']/g, character =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  const instruction = value => window.CourseScenarios?.formatInstruction?.(value) ?? escape(value).replace(/\[\[([^\]]+)\]\]/g, '<mark class="quiz-keyword">$1</mark>');
+  const plainInstruction = value => String(value).replace(/\[\[([^\]]+)\]\]/g, '$1');
   const textLabel = label => label.replace(/[{}\[\]<>]/g, '');
 
   function labelMarkup(label) {
@@ -275,8 +277,8 @@
     root.innerHTML = `
       <h3>${escape(task.title ? `自由組裝｜${task.title}` : '積木實作｜自由組裝')}</h3>
       ${task.learningGoal ? `<div class="block-program__goal" data-book-unit>
-        <p class="lesson-question lesson-question--compact" data-question-label="組裝任務">${escape(task.learningGoal)}</p>
-        <p><strong>預期成果：</strong>${escape(task.expectedOutcome)}</p>
+        <p class="lesson-question lesson-question--compact" data-question-label="組裝任務">${instruction(task.learningGoal)}</p>
+        <p><strong>預期成果：</strong>${instruction(task.expectedOutcome)}</p>
       </div>` : ''}
       ${variableNames.length ? `<form class="block-program__variables" data-program-variable-form>
         <h4>建立變數</h4>
@@ -287,18 +289,20 @@
         </div>
         <p data-program-variable-status role="status"></p>
       </form>` : ''}
-      ${procedures.length ? `<form class="block-program__variables block-program__functions" data-program-function-form data-book-unit>
+      ${procedures.length ? `<form class="block-program__variables block-program__functions" data-program-function-form data-book-unit novalidate>
         <h4>建立函式積木（自訂積木）</h4>
-        <p>把一件工作寫成獨立的函式，再由主程式呼叫；參數是呼叫時交給函式的資料。</p>
+        <p>${instruction('[[函式]]把一件工作寫成獨立模組；[[參數]]是呼叫時提供的資料。')}</p>
         <p class="lesson-question lesson-question--compact" data-question-label="本步任務" data-program-function-prompt></p>
+        <div class="block-program__function-fields">
+          <label class="block-program__function-field"><span>函式名稱（必填）：<span data-program-function-name-target></span></span><input type="text" data-program-function-name maxlength="40" autocomplete="off" required placeholder="輸入函式名稱"></label>
+          <div class="block-program__function-parameters" data-program-function-parameters></div>
+        </div>
         <div class="block-program__actions">
-          <label>函式名稱 <input type="text" data-program-function-name maxlength="40" autocomplete="off" required></label>
-          <label data-program-function-parameters-label>參數名稱（用「、」隔開） <input type="text" data-program-function-parameters maxlength="100" autocomplete="off"></label>
           <button type="submit">建立函式積木</button>
         </div>
         <p data-program-function-status role="status"></p>
       </form>` : ''}
-      <p class="block-program__assembly-intro">拖曳或點選積木來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。${compareCases ? '先試跑，再用「比對檢查」測所有預設資料。' : '把固定的次數與角度直接填入積木，再執行本組。'}</p>
+      <p class="block-program__assembly-intro">${instruction('[[拖曳或點選積木]]來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。' + (compareCases ? '先試跑，再用「比對檢查」測所有預設資料。' : '把[[固定的次數與角度]]直接填入積木，再執行本組。'))}</p>
       <div class="block-program__workspace">
         <div><h4 data-program-palette-heading tabindex="-1">積木工具箱</h4><button type="button" class="block-program__jump" data-program-jump="work">前往程式區</button>${procedures.length ? '<label class="block-program__destination">點選積木時加入 <select data-program-insertion-target><option value="">主程式</option></select></label>' : ''}<div class="block-program__palette">${Object.entries(categories).map(([category, name]) => {
           const group = palette.filter(([, block]) => block.view[0] === category);
@@ -325,7 +329,7 @@
       ${task.fields.length > 1 ? '<p>各欄的數值可分開修改，填好後按「執行本組」。</p>' : ''}
       <div class="block-program__cases">
         <label>測試資料 <select data-program-case>${task.cases.map(({ name }, index) => `<option value="${index}">${name}</option>`).join('')}</select></label>
-        ${task.fields.map(({ key, label, min, max }) => `<label>${label} <input data-program-value="${key}" type="number" min="${min}" max="${max}" required></label>`).join('')}
+        ${task.fields.map(({ key, label, min, max }) => `<label class="block-program__test-field"><span>${instruction(`[[${label}]]`)} <small>（${instruction(`${min} 到 ${max}`)}）</small></span><input data-program-value="${key}" aria-label="${escape(label)}，範圍 ${min} 到 ${max}" type="number" min="${min}" max="${max}" required></label>`).join('')}
       </div>
       <p data-program-input></p>
       <p class="block-program__toolbar-note">${compareCases ? '執行本組看一組結果，比對檢查測所有預設資料。' : '選擇測試圖形，執行核對積木裡的數字。'} 清空可重排，複製可把單次或多次結果貼到作業。</p>
@@ -377,8 +381,9 @@
     const functionPrompt = functionForm?.querySelector('[data-program-function-prompt]');
     const functionName = functionForm?.querySelector('[data-program-function-name]');
     const functionParameters = functionForm?.querySelector('[data-program-function-parameters]');
-    const functionParameterLabel = functionForm?.querySelector('[data-program-function-parameters-label]');
+    const functionNameTarget = functionForm?.querySelector('[data-program-function-name-target]');
     const functionStatus = functionForm?.querySelector('[data-program-function-status]');
+    let displayedFunction;
 
     function saveDraft() {
       onSave?.({
@@ -408,7 +413,10 @@
     function updateToolbar() {
       if (task.freeAssembly) root.toggleAttribute('data-program-trial', hasCurrentTrial());
       const show = (message, button, guidance = button || '') => {
-        if (nextHint.textContent !== message) nextHint.textContent = message;
+        if (nextHint.textContent !== plainInstruction(message)) {
+          nextHint.textContent = plainInstruction(message);
+          if (window.CourseScenarios?.formatInstruction) nextHint.innerHTML = instruction(message);
+        }
         toolbar.className = `block-program__actions${button ? ' is-' + button : ''}`;
         if (root.getAttribute?.('data-program-guide') !== guidance) root.setAttribute?.('data-program-guide', guidance);
       };
@@ -572,7 +580,7 @@
       if (procedures.length) {
         const active = procedures.filter(item => program.includes(item.id));
         script.innerHTML = active.map(item => `<li class="block-program__definition" data-program-definition="${item.id}">
-          <div class="block-program__definition-heading">${blockMarkup(task.blocks[item.id].view)}<p>${escape(item.purpose)}</p></div>
+          <div class="block-program__definition-heading">${blockMarkup(task.blocks[item.id].view)}<p>${instruction(item.purpose)}</p></div>
           <ol class="block-program__c-body" data-program-body="${item.id}">${renderRows(item.id).join('') || '<li>將這個函式負責的積木放在這裡。</li>'}
             <li><button type="button" data-program-append="${item.id}">放入這個定義末端</button></li></ol></li>`).join('') +
           `<li class="block-program__definition block-program__main"><h5>主程式｜呼叫與執行</h5><ol data-program-body="">${rows.join('') || '<li>把主程式的積木放在這裡。</li>'}
@@ -658,7 +666,7 @@
         ? `<details class="lesson-reference"><summary>查看參考積木順序</summary><ol>${referenceRows()}</ol></details>` : '';
       comparison.innerHTML = `<p>${escape(order)}</p><ul>${results.map(({ name, result }) =>
         `<li><strong>${escape(name)}｜${result.passed ? '通過' : '再檢查'}</strong>
-          ${escape(summary(result))}${!result.passed && !result.error && task.debugHint ? `<p class="block-program__debug-hint"><strong>除錯提示：</strong>${escape(task.debugHint)}</p>` : ''}</li>`).join('')}</ul>${reference}`;
+          ${instruction(summary(result))}${!result.passed && !result.error && task.debugHint ? `<p class="block-program__debug-hint"><strong>除錯提示：</strong>${instruction(task.debugHint)}</p>` : ''}</li>`).join('')}</ul>${reference}`;
       updateToolbar();
       if (!window.LessonRoute?.showProgramResult?.(root, '比對檢查', feedback.textContent, comparison)) {
         window.LessonRoute?.showTask?.(comparison);
@@ -892,19 +900,22 @@
       if (inputs.some(input => !input.reportValidity())) return;
       const input = currentInput();
       result = execute(task, program, input, declared, branchChoices, operands, parents);
-      feedback.textContent = result.error || (result.additionCorrect === false ? additionTip :
+      const feedbackMessage = result.error || (result.additionCorrect === false ? additionTip :
         result.passed ? '這組測試通過。' : `結果還未達標。${task.debugHint || '請檢查積木與順序。'}`);
+      feedback.textContent = plainInstruction(feedbackMessage);
+      if (window.CourseScenarios?.formatInstruction) feedback.innerHTML = instruction(feedbackMessage);
       const readSummary = result.inputReads?.length
         ? '依序讀取：' + result.inputReads.map(({ label, value }) => `${label}＝${value}`).join('、') : '';
       stage.innerHTML = `<p></p>${graph(result)}${result.rows.length ?
         `<div class="block-program__table"><table><thead><tr>${task.columns.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
         <tbody>${result.rows.map(row => `<tr>${row.map(value => `<td>${value}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}`;
       stage.querySelector('p').textContent = [readSummary, result.text].filter(Boolean).join('｜');
+      if (window.CourseScenarios?.formatInstruction) stage.querySelector('p').innerHTML = instruction([readSummary, result.text].filter(Boolean).join('｜'));
       copy.disabled = !program.length;
       if (program.length) {
         currentReport = [
           selected().name,
-          ...inputs.map(field => `${field.labels[0].textContent.trim()}：${field.value}`),
+          ...inputs.map(field => `${task.fields.find(item => item.key === field.dataset.programValue)?.label ?? field.labels[0].textContent.trim()}：${field.value}`),
           root.querySelector('[data-program-input]').textContent,
           declared.size ? '已建立的變數：' + [...declared].join('、') : '',
           task.loop ? `前 ${task.loop.before.length} 塊執行一次，後續積木重複 ${task.loop.times} 次。` : '',
@@ -926,7 +937,7 @@
         feedback.textContent += ' 此瀏覽器無法播放音符，可查看下方索引表。';
       }
       updateToolbar();
-      if (!window.LessonRoute?.showProgramResult?.(root, '本組執行結果', feedback.textContent, stage)) {
+      if (!window.LessonRoute?.showProgramResult?.(root, '本組執行結果', `${feedbackMessage}${feedback.textContent.includes('此瀏覽器無法播放音符') ? ' 此瀏覽器無法播放音符，可查看下方索引表。' : ''}`, stage)) {
         window.LessonRoute?.showTask?.(stage);
       }
     }
@@ -1133,11 +1144,16 @@
       const item = remaining[0];
       functionForm.hidden = !item || missingVariables(task, task.goal, declared).length > 0;
       if (!item || functionForm.hidden) return;
-      functionPrompt.innerHTML = `建立 <mark class="quiz-keyword">${escape(item.name)}</mark>（${procedures.length - remaining.length + 1}／${procedures.length}）。${escape(item.purpose)}<br>${item.parameters.length
-        ? `參數：<strong>${escape(item.parameters.join('、'))}</strong>` : '<strong>不需要參數。</strong>'}`;
-      functionParameterLabel.hidden = item.parameters.length === 0;
-      functionParameters.required = item.parameters.length > 0;
-      functionStatus.textContent = message || `已建立 ${procedures.length - remaining.length}／${procedures.length} 個函式。`;
+      functionPrompt.innerHTML = instruction(`第 ${procedures.length - remaining.length + 1}／${procedures.length} 個函式：[[${item.name}]]。${item.purpose} ${item.parameters.length
+        ? `本函式需要 [[${item.parameters.length} 個參數]]，請依下方各欄提示輸入。` : '本函式 [[不需要參數（0 個）]]，只填函式名稱即可。'}`);
+      functionNameTarget.innerHTML = instruction(`[[${item.name}]]`);
+      if (displayedFunction !== item.id) {
+        displayedFunction = item.id;
+        functionName.removeAttribute('aria-invalid');
+        functionParameters.innerHTML = item.parameters.map((name, index) => `<label class="block-program__function-field"><span>第 ${index + 1} 個參數（必填）：${instruction(`[[${name}]]`)}</span><input type="text" data-program-function-parameter="${index}" maxlength="40" autocomplete="off" required placeholder="輸入第 ${index + 1} 個參數名稱"></label>`).join('');
+        functionParameters.hidden = item.parameters.length === 0;
+      }
+      functionStatus.innerHTML = instruction(message || `已建立 ${procedures.length - remaining.length}／${procedures.length} 個函式。`);
     }
     if (functionForm) {
       const normalize = value => value.trim().normalize('NFKC').replace(/\s+/g, '');
@@ -1146,20 +1162,30 @@
         event.preventDefault();
         const item = remainingFunctions()[0];
         if (!item) return;
-        const typedParameters = functionParameters.value.split(/[,、，]/).map(normalize).filter(Boolean);
+        const parameterFields = [...functionParameters.querySelectorAll('[data-program-function-parameter]')];
+        const typedParameters = parameterFields.map(field => normalize(field.value));
+        [functionName, ...parameterFields].forEach(field => field.removeAttribute('aria-invalid'));
+        const report = (field, message) => {
+          field.setAttribute('aria-invalid', 'true');
+          showFunctionForm(message);
+          field.focus();
+          window.LessonRoute?.showTask?.(field);
+        };
         if (normalize(functionName.value) !== normalize(item.name)) {
-          showFunctionForm('名稱不符，請依任務建立函式。'); functionName.focus(); return;
+          report(functionName, `函式名稱${functionName.value.trim() ? '不符' : '尚未填寫'}，請輸入 [[${item.name}]]。`); return;
         }
-        if (typedParameters.length !== item.parameters.length || typedParameters.some((name, i) => name !== normalize(item.parameters[i]))) {
-          showFunctionForm('參數名稱或順序不符，請依上方資料建立。'); functionParameters.focus(); return;
+        const wrong = item.parameters.findIndex((name, i) => typedParameters[i] !== normalize(name));
+        if (wrong >= 0) {
+          report(parameterFields[wrong], `第 ${wrong + 1} 個參數${typedParameters[wrong] ? '名稱不符' : '尚未填寫'}，請輸入 [[${item.parameters[wrong]}]]。`); return;
         }
         program.push(item.id);
-        functionName.value = ''; functionParameters.value = '';
+        functionName.value = '';
         insertionTarget ||= item.id;
         saveEdit(`已建立函式「${item.name}」。請自行組裝定義內容。`);
         if (remainingFunctions().length) { functionName.focus(); }
         else if (root.getAttribute?.('data-program-guide') === 'palette') jumpTo(root.querySelector('[data-program-palette-heading]'));
       });
+      functionForm.addEventListener('input', event => event.target.removeAttribute('aria-invalid'));
     }
     if (variableForm) {
       const field = variableForm.querySelector('[data-program-variable-name]');
@@ -1168,10 +1194,12 @@
       const total = missingVariables(task, task.goal, new Set()).length;
       const showDeclarations = (message = '') => {
         const names = declared.size ? [...declared].join('、') : '尚未建立';
-        status.textContent = (message ? message + ' ' : '') + '已建立的變數：' + names + '。';
+        const declarationStatus = (message ? message + ' ' : '') + '已建立的變數：' + names + '。';
+        status.textContent = declarationStatus;
+        if (window.CourseScenarios?.formatInstruction) status.innerHTML = instruction(declarationStatus);
         const remaining = missingVariables(task, task.goal, declared);
         prompt.innerHTML = remaining.length
-          ? `輸入 <mark class="quiz-keyword">${escape(remaining[0])}</mark>（${total - remaining.length + 1}／${total}），再按 <strong>新增變數</strong>。`
+          ? instruction(`輸入 [[${remaining[0]}]]（${total - remaining.length + 1}／${total}），再按「新增變數」。`)
           : procedures.length ? '變數已備妥。接著建立函式積木。' : '變數已備妥。請從積木工具箱開始組裝。';
       };
       showDeclarations();

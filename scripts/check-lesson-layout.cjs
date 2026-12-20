@@ -153,6 +153,8 @@ async function submission(page) {
 }
 
 async function assembly(page) {
+  assert.ok(await page.locator('#block-program [data-question-label="組裝任務"] mark.quiz-keyword').count(), '組裝任務缺少重點標記');
+  assert.ok(await page.locator('#block-program .block-program__goal > p:nth-child(2) mark.quiz-keyword').count(), '預期成果缺少重點標記');
   const action = await page.locator('#block-program [data-program-variable-name]:visible').count()
     ? '#block-program [data-program-variable-name]'
     : await page.locator('#block-program [data-program-function-name]:visible').count()
@@ -185,6 +187,23 @@ async function modularAssembly(page, entry) {
   const root = '#block-program ';
   const click = async selector => { await place(page, root + selector); await page.locator(root + selector).click(); };
   const fill = async (selector, value) => { await place(page, root + selector); await page.locator(root + selector).fill(value); };
+  const parameter = index => `[data-program-function-parameter="${index}"]`;
+  const names = parameters => parameters ? parameters.split('、') : [];
+  const fillParameters = async parameters => {
+    const required = names(parameters);
+    assert.equal(await page.locator(root + '[data-program-function-parameter]').count(), required.length);
+    if (!required.length) {
+      assert.ok(await page.locator(root + '[data-program-function-parameters]').isHidden());
+      assert.match(await page.locator(root + '[data-program-function-prompt]').textContent(), /不需要參數/);
+    }
+    for (const [index, name] of required.entries()) {
+      const field = page.locator(root + parameter(index));
+      assert.equal(await field.locator('..').locator('mark.quiz-keyword').textContent(), name);
+      assert.ok(await field.evaluate(element => element.required));
+      await fill(parameter(index), name);
+      await onPage(page, [root + parameter(index), root + 'label:has(' + parameter(index) + ') mark.quiz-keyword']);
+    }
+  };
   const getDraft = () => page.evaluate(() => JSON.parse(localStorage.getItem('unforte:lesson:v1:' + location.pathname)).program);
   for (const name of task.variables) {
     await fill('[data-program-variable-name]', name);
@@ -193,17 +212,25 @@ async function modularAssembly(page, entry) {
   const call = task.functions[0][3];
   assert.ok(await page.locator(`${root}[data-program-add="${call}"]`).isHidden(), '建立前就有呼叫積木');
   await fill('[data-program-function-name]', '錯誤名稱');
-  if (task.functions[0][1]) await fill('[data-program-function-parameters]', task.functions[0][1]);
+  await fillParameters(task.functions[0][1]);
   await click('[data-program-function-form] button[type="submit"]');
   assert.ok(await page.locator(`${root}[data-program-add="${call}"]`).isHidden(), '錯誤函式名稱也能解鎖');
   assert.ok(!(await getDraft())?.blocks?.includes(task.functions[0][2]), '錯誤名稱也建立了函式');
   await fill('[data-program-function-name]', task.functions[0][0]);
-  await fill('[data-program-function-parameters]', '錯誤參數');
+  const last = names(task.functions[0][1]).length - 1;
+  await fill(parameter(last), '');
+  await click('[data-program-function-form] button[type="submit"]');
+  assert.equal(await page.locator(root + parameter(last)).getAttribute('aria-invalid'), 'true');
+  assert.match(await page.locator(root + '[data-program-function-status]').textContent(), /尚未填寫/);
+  assert.ok(!(await getDraft())?.blocks?.includes(task.functions[0][2]), '漏填參數也建立了函式');
+  await fill(parameter(last), '錯誤參數');
   await click('[data-program-function-form] button[type="submit"]');
   assert.ok(!(await getDraft())?.blocks?.includes(task.functions[0][2]), '錯誤參數也建立了函式');
+  assert.equal(await page.locator(root + parameter(last)).getAttribute('aria-invalid'), 'true');
+  assert.ok((await page.locator(root + '[data-program-function-status]').textContent()).includes(names(task.functions[0][1])[last]));
   for (const [name, parameters, definition] of task.functions) {
     await fill('[data-program-function-name]', name);
-    if (parameters) await fill('[data-program-function-parameters]', parameters);
+    await fillParameters(parameters);
     await click('[data-program-function-form] button[type="submit"]');
     assert.ok((await getDraft()).blocks.includes(definition), '未保存建立的函式');
   }
@@ -392,7 +419,7 @@ async function main() {
       inspect(browser, origin, desktop, standardCases, fail, useAssets),
       inspect(browser, origin, phone, standardCases, fail, useAssets),
       inspect(browser, origin, narrow, [standardCases.find(test => test.entry === '1150802.html' && test.check === opening),
-        special.find(test => test.check === melody), special.find(test => test.entry === '1150806.html' && test.name === '函式建立與組裝實測')], fail, useAssets)
+        special.find(test => test.check === melody), ...special.filter(test => ['1150706.html', '1150806.html'].includes(test.entry) && test.name === '函式建立與組裝實測')], fail, useAssets)
     ]);
     for (const result of results) if (result.status === 'rejected') throw result.reason;
     if (failures) throw Error(`${failures} 組版面檢查未通過，請先修正再發布。`);

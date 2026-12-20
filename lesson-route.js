@@ -10,11 +10,12 @@
 
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const formatPrompt = window.CourseScenarios.formatPrompt;
+  const formatInstruction = window.CourseScenarios.formatInstruction || formatPrompt;
   const questionBox = (text, label = '題目', focusable = false) =>
     `<p class="lesson-question" data-question-label="${escapeHtml(label)}"${focusable ? ' tabindex="-1"' : ''}>${formatPrompt(text)}</p>`;
   const stepsMarkup = steps => `<ol class="lesson-route__criteria" role="list">${steps.map(({ label, done }, index) =>
     `<li><span class="lesson-route__criterion-number" aria-hidden="true">${index + 1}</span>
-      <span>${escapeHtml(label)}</span><strong class="${done === null ? 'is-self-check' : done ? 'is-met' : 'is-pending'}">${done === null ? '自行確認' : done ? '已完成' : '待完成'}</strong></li>`).join('')}</ol>`;
+    <span>${formatInstruction(label)}</span><strong class="${done === null ? 'is-self-check' : done ? 'is-met' : 'is-pending'}">${done === null ? '自行確認' : done ? '已完成' : '待完成'}</strong></li>`).join('')}</ol>`;
   const renderedCriteria = new WeakMap();
   function showCriteria(container, steps) {
     if (!container) return;
@@ -67,7 +68,7 @@
     return region;
   }
 
-  const flowNode = (label, kind = 'step') => `<span class="lesson-flow-hint__node is-${kind}">${escapeHtml(label)}</span>`;
+  const flowNode = (label, kind = 'step') => `<span class="lesson-flow-hint__node is-${kind}">${formatInstruction(label)}</span>`;
   const flowArrow = '<span class="lesson-flow-hint__arrow" aria-hidden="true">↓</span>';
 
   function flowCard(card) {
@@ -76,7 +77,7 @@
       return `<span class="lesson-flow-hint__card">${flowNode(card.label, 'condition')}
         ${flowArrow}<span class="lesson-flow-hint__branches">${card.branches.map(label => flowNode(label)).join('')}</span></span>`;
     }
-    return `<span class="lesson-flow-hint__loop"><strong>${escapeHtml(card.label)}</strong>
+    return `<span class="lesson-flow-hint__loop"><strong>${formatInstruction(card.label)}</strong>
       ${card.loop.map(label => flowNode(label)).join(flowArrow)}</span>`;
   }
 
@@ -356,7 +357,7 @@
     menu.addEventListener('toggle', () => { if (menu.open) assistant.open = false; });
     more.addEventListener('click', () => {
       hint.hidden = false;
-      hint.innerHTML = formatPrompt(tips[revealed++ % tips.length]);
+      hint.innerHTML = formatInstruction(tips[revealed++ % tips.length]);
       more.textContent = tips.length > 1 ? '下一則提示' : '再看提示';
       wave();
     });
@@ -383,14 +384,14 @@
       setHelp(message, hints, hasFlow, instructions) {
         if (helpMessage !== message) {
           helpMessage = message;
-          const prompt = formatPrompt(message);
+          const prompt = formatInstruction(message);
           help.innerHTML = prompt;
           glance.innerHTML = prompt;
         }
         if (helpDirections !== instructions) {
           helpDirections = instructions;
           directions.hidden = !instructions;
-          directions.innerHTML = instructions ? formatPrompt(instructions) : '';
+          directions.innerHTML = instructions ? formatInstruction(instructions) : '';
         }
         if (tips !== hints) {
           tips = hints;
@@ -1137,7 +1138,7 @@
         ${demo ? `<div class="lesson-route__demo"><span>教師示範模式，可直接選取上方步驟。</span><button type="button" data-action="show-all">${showAll ? '恢復逐步路線' : '全部展開'}</button><button type="button" data-action="end-demo">結束示範</button></div>` : ''}
         <div class="lesson-route__body">
           ${before ? questionBox(before, '操作前先在心裡猜') : ''}
-          <p class="lesson-route__todo"><b>要做什麼</b>${formatPrompt(todo || '')}</p>
+          <p class="lesson-route__todo"><b>要做什麼</b>${formatInstruction(todo || '')}</p>
           ${step.evidence?.length ? `<ul class="evidence-list" role="list">${step.evidence.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
           ${viewing !== null && step.response && !continuesPart ? questionBox(step.response) : ''}
           ${viewing !== null && answers[step.index] ? `<p class="lesson-route__todo"><b>我的紀錄</b>${escapeHtml(answers[step.index])}</p>` : ''}
@@ -1145,7 +1146,7 @@
           ${after ? questionBox(after, '做完後想一想') : ''}
           ${step.link ? `<p class="lesson-route__link"><a href="${escapeHtml(step.link.href)}" target="_blank" rel="noopener">${escapeHtml(step.link.label)}</a></p>` : ''}
           ${hints.length ? `<div class="lesson-route__hints">${hints.slice(0, hintsShown).map((hint, i) => /[？?]/.test(hint)
-            ? questionBox(hint, `提示 ${i + 1}`, true) : `<p tabindex="-1"><b>提示 ${i + 1}</b>${formatPrompt(hint)}</p>`).join('')}${hintsShown < hints.length ? `<button type="button" data-action="hint">卡住了？看提示 ${hintsShown + 1}／${hints.length}</button>` : ''}</div>` : ''}
+            ? questionBox(hint, `提示 ${i + 1}`, true) : `<p tabindex="-1"><b>提示 ${i + 1}</b>${formatInstruction(hint)}</p>`).join('')}${hintsShown < hints.length ? `<button type="button" data-action="hint">卡住了？看提示 ${hintsShown + 1}／${hints.length}</button>` : ''}</div>` : ''}
         </div>`;
       if (viewing !== null) {
         const { primary, shortcut } = reviewActions();
@@ -1515,7 +1516,7 @@
     simulator.setAttribute('data-program-floating', '');
     programResult.querySelector('h2').textContent = title;
     programResult.querySelector('[data-result-previous]').hidden = true;
-    programResult.querySelector('[data-result-feedback]').textContent = feedback;
+    programResult.querySelector('[data-result-feedback]').innerHTML = formatInstruction(feedback);
     programResult.querySelector('[data-result-content]').replaceChildren(content.cloneNode(true));
     if (!programResult.open) programResult.show();
     if (window.matchMedia('(min-width: 64rem)').matches) showTask(simulator.querySelector('[data-program-work] h4'));

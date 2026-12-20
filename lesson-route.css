@@ -248,6 +248,8 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .block-program h4 { margin: 0 0 .5rem; font-weight: 800; }
 .block-program__cases, .block-program__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .65rem; }
 .block-program__cases label { display: flex; align-items: center; gap: .25rem; }
+.block-program__cases .block-program__test-field { flex-wrap: wrap; max-width: 100%; }
+.block-program__test-field small { color: #334155; font-weight: 600; }
 .block-program__variables { margin-block: .9rem; padding: .8rem; border: 1px solid #d4e0ec; border-radius: .8rem; background: #f8fafc; }
 .block-program__variables p { margin: .3rem 0; }
 .block-program__variables label { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
@@ -263,7 +265,16 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 }
 .block-program input { width: 5rem; }
 .block-program [data-program-variable-name] { width: min(14rem, 100%); }
-.block-program :is([data-program-function-name], [data-program-function-parameters]) { width: min(15rem, 100%); }
+.block-program :is([data-program-function-name], [data-program-function-parameter]) { width: min(15rem, 100%); }
+.block-program__function-fields, .block-program__function-parameters { display: grid; gap: .45rem; }
+.block-program__functions .block-program__function-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 15rem); align-items: center; gap: .35rem .65rem; padding: .4rem .55rem; border: 1px solid #cbddeb; border-radius: .5rem; background: #fff; }
+.block-program__function-field > span { font-weight: 700; overflow-wrap: anywhere; }
+.block-program__functions .block-program__function-field input[aria-invalid="true"] { border: 2px solid #b91c1c; background: #fff3f3; }
+.block-program__functions [data-program-function-status] { font-weight: 700; }
+@media (max-width: 640px) {
+  .block-program__functions .block-program__function-field { grid-template-columns: minmax(0, 1fr); }
+  .block-program__functions .block-program__function-field input { width: 100%; }
+}
 .block-program__goal { padding: .55rem .75rem; border: 1px solid #cbddeb; border-radius: .65rem; background: #f6fbff; }
 .block-program__goal p { margin: .3rem 0; }
 .block-program__destination { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .45rem 0; font-size: .9rem; font-weight: 700; }
