@@ -33,7 +33,7 @@
     }
   }
 
-  function execute(task, program, input, variables = [], branchChoices, operands, parents = {}) {
+  function execute(task, program, input, variables = [], branchChoices, operands, parents = {}, trace) {
     const state = { input, rows: [], text: '' };
     const addition = task.addition;
     const values = task.values;
@@ -49,9 +49,21 @@
       if (!Number.isFinite(value)) throw new Error(`「${choice.label}」還沒有可用的數值。`);
       return value;
     };
+    // 逐步執行紀錄：每執行一塊就記下當時的變數、筆跡與輸出，供畫面重播。
+    let current;
+    const traceLimit = 1500;
+    const show = value => Array.isArray(value) ? (value.join('、') || '空清單')
+      : typeof value === 'number' ? String(Number(value.toFixed(2))) : value;
+    const note = (id, phase, round) => {
+      if (!trace) return;
+      if (trace.length >= traceLimit) { trace.cut = true; return; }
+      trace.push({ id, phase, round, points: state.points?.length || 0, rows: state.rows.length, text: state.text,
+        watch: (task.watch || []).map(([, source]) => show(typeof source === 'function' ? source(state) : state[source])) });
+    };
     const run = ids => {
       for (const id of ids) {
         if (state.stopped) break;
+        current = id;
         if (id === addition?.id) {
           if (!Array.isArray(operands) || operands.length !== addition.solution.length ||
               !addition.solution.every((_, index) => Object.hasOwn(addition.choices, operands[index]))) {
@@ -63,9 +75,24 @@
         const slot = values?.slots.findIndex(([blockId]) => blockId === id) ?? -1;
         const value = slot >= 0 ? getValue(slot) : undefined;
         if (block.define) continue;
+        if (block.decoy) { state.extra = true; note(id, 'extra'); continue; }
+        if (block.invoke) note(id, 'call');
         if (block.invoke) block.invoke(state, () => run(program.filter(child => parents[child] === block.definition)));
-        else if (block.control) block.control(state, () => run(program.filter(child => parents[child] === id)), value);
-        else block.run(state, branchChoices, operands, value);
+        else if (block.control) {
+          let round = 0;
+          block.control(state, () => {
+            current = id;
+            note(id, 'round', ++round);
+            run(program.filter(child => parents[child] === id));
+          }, value);
+          const last = trace?.at(-1);
+          if (!round) note(id, 'skip');
+          // 迴圈結束時才寫下的結果，也要有自己的一步。
+          else if (last && (last.text !== state.text || last.rows !== state.rows.length)) note(id, 'end');
+        } else {
+          block.run(state, branchChoices, operands, value);
+          note(id, 'done');
+        }
       }
     };
     try {
@@ -80,24 +107,29 @@
         run(first);
         for (let index = 0; index < times; index++) run(program.slice(first.length));
       } else run(program.filter(id => !parents[id]));
-      state.passed = state.additionCorrect !== false && task.pass(state);
+      state.passed = state.additionCorrect !== false && !state.extra && task.pass(state);
     } catch (error) {
-      state.error = error.message;
+      state.errorBlock = current;
+      note(current, 'error');
+      // 自己寫的提示用 Error；其他型別代表缺少前置資料，不把英文訊息丟給學生。
+      state.error = error.name === 'Error' ? error.message
+        : '有一塊積木還拿不到需要的資料。請檢查前面是不是少了「建立」或「設定」的積木。';
     }
     return state;
   }
 
-  function graph(state, labels = []) {
+  function graph(state, labels = [], visible = Infinity) {
     const points = state.points;
     if (!points?.length) return '';
     const extent = [...points, ...(state.marker ? [state.marker] : []), ...labels.map(({ x, y }) => [x, y])];
     const [xs, ys] = [0, 1].map(axis => extent.map(point => point[axis]));
     const [left, top] = [xs, ys].map(values => Math.min(...values) - 12);
     const [width, height] = [Math.max(...xs) - left + 12, Math.max(...ys) - top + 12];
-    const [x, y] = points.at(-1);
+    const drawn = points.slice(0, Math.max(1, visible));
+    const [x, y] = drawn.at(-1);
     const stroke = state.width ? `stroke-width="${state.width}"` : 'stroke-width="2" vector-effect="non-scaling-stroke"';
     return `<svg viewBox="${left} ${top} ${width} ${height}" role="img" aria-label="程式執行後的移動路徑">
-      <polyline fill="none" stroke="#2563eb" pathLength="1" ${stroke} points="${points.map(point => point.join(',')).join(' ')}"/>
+      <polyline fill="none" stroke="#2563eb" pathLength="1" ${stroke} points="${drawn.map(point => point.join(',')).join(' ')}"/>
       <circle cx="${x}" cy="${y}" r="3" fill="#1d4ed8"/>
       ${state.marker ? `<circle cx="${state.marker[0]}" cy="${state.marker[1]}" r="3" fill="#b91c1c"/>` : ''}
       ${labels.map(({ x, y, value, at }) =>
@@ -201,6 +233,9 @@
 
   function mount(root, task, { draft, onSave, freeAssembly = false } = {}) {
     if (freeAssembly && task.assembly) ({ task, draft } = task.assembly(task, draft));
+    const decoyIds = freeAssembly ? Object.keys(task.decoys || {}) : [];
+    if (decoyIds.length) task = { ...task, blocks: { ...task.blocks, ...task.decoys } };
+    let challenge = decoyIds.length > 0 && draft?.challenge === true;
     const branch = task.branch;
     const addition = task.addition;
     const values = task.values;
@@ -218,7 +253,8 @@
     const palette = Object.entries(task.blocks).filter(([, block]) => !block.define);
     const variableNames = task.variables || [];
     const savedVariables = Array.isArray(draft?.variables) ? draft.variables : [];
-    const declared = new Set(savedVariables.filter(name => variableNames.includes(name)));
+    const presetVariables = task.presetVariables || [];
+    const declared = new Set([...presetVariables, ...savedVariables.filter(name => variableNames.includes(name))]);
     if (task.shufflePalette) {
       for (let i = palette.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -229,7 +265,7 @@
     const program = Array.isArray(draft?.blocks)
       ? [...new Set(draft.blocks.filter(id => typeof id === 'string')
         .flatMap(id => task.legacyBlocks && Object.hasOwn(task.legacyBlocks, id) ? task.legacyBlocks[id] : [id])
-        .filter(id => Object.hasOwn(task.blocks, id)))]
+        .filter(id => Object.hasOwn(task.blocks, id) && (challenge || !task.blocks[id].decoy)))]
       : [];
     const parents = Object.create(null);
     function canNest(id, parent) {
@@ -279,6 +315,12 @@
       ${task.learningGoal ? `<div class="block-program__goal" data-book-unit>
         <p class="lesson-question lesson-question--compact" data-question-label="組裝任務">${instruction(task.learningGoal)}</p>
         <p><strong>預期成果：</strong>${instruction(task.expectedOutcome)}</p>
+        ${task.plainTalk ? `<p class="block-program__plain"><strong>白話說：</strong>${instruction(task.plainTalk)}</p>` : ''}
+        ${task.freeAssembly ? '<button type="button" class="block-program__about" data-program-about aria-expanded="false">看說明</button>' : ''}
+      </div>` : ''}
+      ${task.coach ? `<div class="block-program__coach" data-program-coach-panel hidden>
+        <p role="status"><strong>跟我做 <span data-program-coach-count></span></strong> <span data-program-coach-text></span></p>
+        <button type="button" data-program-coach-skip>我會了，自己排</button>
       </div>` : ''}
       ${variableNames.length ? `<form class="block-program__variables" data-program-variable-form>
         <h4>建立變數</h4>
@@ -303,10 +345,14 @@
         <p data-program-function-status role="status"></p>
       </form>` : ''}
       <p class="block-program__assembly-intro">${instruction('[[拖曳或點選積木]]來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。' + (compareCases ? '先試跑，再用「比對檢查」測所有預設資料。' : '把[[固定的次數與角度]]直接填入積木，再執行本組。'))}</p>
+      ${task.freeAssembly ? `<div class="block-program__tabs" role="group" aria-label="切換畫面">
+        <button type="button" data-program-tab="build" aria-pressed="true">排積木</button>
+        <button type="button" data-program-tab="result" aria-pressed="false">看結果</button>
+      </div>` : ''}
       <div class="block-program__workspace">
-        <div><h4 data-program-palette-heading tabindex="-1">積木工具箱</h4><button type="button" class="block-program__jump" data-program-jump="work">前往程式區</button>${procedures.length ? '<label class="block-program__destination">點選積木時加入 <select data-program-insertion-target><option value="">主程式</option></select></label>' : ''}<div class="block-program__palette">${Object.entries(categories).map(([category, name]) => {
+        <div data-program-panel="build" data-program-palette><h4 data-program-palette-heading tabindex="-1">積木工具箱</h4><button type="button" class="block-program__jump" data-program-jump="work">前往程式區</button>${procedures.length ? '<label class="block-program__destination">點選積木時加入 <select data-program-insertion-target><option value="">主程式</option></select></label>' : ''}<div class="block-program__palette">${Object.entries(categories).map(([category, name]) => {
           const group = palette.filter(([, block]) => block.view[0] === category);
-          return group.length ? `<div class="block-program__category is-${category}"><h5>${name}</h5>
+          return group.length ? `<div class="block-program__category is-${category}" data-program-category><h5>${name}</h5>
             ${group.map(([id, block]) => `<button type="button" class="block-program__grab" data-program-add="${id}" draggable="true">${blockMarkup(block.view)}</button>`).join('')}</div>` : '';
         }).join('')}${branch ? `<div class="block-program__category is-variable"><h5>分支結果</h5>
           <p>拖入分支，或先點結果積木，再點放置位置。</p>
@@ -315,15 +361,21 @@
           <p>${values ? '可直接在空格輸入或修改數字。也可把數值積木拖進空格，或先點積木再點空格。' : '把變數積木拖入加法式，或先點變數，再點空格。'}</p>
           ${Object.entries(operandChoices).map(([id, { label }]) => `<button type="button" class="block-program__grab" data-program-operand="${id}" disabled aria-pressed="false">${reporterMarkup(label)}</button>`).join('')}
         </div>` : ''}</div></div>
-        <div data-program-work><h4 tabindex="-1">程式區・自由組裝</h4>
+        <div data-program-work data-program-panel="build"><h4 tabindex="-1">程式區・自由組裝</h4>
         <button type="button" class="block-program__jump" data-program-jump="palette">回到積木區</button>
         <button type="button" class="block-program__jump" data-program-jump="test">前往測試與結果</button>
+        ${task.freeAssembly ? `<div class="block-program__hint" data-program-hint-panel>
+          <button type="button" data-program-hint>給我一個提示</button>
+          <button type="button" data-program-undo disabled>↶ 復原</button>
+          <button type="button" data-program-delete hidden>刪除這塊</button>
+          <p role="status" data-program-hint-text></p>
+        </div>` : ''}
         <p>把積木拖出下方虛線框再放開，即可移除。</p>
         ${procedures.length ? '<p>先組裝各個「定義」區，只把該函式負責的工作放進去；主程式使用「呼叫」積木來執行它們。</p>' : ''}
         ${task.loop ? `<p>初始化後，後續積木會放在「重複 ${task.loop.times} 次」中。</p>` : ''}
         <ol data-program-script></ol></div>
       </div>
-      <section class="block-program__testing">
+      <section class="block-program__testing" data-program-panel="result">
       <h4 data-program-test-heading tabindex="-1">測試與結果</h4>
       <button type="button" class="block-program__jump" data-program-jump="edit">回到程式區</button>
       ${task.fields.length > 1 ? '<p>各欄的數值可分開修改，填好後按「執行本組」。</p>' : ''}
@@ -337,12 +389,17 @@
       <div class="block-program__actions" data-program-toolbar>
         <button type="button" data-program-run>執行本組</button>
         ${compareCases ? '<button type="button" data-program-compare>比對檢查</button>' : ''}
+        ${task.freeAssembly ? '<button type="button" data-program-step>一步一步跑</button><details class="block-program__more" data-program-more><summary>更多</summary><div>' : ''}
         <button type="button" data-program-reset>清空積木</button>
         <button type="button" data-program-copy disabled>複製程式與結果</button>
         <button type="button" data-program-copy-all disabled>複製多組試跑紀錄</button>
+        ${decoyIds.length ? `<label class="block-program__challenge"><input type="checkbox" data-program-challenge ${challenge ? 'checked' : ''}> 挑戰模式：工具箱混入 ${decoyIds.length} 塊用不到的積木</label>
+        <p data-program-challenge-note></p>` : ''}
+        ${task.freeAssembly ? '</div></details>' : ''}
       </div>
       <p role="status" data-program-feedback></p>
       <textarea data-program-output aria-label="可複製的積木程式試跑紀錄" rows="5" readonly hidden></textarea>
+      <div data-program-player hidden></div>
       <div data-program-comparison></div>
       <div data-program-result></div>
       </section>`;
@@ -389,11 +446,164 @@
       onSave?.({
         blocks: program, caseIndex: Number(caseSelect.value), runs, variables: [...declared],
         ...(task.draftVersion === undefined ? {} : { version: task.draftVersion }),
+        ...(coachOff ? { coachOff } : {}),
+        ...(challenge ? { challenge } : {}),
         ...(branch ? { branchChoices: [...branchChoices] } : {}),
         ...(operandSlots.length ? { operands: [...operands] } : {}),
         ...(task.freeAssembly ? { parents: { ...parents } } : {}),
         fields: Object.fromEntries(inputs.map(input => [input.dataset.programValue, input.value]))
       });
+    }
+
+    // 復原：每次修改前的樣子都留著，最多 30 步。
+    const snapshot = () => ({ program: [...program], parents: { ...parents }, branchChoices: [...branchChoices], operands: [...operands] });
+    const history = [];
+    let committed = snapshot();
+    function commit() {
+      const next = snapshot();
+      if (JSON.stringify(next) === JSON.stringify(committed)) return;
+      history.push(committed);
+      if (history.length > 30) history.shift();
+      committed = next;
+    }
+    function forgetHistory() {
+      history.length = 0;
+      committed = snapshot();
+    }
+    function undo() {
+      const previous = history.pop();
+      if (!previous) return;
+      program.splice(0, program.length, ...previous.program);
+      for (const id of Object.keys(parents)) delete parents[id];
+      Object.assign(parents, previous.parents);
+      branchChoices.splice(0, branchChoices.length, ...previous.branchChoices);
+      operands.splice(0, operands.length, ...previous.operands);
+      committed = snapshot();
+      invalidate('已復原上一個動作。');
+      saveDraft();
+      render();
+    }
+
+    // 工作檯：電腦三欄並排，手機用分頁。版面切換與 CSS 使用相同條件。
+    const media = query => window.matchMedia?.(query)?.matches === true;
+    const inBook = () => Boolean(task.freeAssembly && root.closest?.('.lesson-book'));
+    const wideBench = () => inBook() && media('(min-width: 1000px) and (min-height: 600px)');
+    const narrowBench = () => inBook() && media('(max-width: 999px) and (min-height: 480px)');
+    function setView(view) {
+      root.setAttribute?.('data-program-view', view);
+      for (const tab of root.querySelectorAll('[data-program-tab]')) {
+        tab.setAttribute('aria-pressed', String(tab.dataset.programTab === (view === 'build' ? 'build' : 'result')));
+      }
+    }
+    if (task.freeAssembly) {
+      root.setAttribute?.('data-program-bench', '');
+      setView('build');
+      // 課程的「下一步」指到收起或捲出範圍的位置時，先切到那一欄再捲過去。
+      root.addEventListener('lessonbookreveal', event => {
+        if (!wideBench() && !narrowBench()) return;
+        const panel = event.target.closest('[data-program-panel]');
+        if (!panel) return;
+        if (narrowBench() && root.getAttribute('data-program-view') !== 'step') setView(panel.dataset.programPanel);
+        if (document.activeElement !== event.target) event.target.focus?.({ preventScroll: true });
+        const box = event.target.getBoundingClientRect();
+        const frame = panel.getBoundingClientRect();
+        if (box.top < frame.top || box.bottom > frame.bottom) panel.scrollTop += box.top - frame.top - 12;
+      });
+    }
+
+    // 一步一步跑：重播同一次執行的紀錄，不會重新計算，所以隨機題也和結果一致。
+    const playerBox = root.querySelector('[data-program-player]');
+    let player = null;
+    let playTimer = 0;
+    function markRow(name, id) {
+      for (const row of script.querySelectorAll?.(`[${name}]`) || []) row.removeAttribute(name);
+      const row = id === undefined ? null : script.querySelector(`[data-program-row="${program.indexOf(id)}"]`);
+      row?.setAttribute(name, '');
+      return row;
+    }
+    function stopPlayer() {
+      if (!player) return;
+      clearTimeout(playTimer);
+      player = null;
+      root.removeAttribute('data-program-stepping');
+      playerBox.hidden = true;
+      playerBox.replaceChildren();
+      markRow('data-running');
+      if (root.getAttribute('data-program-view') === 'step') setView('result');
+    }
+    function describeFrame({ id, phase, round }) {
+      const name = textLabel(valueLabel(id, operands));
+      if (phase === 'error') return `停在「[[${name}]]」。${result.error}`;
+      if (phase === 'call') return `呼叫「[[${name.replace(/^呼叫 /, '')}]]」，接著執行它的定義。`;
+      if (phase === 'extra') return `「[[${name}]]」對結果沒有幫助。`;
+      const repeats = /重複|逐對/.test(name);
+      if (phase === 'round') return repeats ? `「[[${name}]]」：第 [[${round}]] 輪` : `「[[${name}]]」：條件成立，執行裡面的積木`;
+      if (phase === 'skip') return repeats ? `「[[${name}]]」：不需要重複` : `「[[${name}]]」：條件不成立，跳過裡面的積木`;
+      if (phase === 'end') return `「[[${name}]]」：${repeats ? '重複結束' : '完成'}`;
+      return `執行「[[${name}]]」`;
+    }
+    function showFrame(index) {
+      const { frames } = player;
+      player.index = Math.max(0, Math.min(frames.length - 1, index));
+      const frame = frames[player.index];
+      const before = frames[player.index - 1];
+      const last = player.index === frames.length - 1;
+      playerBox.querySelector('[data-step-count]').textContent = `第 ${player.index + 1}／${frames.length} 步${last ? '（結束）' : ''}`;
+      playerBox.querySelector('[data-step-text]').innerHTML = instruction(describeFrame(frame));
+      playerBox.querySelector('[data-step-watch]').innerHTML = (task.watch || []).map(([name], slot) => {
+        const value = frame.watch[slot];
+        const changed = value !== before?.watch[slot] && value !== undefined;
+        return `<li${changed ? ' class="is-changed"' : ''}><span>${escape(name)}</span><strong>${value === undefined ? '—' : escape(value)}</strong></li>`;
+      }).join('');
+      const rows = result.rows.slice(0, frame.rows);
+      playerBox.querySelector('[data-step-output]').innerHTML = `${frame.points ? graph({ ...result, marker: last ? result.marker : undefined }, [], frame.points) : ''}
+        ${rows.length ? `<div class="block-program__table"><table><thead><tr>${task.columns.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+          <tbody>${rows.slice(-4).map(row => `<tr>${row.map(value => `<td>${escape(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
+        ${frame.text ? `<p>${escape(frame.text)}</p>` : ''}
+        ${last && result.trace.cut ? '<p>步驟太多，只顯示前面的部分。</p>' : ''}`;
+      playerBox.querySelector('[data-step-move="-1"]').disabled = player.index === 0;
+      playerBox.querySelector('[data-step-move="1"]').disabled = last;
+      playerBox.querySelector('[data-step-play]').textContent = player.playing ? '暫停' : last ? '從頭播放' : '自動播放';
+      const row = markRow('data-running', frame.id);
+      const panel = work;
+      if (row && (wideBench() || narrowBench())) {
+        const box = row.getBoundingClientRect();
+        const area = panel.getBoundingClientRect();
+        if (box.top < area.top + 8 || box.top > area.bottom - 60) panel.scrollTop += box.top - area.top - area.height / 3;
+      }
+    }
+    function playNext() {
+      clearTimeout(playTimer);
+      if (!player?.playing) return;
+      if (player.index >= player.frames.length - 1) {
+        player.playing = false;
+        showFrame(player.index);
+        return;
+      }
+      showFrame(player.index + 1);
+      // 步驟多時加快，整段大約不超過一分鐘。
+      playTimer = setTimeout(playNext, Math.max(60, Math.min(900, 60000 / player.frames.length)));
+    }
+    function startPlayer() {
+      const frames = result?.trace;
+      if (!frames?.length) return false;
+      stopPlayer();
+      player = { frames, index: 0, playing: false };
+      root.setAttribute('data-program-stepping', '');
+      playerBox.hidden = false;
+      playerBox.innerHTML = `<p class="block-program__step-head"><strong data-step-count></strong> <button type="button" data-step-close>結束逐步執行</button></p>
+        <div class="block-program__actions">
+          <button type="button" data-step-move="-1">上一步</button>
+          <button type="button" data-step-move="1">下一步</button>
+          <button type="button" data-step-play>自動播放</button>
+        </div>
+        <p data-step-text role="status"></p>
+        <ul class="block-program__watch" data-step-watch role="list" aria-label="目前的資料"></ul>
+        <div data-step-output></div>`;
+      if (narrowBench()) setView('step');
+      showFrame(0);
+      playerBox.querySelector('[data-step-move="1"]').focus({ preventScroll: true });
+      return true;
     }
 
     const recordedInputs = passedOnly => new Set(runs.filter(entry =>
@@ -408,9 +618,98 @@
       if (root.getAttribute?.('data-program-successful-runs') !== String(count)) root.setAttribute?.('data-program-successful-runs', String(count));
       if (requiredRuns === 2) root.toggleAttribute('data-program-two-runs', count >= 2);
       root.toggleAttribute('data-program-three-runs', count >= 3);
+      const failed = runs.findIndex(entry => entry.passed === false);
+      root.toggleAttribute('data-program-recovered', failed >= 0 && runs.slice(failed).some(entry => entry.passed === true));
+    }
+
+    let coachOff = draft?.coachOff === true;
+    const coachPanel = task.coach ? root.querySelector('[data-program-coach-panel]') : null;
+    // 跟我做：一次只亮一個動作。目前步驟由積木與執行狀態推得，重新整理也能接續。
+    function coachStage() {
+      if (!coachPanel || coachOff || root.hasAttribute?.('data-program-passed')) return null;
+      const { order } = task.coach;
+      const missing = order.find(id => !program.includes(id));
+      if (missing) return [missing, `[data-program-add="${missing}"]`, order.indexOf(missing) + 1];
+      if (order.some((id, index) => program[index] !== id)) return ['order', '[data-program-pick]', order.length];
+      return result?.passed || runs.some(entry => entry.passed && entry.key === runKey(currentInput()))
+        ? ['compare', '[data-program-compare]', order.length + 2] : ['run', '[data-program-run]', order.length + 1];
+    }
+    // 找出目前離完成最近的一步。只在學生按提示時才說明，不自動公布答案。
+    const blockName = id => textLabel(task.blocks[id].view[2].replaceAll('{□}', '□'));
+    function nextRepair() {
+      const parentOf = id => parents[id] || undefined;
+      const goalParent = id => task.goalParents?.[id];
+      const place = id => goalParent(id) ? `放進「${blockName(goalParent(id))}」裡面` : procedures.length ? '放在主程式' : '放在程式區的最外層';
+      const missing = task.goal.find(id => !task.blocks[id].define && !program.includes(id));
+      if (missing) return { text: `還需要「[[${blockName(missing)}]]」，${place(missing)}。`, selector: `[data-program-add="${missing}"]`,
+        zone: task.goalParents?.[missing] || '' };
+      const extra = program.find(id => task.blocks[id].decoy);
+      const pick = id => `[data-program-pick="${program.indexOf(id)}"]`;
+      if (extra) return { text: `「[[${blockName(extra)}]]」用不到。點選它，再按「刪除這塊」。`, selector: pick(extra) };
+      const misplaced = task.goal.find(id => !task.blocks[id].define && parentOf(id) !== goalParent(id));
+      if (misplaced) return { text: `「[[${blockName(misplaced)}]]」的位置不對，請${place(misplaced)}。先點這塊積木，再點那一區的「移到這裡」。`, selector: pick(misplaced) };
+      const emptySlot = operands.findIndex((value, slot) => value === null && slotIsPlaced(slot));
+      if (emptySlot >= 0) return { text: `「[[${operandSlots[emptySlot][1]}]]」的空格還沒填。`, selector: `[data-program-operand-slot="${emptySlot}"]` };
+      if (branch) {
+        const wrong = branch.solution.findIndex((choice, slot) => branchChoices[slot] !== choice);
+        if (wrong >= 0) return { text: `看「[[${branchNames[wrong]}]]」這一格：條件${wrong ? '不' : ''}成立時，應該出現哪個結果？`, selector: `[data-program-branch-slot="${wrong}"]` };
+      }
+      if (result?.passed || hasPassedHere()) return { text: '這組資料已經通過。接著依畫面的「下一步」繼續。' };
+      const siblings = new Map();
+      for (const id of task.goal) if (!task.blocks[id].define) siblings.set(goalParent(id), [...(siblings.get(goalParent(id)) || []), id]);
+      for (const wanted of siblings.values()) {
+        const actual = program.filter(id => wanted.includes(id));
+        const index = wanted.findIndex((id, position) => actual[position] !== id);
+        if (index >= 0) return { text: `檢查先後順序：「[[${blockName(wanted[index])}]]」應該${index ? `接在「${blockName(wanted[index - 1])}」後面` : '最先做'}。先點這塊，再點要交換的積木。`, selector: pick(wanted[index]) };
+      }
+      if (operandSlots.length && result && !result.passed) return { text: `積木都放對了。請檢查空格裡的數值：${operandSlots.map(([, name]) => `[[${name}]]`).join('、')}。` };
+      return { text: '積木都放對了。按「[[執行本組]]」看看結果。', selector: '[data-program-run]' };
+    }
+    const hasPassedHere = () => runs.some(entry => entry.passed && entry.key === runKey(currentInput()));
+    function clearHint() {
+      const text = root.querySelector('[data-program-hint-text]');
+      if (!text) return;
+      if (text.textContent) text.textContent = '';
+      for (const element of root.querySelectorAll('[data-hint-target]')) element.removeAttribute('data-hint-target');
+    }
+    function showHint() {
+      clearHint();
+      const { text, selector, zone } = nextRepair();
+      // 先切到這塊積木該去的區域，學生直接點選就會放對地方。
+      if (zone !== undefined && zone !== insertionTarget) {
+        insertionTarget = zone;
+        render();
+      }
+      const message = root.querySelector('[data-program-hint-text]');
+      message.innerHTML = instruction(text);
+      const target = selector && root.querySelector(selector);
+      target?.setAttribute('data-hint-target', '');
+      if (target && (wideBench() || narrowBench())) target.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
+    }
+    function updateCoach() {
+      if (!coachPanel) return;
+      const stage = coachStage();
+      root.toggleAttribute('data-program-coaching', Boolean(stage));
+      coachPanel.hidden = !stage;
+      for (const element of root.querySelectorAll('[data-coach-target]')) element.removeAttribute('data-coach-target');
+      if (!stage) return;
+      const [name, selector, number] = stage;
+      const text = root.querySelector('[data-program-coach-text]');
+      const markup = instruction(task.coach.steps[name]);
+      if (text.innerHTML !== markup) text.innerHTML = markup;
+      root.querySelector('[data-program-coach-count]').textContent = `${number}／${task.coach.order.length + 2}`;
+      // 底部的「下一步」與小助手跟著同一個指示走，不另給一套說法。
+      if (nextHint.innerHTML !== markup) nextHint.innerHTML = markup;
+      root.setAttribute?.('data-program-guide', { order: 'edit', run: 'run', compare: 'compare' }[name] || 'palette');
+      for (const element of root.querySelectorAll(selector)) element.setAttribute('data-coach-target', '');
     }
 
     function updateToolbar() {
+      updateGuide();
+      updateCoach();
+    }
+
+    function updateGuide() {
       if (task.freeAssembly) root.toggleAttribute('data-program-trial', hasCurrentTrial());
       const show = (message, button, guidance = button || '') => {
         if (nextHint.textContent !== plainInstruction(message)) {
@@ -419,6 +718,8 @@
         }
         toolbar.className = `block-program__actions${button ? ' is-' + button : ''}`;
         if (root.getAttribute?.('data-program-guide') !== guidance) root.setAttribute?.('data-program-guide', guidance);
+        const more = task.freeAssembly && button?.startsWith?.('copy') ? root.querySelector('[data-program-more]') : null;
+        if (more) more.open = true;
       };
       const missing = missingVariables(task, task.goal, declared);
       if (missing.length) return show(declarationMessage(missing), null, 'variables');
@@ -487,8 +788,12 @@
     let pickedOutcome = null;
     let pickedOperand = null;
 
+    let keepPass = false;
     function invalidate(message = '') {
-      root.removeAttribute('data-program-passed');
+      clearHint();
+      if (!keepPass) root.removeAttribute('data-program-passed');
+      stopPlayer();
+      markRow('data-error');
       picked = null;
       pickedOutcome = null;
       pickedOperand = null;
@@ -548,7 +853,17 @@
         <span>${dragLabel(before)}${renderOperand(slot)}${dragLabel(after)}</span>${handle}</span>`;
     }
 
+    // 每個區域末端的按鈕：平常用來指定新積木要放哪裡，選了積木時用來搬移。
+    function appendButton(parent) {
+      const name = parent ? `「${textLabel(valueLabel(parent, operands)).replace(/^定義 /, '')}」裡` : procedures.length ? '主程式' : '最外層';
+      const active = picked === null && insertionTarget === parent;
+      const label = !task.freeAssembly ? '移到主程式末端' : picked !== null ? `移到這裡（${name}）` : active ? `▶ 新積木會放在${name}` : `改放在${name}`;
+      return `<button type="button" data-program-append="${parent}"${active ? ' class="is-target"' : ''} aria-pressed="${active}">${escape(label)}</button>`;
+    }
+
     function render() {
+      if (insertionTarget && !program.includes(insertionTarget)) insertionTarget = '';
+      root.toggleAttribute?.('data-program-started', program.some(id => !task.blocks[id].define));
       const renderRows = (parent = undefined) => program.map((id, index) => {
         if (parents[id] !== parent || task.blocks[id].define) return '';
         const isBranch = id === branch?.id;
@@ -563,7 +878,7 @@
           ${isAddition && view[3] ? blockMarkup(view, handle, child => child === 1 ? renderAssignment() : undefined) : tile}
           ${isAddition && !view[3] ? renderAssignment() : ''}
           ${control ? `<ol class="block-program__c-body" data-program-body="${id}">${renderRows(id).join('')}
-            <li><button type="button" data-program-append="${id}">放入這個區塊末端</button></li></ol>
+            <li>${appendButton(id)}</li></ol>
             <span class="block-program__tile is-control block-program__c-foot" aria-hidden="true">↶</span>` : ''}
           ${isBranch ? `${branchNames.map((name, slot) => `${slot ? blockMarkup(['control', 'stack', name]) : ''}
             <div class="block-program__c-body">
@@ -582,12 +897,11 @@
         script.innerHTML = active.map(item => `<li class="block-program__definition" data-program-definition="${item.id}">
           <div class="block-program__definition-heading">${blockMarkup(task.blocks[item.id].view)}<p>${instruction(item.purpose)}</p></div>
           <ol class="block-program__c-body" data-program-body="${item.id}">${renderRows(item.id).join('') || '<li>將這個函式負責的積木放在這裡。</li>'}
-            <li><button type="button" data-program-append="${item.id}">放入這個定義末端</button></li></ol></li>`).join('') +
+            <li>${appendButton(item.id)}</li></ol></li>`).join('') +
           `<li class="block-program__definition block-program__main"><h5>主程式｜呼叫與執行</h5><ol data-program-body="">${rows.join('') || '<li>把主程式的積木放在這裡。</li>'}
-            <li><button type="button" data-program-append="">移到主程式末端</button></li></ol></li>`;
+            <li>${appendButton('')}</li></ol></li>`;
         targetSelect.innerHTML = '<option value="">主程式</option>' + active.map(item => `<option value="${item.id}">定義：${escape(item.name)}</option>`).join('');
-        targetSelect.value = active.some(item => item.id === insertionTarget) ? insertionTarget : '';
-        insertionTarget = targetSelect.value;
+        targetSelect.value = active.some(item => item.id === insertionTarget) ? insertionTarget : definitionOwner(task, insertionTarget, parents) || '';
         showFunctionForm();
       } else if (task.loop && rows.length > task.loop.before.length) {
         const split = task.loop.before.length;
@@ -598,12 +912,12 @@
             <span class="block-program__tile is-control block-program__c-foot" aria-hidden="true">↶</span>
           </li>`;
       } else script.innerHTML = (rows.join('') || '<li>把第一塊積木拖到這裡，或從積木區點選加入。</li>') +
-        (task.freeAssembly && program.length ? '<li><button type="button" data-program-append="">移到主程式末端</button></li>' : '');
+        (task.freeAssembly && program.length ? `<li>${appendButton('')}</li>` : '');
       for (const button of root.querySelectorAll('[data-program-add]')) {
         const id = button.dataset.programAdd;
         const missing = missingVariables(task, [id], declared);
         const undefinedCall = task.blocks[id].definition && !program.includes(task.blocks[id].definition);
-        button.hidden = Boolean(undefinedCall);
+        button.hidden = Boolean(undefinedCall) || (Boolean(task.blocks[id].decoy) && !challenge);
         button.disabled = program.includes(id) || missing.length > 0 || remainingFunctions().length > 0 || Boolean(undefinedCall);
         button.draggable = !button.disabled;
         button.title = missing.length ? declarationMessage(missing) : '';
@@ -619,6 +933,17 @@
         button.draggable = !button.disabled;
         button.setAttribute('aria-pressed', String(pickedOperand === id));
       }
+      if (task.freeAssembly) {
+        for (const group of root.querySelectorAll('[data-program-category]')) {
+          group.hidden = [...group.querySelectorAll('[data-program-add]')].every(button => button.hidden);
+        }
+        root.toggleAttribute?.('data-program-all-used', task.goal.every(id => program.includes(id)));
+        const deleteButton = root.querySelector('[data-program-delete]');
+        if (deleteButton) deleteButton.hidden = picked === null;
+        const undoButton = root.querySelector('[data-program-undo]');
+        if (undoButton) undoButton.disabled = history.length === 0;
+      }
+      updateCoach();
     }
 
     function checkVariables() {
@@ -641,7 +966,10 @@
       const { results } = compare(task, program, declared, branchChoices, operands, parents);
       const allPassed = results.every(({ result }) => result.passed);
       checked = allPassed;
-      root.toggleAttribute('data-program-passed', allPassed);
+      root.toggleAttribute('data-program-passed', allPassed || keepPass);
+      if (challenge && allPassed) root.setAttribute('data-program-challenge-passed', '');
+      stopPlayer();
+      updateChallenge();
       const order = allPassed ? '目前的程式通過各組測試。' :
         results.some(({ result }) => result.additionCorrect === false) ? additionTip :
         '看下方哪一組結果不同，再修改程式重試。';
@@ -668,12 +996,50 @@
         `<li><strong>${escape(name)}｜${result.passed ? '通過' : '再檢查'}</strong>
           ${instruction(summary(result))}${!result.passed && !result.error && task.debugHint ? `<p class="block-program__debug-hint"><strong>除錯提示：</strong>${instruction(task.debugHint)}</p>` : ''}</li>`).join('')}</ul>${reference}`;
       updateToolbar();
+      if (showInBench(comparison)) return;
       if (!window.LessonRoute?.showProgramResult?.(root, '比對檢查', feedback.textContent, comparison)) {
         window.LessonRoute?.showTask?.(comparison);
       }
     }
 
+    // 工作檯裡結果就在旁邊（手機切到結果頁），不再另開視窗蓋住積木。
+    function showInBench(target) {
+      const narrow = narrowBench();
+      if (!narrow && !wideBench()) return false;
+      if (narrow) setView('result');
+      const panel = target.closest('[data-program-panel]');
+      const top = feedback.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+      if (top < 0 || top > panel.clientHeight * .6) panel.scrollTop += top - 60;
+      return true;
+    }
+
+    function updateChallenge() {
+      const box = decoyIds.length ? root.querySelector('[data-program-challenge]') : null;
+      if (!box) return;
+      const ready = challenge || root.hasAttribute('data-program-passed');
+      box.disabled = !ready;
+      root.toggleAttribute('data-program-challenge-on', challenge);
+      root.querySelector('[data-program-challenge-note]').textContent = !ready ? '通過「比對檢查」後就能開啟。'
+        : challenge ? '用不到的積木要留在工具箱。通過紀錄已保留，不會影響進度。' : '想再難一點？開啟後會清空積木，從頭排一次。通過紀錄會保留。';
+    }
+
+    function setChallenge(on) {
+      if (on) keepPass = keepPass || root.hasAttribute('data-program-passed');
+      challenge = on;
+      const kept = program.filter(id => task.blocks[id].define || (!on && !task.blocks[id].decoy));
+      program.splice(0, program.length, ...kept);
+      for (const id of Object.keys(parents)) if (!program.includes(id)) delete parents[id];
+      if (on) { branchChoices.fill(null); operands.fill(null); }
+      insertionTarget = '';
+      saveEdit(on ? '挑戰開始！工具箱裡有用不到的積木，選出需要的就好。' : '已關閉挑戰模式。');
+      forgetHistory();
+      render();
+      updateChallenge();
+      setView('build');
+    }
+
     function saveEdit(message) {
+      commit();
       invalidate(message);
       saveDraft();
       render();
@@ -846,10 +1212,10 @@
 
     root.addEventListener('pointerdown', event => {
       suppressOperandClick = null;
-      const source = event.target.closest('[data-program-drag], [data-program-branch-slot][draggable="true"], [data-program-operand][draggable="true"], [data-program-number-drag], [data-program-operand-slot][draggable="true"]');
+      const source = event.target.closest('[data-program-add], [data-program-outcome], [data-program-drag], [data-program-branch-slot][draggable="true"], [data-program-operand][draggable="true"], [data-program-number-drag], [data-program-operand-slot][draggable="true"]');
       if (!source || source.disabled || !event.isPrimary || event.pointerType === 'mouse' || event.button !== 0) return;
       const drag = dragFrom(source);
-      if (!drag) return;
+      if (!drag || (drag.id && missingVariables(task, [drag.id], declared).length)) return;
       touch = { ...drag, source, pointer: event.pointerId, x: event.clientX, y: event.clientY };
       source.setPointerCapture(event.pointerId);
     });
@@ -878,7 +1244,7 @@
       drag.source.classList.remove('is-dragging');
       clearDrop();
       if (event.type === 'pointerup' && drag.source.isConnected) {
-        if (drag.operand !== undefined && drag.slot === undefined) suppressOperandClick = drag.source;
+        if (drag.index === undefined && drag.slot === undefined) suppressOperandClick = drag.source;
         const target = root.ownerDocument.elementFromPoint(event.clientX, event.clientY);
         // Replace the source even on a no-op drop so the gesture can't turn into a tile click.
         if (!finishDrop(drag, target, event.clientY)) render();
@@ -895,13 +1261,25 @@
       invalidate();
     }
 
-    function run() {
+    function unusedNote() {
+      if (!task.freeAssembly || challenge) return '';
+      const count = task.goal.filter(id => !program.includes(id)).length;
+      return count ? `工具箱裡還有 ${count} 塊積木沒用到。` : '';
+    }
+
+    function run(stepping = false) {
       if (!checkVariables()) return;
+      if (stepping && result?.trace?.length && startPlayer()) return;
       if (inputs.some(input => !input.reportValidity())) return;
       const input = currentInput();
-      result = execute(task, program, input, declared, branchChoices, operands, parents);
-      const feedbackMessage = result.error || (result.additionCorrect === false ? additionTip :
-        result.passed ? '這組測試通過。' : `結果還未達標。${task.debugHint || '請檢查積木與順序。'}`);
+      stopPlayer();
+      const trace = [];
+      result = execute(task, program, input, declared, branchChoices, operands, parents, trace);
+      result.trace = trace;
+      markRow('data-error', result.error ? result.errorBlock : undefined);
+      const extraOnly = result.extra && !result.error;
+      const feedbackMessage = result.error || (extraOnly && '程式裡有用不到的積木。想想拿掉哪一塊，結果也不會變？') || (result.additionCorrect === false ? additionTip :
+        result.passed ? '這組測試通過。' : `結果還未達標。${unusedNote()}${task.debugHint || '請檢查積木與順序。'}`);
       feedback.textContent = plainInstruction(feedbackMessage);
       if (window.CourseScenarios?.formatInstruction) feedback.innerHTML = instruction(feedbackMessage);
       const readSummary = result.inputReads?.length
@@ -937,6 +1315,8 @@
         feedback.textContent += ' 此瀏覽器無法播放音符，可查看下方索引表。';
       }
       updateToolbar();
+      if (stepping && startPlayer()) return;
+      if (showInBench(stage)) return;
       if (!window.LessonRoute?.showProgramResult?.(root, '本組執行結果', `${feedbackMessage}${feedback.textContent.includes('此瀏覽器無法播放音符') ? ' 此瀏覽器無法播放音符，可查看下方索引表。' : ''}`, stage)) {
         window.LessonRoute?.showTask?.(stage);
       }
@@ -973,12 +1353,18 @@
         return;
       }
       const { programAdd, programPick, programOutcome, programBranchSlot, programOperand, programOperandSlot, programAppend } = button.dataset;
+      if (button.dataset.programHint !== undefined) { showHint(); return; }
       if (button.dataset.programNumberDrag !== undefined) {
         focusOperand(button.dataset.programNumberDrag, { preventScroll: true });
         return;
       }
       if (programAppend !== undefined) {
-        if (picked === null) feedback.textContent = '先點選程式區裡要移動的積木。';
+        if (picked === null && task.freeAssembly) {
+          insertionTarget = programAppend;
+          render();
+          feedback.textContent = '接下來點選的積木會放在這裡。';
+          script.querySelector(`[data-program-append="${programAppend}"]`)?.focus({ preventScroll: true });
+        } else if (picked === null) feedback.textContent = '先點選程式區裡要移動的積木。';
         else {
           const id = program[picked];
           if (placeBlock(id, program.length, programAppend || undefined, picked)) {
@@ -1041,8 +1427,12 @@
           picked = target;
           render();
           feedback.textContent = `已選第 ${target + 1} 塊。再點另一塊即可交換位置；再點同一塊取消。`;
+          clearHint();
+          const near = task.freeAssembly ? root.querySelector('[data-program-hint-text]') : null;
+          if (near) near.textContent = '已選取。點另一塊可交換，點虛線框可搬過去，再點一次取消。';
         } else if (picked === target) {
           picked = null;
+          clearHint();
           render();
           feedback.textContent = '已取消選取。';
         } else {
@@ -1061,8 +1451,13 @@
         script.querySelector(`[data-program-pick="${target}"]`)?.focus({ preventScroll: true });
       } else if (programAdd) {
         if (missingVariables(task, [programAdd], declared).length) return;
-        if (procedures.length) {
-          if (!placeBlock(programAdd, program.length, insertionTarget || undefined)) {
+        if (task.freeAssembly) {
+          // 目前的區域放不下這塊時，改放主程式，不讓學生卡住。
+          const target = canNest(programAdd, insertionTarget || undefined) ? insertionTarget : '';
+          if (task.blocks[programAdd].control) insertionTarget = programAdd;
+          else insertionTarget = target;
+          if (!placeBlock(programAdd, program.length, target || undefined)) {
+            insertionTarget = target;
             feedback.textContent = '這塊積木不能放在目前的區域；請選擇主程式或其他定義。';
             return;
           }
@@ -1073,6 +1468,29 @@
         if (event.detail === 0) {
           (root.querySelector('[data-program-add]:not(:disabled)') || root.querySelector('[data-program-run]')).focus();
         }
+      } else if (button.dataset.programTab) {
+        if (button.dataset.programTab === 'build') stopPlayer();
+        setView(button.dataset.programTab);
+      } else if (button.dataset.programAbout !== undefined) {
+        const open = root.toggleAttribute('data-about-open');
+        button.setAttribute('aria-expanded', String(open));
+        button.textContent = open ? '收起說明' : '看說明';
+      } else if (button.dataset.programDelete !== undefined) {
+        if (picked !== null) removeBlock(picked);
+      } else if (button.dataset.programUndo !== undefined) undo();
+      else if (button.dataset.programStep !== undefined) run(true);
+      else if (button.dataset.stepClose !== undefined) {
+        stopPlayer();
+        root.querySelector('[data-program-step]').focus({ preventScroll: true });
+      } else if (button.dataset.stepMove !== undefined) {
+        player.playing = false;
+        clearTimeout(playTimer);
+        showFrame(player.index + Number(button.dataset.stepMove));
+      } else if (button.dataset.stepPlay !== undefined) {
+        player.playing = !player.playing;
+        if (player.playing && player.index === player.frames.length - 1) player.index = -1;
+        if (player.playing) playNext();
+        else { clearTimeout(playTimer); showFrame(player.index); }
       } else if (button.hasAttribute('data-program-run')) run();
       else if (button.hasAttribute('data-program-compare')) showComparison();
       else if (button.hasAttribute('data-program-reset')) {
@@ -1098,6 +1516,17 @@
       else field.removeAttribute('aria-invalid');
       invalidate(invalid ? `請輸入 ${-literalLimit} 到 ${literalLimit} 之間的數字。` : '');
       saveDraft();
+    });
+    // 拖曳後焦點會離開工作檯，所以在整頁收 Ctrl＋Z；只處理目前看得到的這個工作檯。
+    if (task.freeAssembly) root.ownerDocument?.addEventListener?.('keydown', event => {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
+      if (event.target.matches?.('input, textarea, [contenteditable]') || !root.getClientRects().length || !history.length) return;
+      event.preventDefault();
+      undo();
+    });
+    root.addEventListener('change', event => {
+      if (event.target.matches?.('[data-program-challenge]')) setChallenge(event.target.checked);
+      else if (event.target.matches?.('[data-program-number-slot]')) { commit(); const button = root.querySelector('[data-program-undo]'); if (button) button.disabled = history.length === 0; }
     });
     root.addEventListener('keydown', event => {
       const { programPick: focused, programBranchSlot: slot, programNumberDrag } = event.target.dataset;
@@ -1157,7 +1586,7 @@
     }
     if (functionForm) {
       const normalize = value => value.trim().normalize('NFKC').replace(/\s+/g, '');
-      targetSelect.addEventListener('change', () => { insertionTarget = targetSelect.value; });
+      targetSelect.addEventListener('change', () => { insertionTarget = targetSelect.value; render(); });
       functionForm.addEventListener('submit', event => {
         event.preventDefault();
         const item = remainingFunctions()[0];
@@ -1182,6 +1611,8 @@
         functionName.value = '';
         insertionTarget ||= item.id;
         saveEdit(`已建立函式「${item.name}」。請自行組裝定義內容。`);
+        forgetHistory();
+        if (task.freeAssembly) render();
         if (remainingFunctions().length) { functionName.focus(); }
         else if (root.getAttribute?.('data-program-guide') === 'palette') jumpTo(root.querySelector('[data-program-palette-heading]'));
       });
@@ -1191,7 +1622,7 @@
       const field = variableForm.querySelector('[data-program-variable-name]');
       const status = variableForm.querySelector('[data-program-variable-status]');
       const prompt = variableForm.querySelector('[data-program-variable-prompt]');
-      const total = missingVariables(task, task.goal, new Set()).length;
+      const total = missingVariables(task, task.goal, new Set(presetVariables)).length;
       const showDeclarations = (message = '') => {
         const names = declared.size ? [...declared].join('、') : '尚未建立';
         const declarationStatus = (message ? message + ' ' : '') + '已建立的變數：' + names + '。';
@@ -1199,7 +1630,7 @@
         if (window.CourseScenarios?.formatInstruction) status.innerHTML = instruction(declarationStatus);
         const remaining = missingVariables(task, task.goal, declared);
         prompt.innerHTML = remaining.length
-          ? instruction(`輸入 [[${remaining[0]}]]（${total - remaining.length + 1}／${total}），再按「新增變數」。`)
+          ? instruction(`輸入 [[${remaining[0]}]]（${total - remaining.length + 1}／${total}），再按「新增變數」。${presetVariables.length ? `其他 ${presetVariables.length} 個變數已經幫你準備好。` : ''}`)
           : procedures.length ? '變數已備妥。接著建立函式積木。' : '變數已備妥。請從積木工具箱開始組裝。';
       };
       showDeclarations();
@@ -1226,6 +1657,12 @@
         } else field.focus();
       });
     }
+    root.querySelector('[data-program-coach-skip]')?.addEventListener('click', () => {
+      coachOff = true;
+      saveDraft();
+      updateToolbar();
+      jumpTo(root.querySelector('[data-program-palette-heading]'));
+    });
     caseSelect.addEventListener('change', () => { changeCase(); saveDraft(); });
     for (const input of inputs) input.addEventListener('input', () => { invalidate(); saveDraft(); });
     output.addEventListener('copy', () => {
@@ -1242,6 +1679,7 @@
     render();
     showRunCount();
     updateToolbar();
+    updateChallenge();
   }
 
   window.BlockProgram = { mount, execute, compare, graph, createNotePlayer };

@@ -291,8 +291,8 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .block-program__toolbar-hint strong { margin-inline-end: .4rem; color: #1e40af; }
 [data-program-toolbar].is-run > [data-program-run]:enabled,
 [data-program-toolbar].is-compare > [data-program-compare]:enabled,
-[data-program-toolbar].is-copy > [data-program-copy]:enabled,
-[data-program-toolbar].is-copy-all > [data-program-copy-all]:enabled {
+[data-program-toolbar].is-copy [data-program-copy]:enabled,
+[data-program-toolbar].is-copy-all [data-program-copy-all]:enabled {
   border-color: #1e40af;
   background: #1d4ed8;
   color: #fff;
@@ -571,7 +571,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-flow-hint__branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
 .lesson-flow-hint__card { display: grid; justify-items: center; gap: .15rem; }
 .lesson-flow-hint__loop { display: grid; gap: .15rem; padding: .3rem; border: 1px solid #fcd34d; border-radius: .45rem; background: #fffbeb; text-align: center; }
-#lesson-flow-hint-timing { margin: .6rem 0 0; color: #475569; font-size: .8rem; }
+#lesson-flow-hint-note { margin: .6rem 0 0; color: #475569; font-size: .8rem; }
 
 .lesson-flow-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .lesson-flow-review section { min-width: 0; padding: clamp(.4rem, 1vw, .8rem); border: 1px solid #cbd5e1; border-radius: .65rem; background: #f8fafc; }
@@ -1159,8 +1159,11 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   .lesson-book__footer:has([data-book-task]:not([hidden])) nav button span { display: none; }
   .lesson-book__footer:has([data-book-task]:not([hidden])) nav button { min-width: 2.45rem; }
   .lesson-book__footer:has([data-book-flow]:not([hidden])) nav :is([data-book-prev], [data-book-next]) span { display: none; }
-  .lesson-book__footer [data-book-flow] { padding-inline: .35rem; font-size: .75rem; white-space: nowrap; }
-  .lesson-book__footer:has([data-book-flow]:not([hidden])) .lesson-book__task { max-width: 29vw; padding-inline: .4rem; font-size: .78rem; }
+  /* 手機底部維持一列：小助手只留圖示，剩餘寬度都給「下一步」。 */
+  .lesson-book__footer:has([data-book-task]:not([hidden])) .lesson-book__assistant > summary > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lesson-book__footer [data-book-flow] { padding-inline: .5rem; white-space: nowrap; }
+  .lesson-book__footer .lesson-book__task { flex: 1 1 auto; max-width: none; min-width: 0; }
+  .lesson-book .lesson-book__footer [data-book-overflow]::after { content: '可捲動'; }
 }
 @media (max-width: 380px) {
   .lesson-book__footer nav { gap: .25rem; }
@@ -1168,3 +1171,195 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   .lesson-book__sprite { width: 1.9rem; height: 2.25rem; }
 }
 @media (prefers-reduced-motion: reduce) { .lesson-book__sprite.is-waving { animation: none; } }
+
+/* 新手友善：固定的「下一步」、跟我做、能量與徽章、投影可讀字級 */
+.lesson-book__footer nav { order: 1; }
+.lesson-book__footer .lesson-book__task { order: 2; }
+.lesson-book__progress[open] ~ .lesson-book__toast { display: none; }
+@media (min-width: 641px) {
+.lesson-book__footer .lesson-book__task { flex: none; max-width: min(26rem, 48vw); font-size: 1rem; white-space: nowrap; }
+.lesson-book__footer .lesson-book__task::before { content: '下一步｜'; content: '下一步｜' / ''; font-weight: 500; }
+}
+.lesson-book[data-book-single] .lesson-book__footer :is([data-book-prev], [data-book-next]),
+.lesson-book[data-book-single] [data-book-page]:not([data-book-overflow]) { display: none; }
+.lesson-book[data-book-single] [data-book-overflow] { font-size: 0; }
+@media (min-width: 641px) {
+.lesson-book [data-book-overflow]::after { font-size: .8rem; }
+.lesson-book :is(.lesson-book__glance, .lesson-book__step, .lesson-book__home, .lesson-book__assistant > summary, .lesson-book__footer nav button, .lesson-book__progress > summary, .lesson-book__help-actions button) { font-size: .95rem; }
+.lesson-book__speech { font-size: 1rem; }
+}
+.lesson-book__energy { margin-inline-start: .3rem; padding: .05rem .5rem; border-radius: 999px; background: #fef3c7; color: #78350f; font-variant-numeric: tabular-nums; }
+.lesson-book__energy:empty { display: none; }
+.lesson-book__toast {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + .5rem);
+  right: max(.65rem, calc((100% - 72rem) / 2));
+  margin: 0;
+  padding: .55rem .9rem;
+  border: 1px solid #f59e0b;
+  border-radius: .7rem;
+  background: #fffbeb;
+  color: #78350f;
+  font-weight: 750;
+  box-shadow: 0 8px 22px #18355926;
+  pointer-events: none;
+}
+.lesson-book__toast:not(.is-shown) { visibility: hidden; }
+.lesson-route__rewards { margin: .5rem 0 0; padding: .6rem .85rem; border-radius: .7rem; background: #fffbeb; }
+.lesson-route__rewards p { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0; }
+.lesson-route__rewards ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.lesson-route__rewards li { padding: .25rem .6rem; border: 1px dashed #cbd5e1; border-radius: .6rem; background: #fff; color: #475569; }
+.lesson-route__rewards li:not(.is-earned) > span { filter: grayscale(1); opacity: .55; }
+.lesson-route__rewards li.is-earned { border: 1px solid #f59e0b; background: #fef3c7; color: #78350f; }
+.lesson-route__rewards small { font-size: .85rem; }
+.lesson-route__energy { display: inline-flex; gap: .2rem; }
+.lesson-route__energy i { width: 1.5rem; height: .7rem; border-radius: .2rem; background: #e2e8f0; }
+.lesson-route__energy i.is-on { background: #f59e0b; }
+
+.block-program__plain { color: #78350f; }
+.block-program__coach { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-block: .75rem; padding: .7rem .9rem; border: 2px solid #f59e0b; border-radius: .75rem; background: #fffbeb; color: #451a03; }
+.block-program__coach p { flex: 1 1 18rem; margin: 0; font-size: 1.1rem; }
+.block-program__coach button { padding: .35rem .7rem; border: 1px solid #d6a14a; border-radius: .5rem; background: #fff; }
+.block-program[data-program-coaching] :is(.block-program__assembly-intro, .block-program__jump, .block-program__toolbar-note, .block-program__cases, [data-program-reset], [data-program-copy], [data-program-copy-all], [data-program-append]) { display: none; }
+.block-program[data-program-coaching] :is([data-program-add], [data-program-run], [data-program-compare]):not([data-coach-target]) { opacity: .35; }
+.block-program [data-coach-target] { outline: 3px solid #f59e0b; outline-offset: 4px; border-radius: .5rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .block-program [data-coach-target] { animation: coach-pulse 1.4s ease-in-out infinite; }
+  @keyframes coach-pulse { 50% { outline-color: #fde68a; } }
+}
+
+/* 電腦與投影：內文至少 16px；手機維持較密的排版，避免題目被拆頁。 */
+@media (min-width: 641px) {
+.lesson-book__surface :is(.block-program, .lesson-route, .lesson-preview, .learning-guide),
+.lesson-book__surface .block-program :is(small, h5, p, label, button, input, select, textarea, li, th, td, .block-program__tile, .block-program__destination),
+.lesson-book__surface .lesson-route :is(.lesson-route__count, .lesson-route__period, .lesson-route__criteria, .lesson-route__criteria-count, p, li, label, button),
+.lesson-book__surface .lesson-preview :is(.lesson-preview__watch, .lesson-preview__timeline span, .lesson-preview__sequence > span, .lesson-preview__metric > span, .lesson-preview__plot > span, figcaption, .lesson-preview__table, .lesson-preview__parameters),
+.lesson-flow-hint :is(.lesson-flow-hint__chart, #lesson-flow-hint-note) { font-size: 1rem; }
+.lesson-book__surface .lesson-activity :is(.text-xs, .text-sm, [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]) { font-size: 1rem; line-height: 1.6; }
+}
+@media (min-width: 641px) {
+  .lesson-book__surface .polygon-book-card input[type="number"] { width: 5rem; }
+}
+
+.block-program__hint { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin-block: .35rem; }
+.block-program__hint button { min-height: 2.35rem; padding: .3rem .75rem; border: 1px solid #d6a14a; border-radius: .5rem; background: #fffbeb; color: #78350f; font-weight: 700; }
+.block-program__hint p { flex: 1 1 12rem; margin: 0; }
+.block-program__hint p:empty { display: none; }
+.block-program[data-program-coaching] .block-program__hint { display: none; }
+.block-program [data-hint-target] { outline: 3px solid #f59e0b; outline-offset: 3px; border-radius: .5rem; }
+
+/* 積木工作檯 */
+.block-program :is([data-program-append].is-target) { border: 2px solid #f59e0b; background: #fffbeb; color: #78350f; font-weight: 700; }
+.block-program [data-running] > :is(.block-program__pick, .block-program__tile, .block-program__c) { outline: 4px solid #16a34a; outline-offset: 2px; border-radius: .5rem; }
+.block-program [data-error] > :is(.block-program__pick, .block-program__tile, .block-program__c) { outline: 4px solid #dc2626; outline-offset: 2px; border-radius: .5rem; }
+.block-program__tabs, .block-program__about { display: none; }
+.block-program__more { position: relative; }
+.block-program__more > summary { display: inline-flex; align-items: center; min-height: 2.35rem; padding: .35rem .7rem; border: 1px solid #cbd5e1; border-radius: .45rem; background: #fff; cursor: pointer; }
+.block-program__more[open] { flex: 1 1 100%; }
+.block-program__more > div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; padding: .6rem; border: 1px solid #d5dfec; border-radius: .6rem; background: #f8fafc; }
+.block-program__more p { flex: 1 1 100%; margin: 0; }
+.block-program__challenge { display: flex; flex: 1 1 100%; align-items: center; gap: .4rem; font-weight: 700; }
+.block-program .block-program__challenge input { width: 1.2rem; min-height: 1.2rem; }
+.block-program [data-program-player] { margin-block: .5rem; padding: .7rem .8rem; border: 2px solid #16a34a; border-radius: .7rem; background: #f0fdf4; }
+.block-program .block-program__hint [data-program-delete] { border-color: #fca5a5; background: #fff1f2; color: #9f1239; }
+.block-program__step-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; margin: 0; }
+.block-program__step-head button, .block-program :is([data-program-undo], [data-program-delete]) { min-height: 2.35rem; padding: .3rem .7rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; color: #334155; font-weight: 700; }
+.block-program [data-step-move="1"]:enabled { border-color: #15803d; background: #15803d; color: #fff; font-weight: 700; }
+.block-program [data-step-text] { min-height: 3.2em; margin: .3rem 0; }
+.block-program__watch { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; padding: 0; list-style: none; }
+.block-program__watch li { display: flex; gap: .45rem; max-width: 100%; padding: .2rem .55rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; overflow-wrap: anywhere; }
+.block-program__watch li.is-changed { border-color: #f59e0b; background: #fef3c7; }
+.block-program[data-program-stepping] :is([data-program-result], [data-program-comparison], .block-program__cases, .block-program__toolbar-note, [data-program-input], [data-program-feedback]) { display: none; }
+
+@media (min-width: 1000px) and (min-height: 600px), (max-width: 999px) and (min-height: 480px) {
+  .lesson-book .block-program[data-program-bench]:not([data-program-guide="variables"], [data-program-guide="functions"]) {
+    box-sizing: border-box;
+    width: min(94rem, 100% - 1.2rem);
+    height: calc(var(--book-height, 70dvh) - 1.2rem);
+    margin-block: 0;
+    padding: .6rem .8rem;
+    overflow: hidden;
+  }
+  .lesson-book .block-program[data-program-bench] :is(.block-program__assembly-intro, .block-program__jump, .block-program__toolbar-note),
+  .lesson-book .block-program[data-program-bench]:not([data-program-guide="variables"], [data-program-guide="functions"]) > h3,
+  .lesson-book .block-program[data-program-bench] [data-program-work] > p { display: none; }
+  .lesson-book .block-program[data-program-bench]:not([data-program-guide="variables"], [data-program-guide="functions"]) {
+    .block-program__goal { position: relative; padding: .35rem .6rem; }
+    .block-program__goal p { margin: .15rem 0; }
+    .block-program__goal .lesson-question { padding-right: 6.5rem; }
+    .block-program__about { position: absolute; top: .75rem; right: 1rem; display: block; min-height: 2.2rem; padding: .2rem .6rem; border: 1px solid #b9c7ea; border-radius: .5rem; background: #fff; color: #1e3a8a; font-weight: 700; }
+    .block-program__coach { margin-block: 0; padding: .45rem .8rem; }
+    .block-program__workspace { display: contents; }
+    [data-program-panel] { min-width: 0; min-height: 0; margin: 0; overflow: auto; overscroll-behavior: contain; padding: .6rem .7rem; border: 1px solid #cddaea; border-radius: .8rem; background: #fff; scrollbar-width: thin; }
+    [data-program-work] { background: #f0f6fc; }
+    [data-program-panel] h4 { margin-bottom: .35rem; }
+    .block-program__testing { display: flex; flex-direction: column; gap: .35rem; }
+    .block-program__testing > * { flex: none; margin-block: 0; }
+    .block-program__testing > .block-program__actions { order: -1; }
+    .block-program__testing > h4 { order: -2; }
+    [data-program-script] { min-height: 9rem; }
+    svg { width: 100%; height: clamp(9rem, 26vh, 15rem); }
+  }
+  .lesson-book .block-program[data-program-bench][data-program-started]:not([data-about-open], [data-program-guide="variables"], [data-program-guide="functions"]) .block-program__goal > p:nth-child(n + 2) { display: none; }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .lesson-book .block-program[data-program-bench]:not([data-program-guide="variables"], [data-program-guide="functions"]) {
+    display: grid;
+    grid-template-columns: minmax(13.5rem, .85fr) minmax(18rem, 1.25fr) minmax(17rem, 1.1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: .5rem .7rem;
+    > * { grid-column: 1 / -1; }
+    .block-program__goal { grid-row: 1; }
+    .block-program__coach { grid-row: 2; }
+    [data-program-palette] { grid-area: 3 / 1; }
+    [data-program-work] { grid-area: 3 / 2; }
+    .block-program__testing { grid-area: 3 / 3; }
+    :is([data-program-add], [data-program-outcome], [data-program-operand]) { touch-action: pan-y; }
+  }
+}
+@media (max-width: 999px) and (min-height: 480px) {
+  .lesson-book .block-program[data-program-bench]:not([data-program-guide="variables"], [data-program-guide="functions"]) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    > * { flex: none; }
+    .block-program__goal { padding: .2rem; border: 0; background: none; }
+    .block-program__goal .lesson-question { margin: 0; padding: .35rem 4.9rem .35rem .7rem; font-size: 1rem; line-height: 1.5; }
+    .block-program__goal .lesson-question::before { display: none; }
+    .block-program__about { top: .45rem; right: .5rem; min-height: 2rem; padding: .1rem .45rem; font-size: .9rem; }
+    .block-program__palette :is([data-program-add], [data-program-outcome]):disabled { display: none; }
+    .block-program__tabs { display: flex; gap: .4rem; }
+    .block-program__tabs button { flex: 1; min-height: 2.4rem; border: 1px solid #b9cde4; border-radius: .6rem; background: #fff; color: #1e3a8a; font-weight: 750; }
+    .block-program__tabs button[aria-pressed="true"] { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
+    [data-program-work] { order: 1; flex: 1 1 0; }
+    [data-program-palette] { order: 2; overflow: hidden; padding: .4rem .5rem; }
+    [data-program-palette] h4 { margin: 0 0 .2rem; font-size: 1rem; }
+    [data-program-palette] h4::after { content: '（左右滑動看更多）'; font-weight: 400; }
+    .block-program__testing { order: 3; flex: 1 1 0; }
+    .block-program__palette { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: max-content; justify-content: start; align-items: center; gap: .35rem .5rem; padding: .2rem .2rem .45rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+    .block-program__category { display: contents; }
+    .block-program__category[hidden] { display: none !important; }
+    .block-program__category > :is(h5, p) { display: none; }
+    .block-program__palette .block-program__grab { margin: 0; max-width: 17rem; }
+    :is([data-program-add], [data-program-outcome], [data-program-operand]) { touch-action: pan-x; }
+  }
+  /* 沒顯示的那一頁仍保留位置，課程的「下一步」才能直接按到裡面的按鈕。 */
+  .lesson-book .block-program[data-program-bench][data-program-view="build"] .block-program__testing,
+  .lesson-book .block-program[data-program-bench][data-program-view="result"] :is([data-program-work], [data-program-palette]),
+  .lesson-book .block-program[data-program-bench][data-program-view="step"] [data-program-palette] {
+    position: absolute;
+    visibility: hidden;
+    inset: auto 0 0;
+    height: 10rem;
+    pointer-events: none;
+  }
+}
+@media (max-width: 999px) and (min-height: 480px) {
+  .lesson-book .block-program[data-program-bench][data-program-all-used]:not([data-program-challenge-on]) .block-program__palette::after { content: '需要的積木都放好了。'; grid-row: 1; }
+  .lesson-book .block-program[data-program-bench][data-program-view="step"] .block-program__testing > :not([data-program-player]) { display: none; }
+  .lesson-book .block-program[data-program-bench][data-program-view="step"] .block-program__testing { padding: .3rem; }
+  .lesson-book .block-program[data-program-bench] [data-program-player] { margin: 0; }
+  .lesson-book .block-program[data-program-bench] [data-step-text] { min-height: 0; }
+}

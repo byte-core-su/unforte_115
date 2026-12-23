@@ -100,6 +100,10 @@ const choicesIn = (html, field) => {
 };
 const ipoFields = kind => ['input', 'proc', 'out'].map(role => `sel-${kind}-${role}`);
 const ipoLabels = [/^提供/, /^(將|加權|計數)/, /^(顯示|在畫面顯示)/];
+const withOptions = (field, list) => {
+  field.options = [{ value: '', textContent: '請選擇...' }, ...list.map(({ value, label }) => ({ value, textContent: label }))];
+  Object.defineProperty(field, 'selectedOptions', { configurable: true, get: () => field.options.filter(option => option.value === field.value) });
+};
 test('IPO choices use opaque values and only the matching input, processing and output pass', async () => {
   const { context, get } = loadLesson('1150702.html');
   for (const [kind, verify] of [['seq', context.checkSeqIPO], ['sel', context.checkSelIPO], ['rep', context.checkRepIPO]]) {
@@ -112,9 +116,15 @@ test('IPO choices use opaque values and only the matching input, processing and 
     }
     const choices = fields.map(id => choicesIn(ipoHtml, id));
     choices.forEach(list => assert.equal(new Set(list.map(choice => choice.value)).size, 3));
-    fields.forEach((id, index) => { get(id).value = choices[index].find(choice => !ipoLabels[index].test(choice.label)).value; });
-    await verify();
+    fields.forEach((id, index) => withOptions(get(id), choices[index]));
     const message = get(`${kind}-ipo-msg`);
+    const pick = order => fields.forEach((id, index) => { get(id).value = choices[index].find(choice => ipoLabels[order[index]].test(choice.label)).value; });
+    pick([0, 0, 2]);
+    await verify();
+    assert.match(message.textContent, /選了兩次/);
+    pick([0, 2, 1]);
+    await verify();
+    assert.match(message.textContent, /「處理」和「輸出」再想想/, `${kind}: feedback names only the wrong rows`);
     assert.equal(message['data-lesson-activity'], undefined, `${kind}: wrong labels must fail`);
     fields.forEach((id, index) => { get(id).value = choices[index].find(choice => ipoLabels[index].test(choice.label)).value; });
     await verify();
@@ -150,7 +160,7 @@ test('selection trials guide students to both outcomes before unlocking IPO', as
     assert.equal(marker(), first, 'loading data alone must not count as running a test');
     context.runSelCalc();
     assert.equal(marker(), 'both');
-    assert.match(progress.textContent, /2／2.*判斷 IPO/);
+    assert.match(progress.textContent, /2／2.*輸入、處理、輸出/);
     assert.equal(ipo.hidden, false);
     await context.checkSelIPO();
     assert.equal(get('sel-ipo-msg').hasAttribute('data-lesson-activity'), true);
@@ -561,10 +571,11 @@ test('accumulator warmup accepts only the complete matching combination', async 
   const words = ['序號', '改變', '累加值', '累加值', '序號'];
   const choices = fields.map(id => choicesIn(html, id));
   fields.forEach((id, index) => { get(id).value = choices[index].find(choice => choice.label === words[index]).value; });
+  fields.forEach((id, index) => withOptions(get(id), choices[index]));
   const firstVal = get(fields[0]).value;
   get(fields[0]).value = choices[0].find(choice => choice.value !== firstVal).value;
   await context.checkWarmupAnswers();
-  assert.match(get('warmup-quiz-feedback').innerHTML, /邏輯不對/);
+  assert.match(get('warmup-quiz-feedback').innerHTML, /第 1 格再想想/);
   context.crypto = undefined;
   get(fields[0]).value = firstVal;
   await context.checkWarmupAnswers();

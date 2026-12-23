@@ -46,8 +46,10 @@ async function frame(page) {
 
 async function place(page, selector) {
   const target = page.locator(selector).first();
-  await target.waitFor();
+  // 積木工作檯在手機上分頁顯示，先由課程切到目標所在的分頁，再確認看得到。
+  await target.waitFor({ state: 'attached' });
   await target.evaluate(element => window.LessonRoute.showTask(element));
+  await target.waitFor();
   await frame(page);
 }
 
@@ -165,7 +167,8 @@ async function assembly(page) {
   assert.ok(await flow.isVisible(), '自由組裝沒有直接可見的流程圖提示');
   await flow.click();
   await page.locator('.lesson-flow-hint[open]').waitFor();
-  assert.ok(await page.locator('[data-flow-hint-seconds]').isVisible(), '流程圖提示缺少倒數');
+  await page.waitForTimeout(100);
+  assert.ok(await page.locator('.lesson-flow-hint[open]').isVisible(), '流程圖提示不應自動關閉');
   await page.locator('.lesson-flow-hint[open] button').click();
   assert.equal(await page.locator(`${viewport} .lesson-route--completion:visible`).count(), 0,
     '積木實作後方出現只有達標摘要的頁面');
@@ -248,9 +251,14 @@ async function modularAssembly(page, entry) {
     assert.equal((await getDraft()).parents[child], parent, '積木無法移入函式中的迴圈');
   }
   await click('[data-program-run]');
-  await page.locator('.lesson-program-result[open]').waitFor();
+  await page.waitForFunction(() => document.querySelector('#block-program [data-program-feedback]').textContent);
+  assert.ok(await page.locator('#block-program [data-program-result]').isVisible(), '執行後看不到結果');
   assert.ok((await getDraft()).runs.some(run => run.passed), '學生組裝的函式未實際執行成功');
-  await page.locator('.lesson-program-result[open] button').first().click();
+  await click('[data-program-step]');
+  assert.ok(await page.locator('#block-program [data-program-player]').isVisible(), '逐步執行沒有開啟');
+  await click('[data-step-move="1"]');
+  assert.equal(await page.locator('#block-program [data-running]').count(), 1, '逐步執行沒有標出目前的積木');
+  await click('[data-step-close]');
   await click('[data-program-compare]');
   await page.locator('#block-program[data-program-passed]').waitFor();
 }

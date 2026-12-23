@@ -118,9 +118,9 @@
           taskActions: [
             go('開始排流程圖', `#${name}-source-container button`, `#${name}-ipo-msg[data-lesson-activity]`),
             ...(name === 'sel' ? [
-              go('開始 IPO 配對', '#sel-ipo-quiz select', runs),
+              go('開始配對', '#sel-ipo-quiz select', runs),
               go('更換成績，測另一種結果', '#sel-hw', '#sel-out[data-lesson-activity]:not([data-lesson-activity="both"])')
-            ] : [go('開始 IPO 配對', `#${name}-ipo-quiz select`, runs)]),
+            ] : [go('開始配對', `#${name}-ipo-quiz select`, runs)]),
             go('前往運算實驗', { seq: '#seq-a', sel: '#sel-hw', rep: '#iter-n' }[name])
           ],
           activity: activity(
@@ -133,9 +133,9 @@
             ] : [milestone(runs, name === 'seq' ? '算出平均數並核對預測' : '執行累加並核對預測',
               name === 'seq' ? '輸入兩個數，預測平均數，再按「計算」核對。' : '設定 N，預測總和，再按「計算」核對。')]),
             milestone(`#${name}-ipo-msg[data-lesson-activity]`, '完成輸入、處理、輸出的 IPO 配對',
-              '完成下方的「判斷 IPO」，再按「驗證配對」。'),
+              '在下方分出輸入、處理、輸出，再按「驗證配對」。'),
             milestone(`#${name}-flow-msg[data-lesson-activity]`, '排好流程圖並通過檢查',
-              '依序排列上方的流程圖，並檢查順序。')
+              '照執行的先後順序，逐一點選「待排積木」。')
           ]
         ) },
         { title: practiceTitle, anchors: [simulator], resume: true, flowHint: () => window.structureFlowHint(name),

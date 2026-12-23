@@ -19,7 +19,23 @@
     return actual === expected;
   }
 
+  // 找出哪幾格選錯：逐一比對選項組合的雜湊，不必在頁面放答案。回傳錯誤欄位的索引。
+  async function wrongFields(seal, fields) {
+    const options = fields.map(field => [...new Set(Array.from(field.options || [], option => option.value).filter(Boolean))]);
+    if (options.reduce((total, list) => total * list.length, 1) > 5000) return [];
+    const search = async picked => {
+      if (picked.length === options.length) return await verify(seal, picked.join(':')) ? picked : null;
+      for (const value of options[picked.length]) {
+        const found = await search([...picked, value]);
+        if (found) return found;
+      }
+      return null;
+    };
+    const answer = await search([]);
+    return answer ? fields.flatMap((field, index) => field.value === answer[index] ? [] : [index]) : [];
+  }
+
   const decodeFeedback = encoded => new TextDecoder().decode(Uint8Array.from(atob(encoded), char => char.charCodeAt(0)));
   const unavailable = '目前無法檢查。請用 HTTPS 或本機檔案重新開啟教材。';
-  window.QuizVerification = { shuffle, verify, decodeFeedback, unavailable };
+  window.QuizVerification = { shuffle, verify, wrongFields, decodeFeedback, unavailable };
 })();

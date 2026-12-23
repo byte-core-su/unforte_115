@@ -132,7 +132,8 @@
                 document.getElementById('accumulator-warmup').setAttribute('data-task-state', 'run');
                 window.LessonRoute?.showTask?.('#warm-results-heading');
             } else {
-                feedback.innerHTML = "<div class='text-rose-400 font-bold bg-rose-950/50 p-2 rounded mt-2 border border-rose-800'>❌ 邏輯不對喔！請檢查誰該遞增？誰該負責儲存總和？</div>";
+                const wrong = await window.QuizVerification.wrongFields(warmupSeal, fields);
+                feedback.innerHTML = "<div class='text-rose-400 font-bold bg-rose-950/50 p-2 rounded mt-2 border border-rose-800'>" + (wrong.length ? `第 ${wrong.map(index => index + 1).join('、')} 格再想想。` : '') + "每一輪先換下一個數字，再把它加進總和。</div>";
             }
         }
 

@@ -145,6 +145,29 @@
     return pages;
   }
 
+  const BADGES = {
+    firstRun: { icon: '🚀', name: '第一次跑成功', how: '讓自己排的程式通過一組測試' },
+    debugger: { icon: '🔧', name: '除錯高手', how: '執行失敗後，修改到通過' },
+    challenger: { icon: '💎', name: '挑戰者', how: '在挑戰模式排除用不到的積木' },
+    finish: { icon: '🏁', name: '抵達終點', how: '走完本課的闖關地圖' }
+  };
+
+  const lessonKey = () => `unforte:lesson:v1:${location.pathname}`;
+  // 活動可以把做到一半的內容存在本課紀錄裡，清除本課進度時會一起刪除。
+  const activityStore = {
+    read(name) {
+      if (demo) return undefined;
+      try { return JSON.parse(localStorage.getItem(lessonKey()))?.activities?.[name]; } catch { return undefined; }
+    },
+    write(name, value) {
+      if (demo) return;
+      try {
+        const record = JSON.parse(localStorage.getItem(lessonKey())) || {};
+        localStorage.setItem(lessonKey(), JSON.stringify({ ...record, activities: { ...record.activities, [name]: value } }));
+      } catch { /* 無法儲存時，活動仍可照常進行。 */ }
+    }
+  };
+
   function mountBook(title, progress, overview) {
     const book = document.createElement('div');
     book.className = 'lesson-book';
@@ -152,7 +175,8 @@
       <header class="lesson-book__top">
         <div>${overview ? `<a class="lesson-book__home" href="${escapeHtml(overview)}">課程總覽</a>` : ''}
           <strong>${escapeHtml(title)}</strong><span class="lesson-book__step" hidden></span></div>
-        <details class="lesson-book__progress"><summary>學習進度</summary></details>
+        <details class="lesson-book__progress"><summary>闖關地圖 <span class="lesson-book__energy" data-book-energy></span></summary></details>
+        <p class="lesson-book__toast" data-book-toast role="status"></p>
       </header>
       <div class="lesson-book__viewport" role="region" aria-label="教材內頁">
         <div class="lesson-book__surface"></div><div data-book-spacer aria-hidden="true"></div>
@@ -199,6 +223,9 @@
     const next = book.querySelector('[data-book-next]');
     const taskButton = book.querySelector('[data-book-task]');
     const counter = book.querySelector('[data-book-page]');
+    const energy = book.querySelector('[data-book-energy]');
+    const toast = book.querySelector('[data-book-toast]');
+    let toastTimer = 0;
     menu.append(progress);
     [...document.body.children].filter(element => !element.matches('script, link, style, footer, dialog'))
       .forEach(element => content.append(element));
@@ -235,6 +262,8 @@
       const label = `${page + 1} / ${pages.length}`;
       if (counter.textContent !== label) counter.textContent = label;
       counter.toggleAttribute('data-book-overflow', tall);
+      // 只有一頁時收起翻頁鈕，畫面上只留「下一步」。
+      book.toggleAttribute('data-book-single', pages.length === 1);
     }
     function pageAt(top) {
       const index = pages.findIndex(({ end }) => end > top);
@@ -247,6 +276,8 @@
       const oldTop = viewport.scrollTop;
       const wasScrollable = viewport.hasAttribute('data-book-scroll');
       size = Math.max(1, viewport.clientHeight);
+      // 積木工作檯依這個高度排成一頁，不必整頁捲動。
+      book.style.setProperty('--book-height', `${size}px`);
       const rect = content.getBoundingClientRect();
       const length = Math.max(1, Math.ceil(rect.height));
       const blocks = [];
@@ -372,6 +403,16 @@
         measure(false);
       },
       reset() { menu.open = false; page = 0; pages = [{ start: 0, end: 0 }]; measure(false); wave(); },
+      setEnergy([earned, total]) {
+        energy.textContent = `⚡ ${earned}／${total}`;
+        energy.setAttribute('aria-label', `已收集 ${earned} 格能量，共 ${total} 格`);
+      },
+      celebrate(message) {
+        clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.add('is-shown');
+        toastTimer = setTimeout(() => { toast.classList.remove('is-shown'); toast.textContent = ''; }, 3600);
+      },
       setStep(label) {
         stepLabel.textContent = label;
         stepLabel.hidden = !label;
@@ -411,7 +452,7 @@
     const steps = config.steps.map((step, index) => ({
       ...step, index, regions: [], parts: step.parts?.map(part => ({ ...part, regions: [] }))
     }));
-    const key = `unforte:lesson:v1:${location.pathname}`;
+    const key = lessonKey();
     const version = JSON.stringify(steps.map(({ title, anchors, optional }) => [title, anchors, Boolean(optional)]));
     function readSaved() {
       if (demo) return {};
@@ -453,6 +494,9 @@
     let hintsShown = 0;
     let ticked = [];
     let answer = '';
+    // 已達標的活動，重新整理後仍算完成。
+    let credit = validRoute && typeof route.credit === 'string' ? route.credit : '';
+    const badges = new Set(Array.isArray(saved.badges) ? saved.badges.filter(id => BADGES[id]) : []);
     const skipped = new Set();
     const answers = {};
     const viewedStep = () => steps[viewing ?? current];
@@ -464,7 +508,6 @@
     const nextPart = () => hasNextPart() ? viewedStep().parts[partIndex() + 1] : null;
     const previousPartButton = '<button type="button" data-action="previous-part">回看前一小步</button>';
     let flowDialog;
-    let flowTimer;
     let proofDialog;
     const proofs = window.LessonProofs;
 
@@ -574,36 +617,20 @@
         flowDialog = document.createElement('dialog');
         flowDialog.className = 'lesson-flow-hint';
         flowDialog.setAttribute('aria-labelledby', 'lesson-flow-hint-title');
-        flowDialog.setAttribute('aria-describedby', 'lesson-flow-hint-content lesson-flow-hint-timing');
+        flowDialog.setAttribute('aria-describedby', 'lesson-flow-hint-content lesson-flow-hint-note');
         flowDialog.innerHTML = `
           <form method="dialog" class="lesson-flow-hint__header">
             <h2 id="lesson-flow-hint-title">流程圖提示</h2>
             <button type="submit" autofocus>關閉</button>
           </form>
           <div id="lesson-flow-hint-content" data-flow-hint-content></div>
-          <p id="lesson-flow-hint-timing">剩餘 <strong data-flow-hint-seconds>5</strong> 秒。可再開啟查看。</p>`;
-        flowDialog.addEventListener('close', () => {
-          if (!flowDialog.open) clearTimeout(flowTimer);
-        });
+          <p id="lesson-flow-hint-note">慢慢看，看懂了再按「關閉」。看提示不會扣能量，也可以再打開。</p>`;
         document.body.append(flowDialog);
       }
       if (flowDialog.open) return;
-      clearTimeout(flowTimer);
       flowDialog.querySelector('[data-flow-hint-content]').innerHTML = content;
-      const countdown = flowDialog.querySelector('[data-flow-hint-seconds]');
-      countdown.textContent = '5';
       flowDialog.showModal();
       flowDialog.scrollTop = 0;
-      const endsAt = performance.now() + 5000;
-      function tick() {
-        if (!flowDialog.open) return;
-        const millisecondsLeft = endsAt - performance.now();
-        if (millisecondsLeft <= 0) { flowDialog.close(); return; }
-        const secondsLeft = Math.ceil(millisecondsLeft / 1000);
-        countdown.textContent = String(secondsLeft);
-        flowTimer = setTimeout(tick, Math.ceil(millisecondsLeft - (secondsLeft - 1) * 1000));
-      }
-      flowTimer = setTimeout(tick, 1000);
     }
 
     function reviewActions() {
@@ -625,10 +652,34 @@
       return { primary, next, program, shortcut: canShortcut ? stepLabel(program) : '' };
     }
 
+    function energyCount() {
+      const reached = finished ? steps.length : current;
+      const earned = steps.filter(({ index }) => index > 0 && !skipped.has(index) &&
+        ((index >= startAt && index < reached) || (makeupFirst && index >= secondStart))).length;
+      return [earned, steps.length - 1];
+    }
+    const creditKey = () => `${current}.${hasNextPart() && !steps[current].optional ? currentPart : 'end'}`;
+
+    function awardBadges() {
+      if (demo) return;
+      const earned = {
+        firstRun: document.querySelector('.block-program[data-program-successful-runs]:not([data-program-successful-runs="0"])'),
+        debugger: document.querySelector('.block-program[data-program-recovered]'),
+        challenger: document.querySelector('.block-program[data-program-challenge-passed]'),
+        finish: finished
+      };
+      const fresh = Object.keys(BADGES).filter(id => earned[id] && !badges.has(id));
+      if (!fresh.length) return;
+      fresh.forEach(id => badges.add(id));
+      save({ badges: [...badges] });
+      book?.celebrate(`獲得徽章：${fresh.map(id => `${BADGES[id].icon} ${BADGES[id].name}`).join('、')}`);
+      renderProgress();
+    }
+
     function saveRoute() {
       const part = steps[current].parts?.[currentPart]?.resume ? currentPart : undefined;
-      storageAvailable = save({ route: {
-        version, current, part, startAt, finished, skipped: [...skipped], answers, submitted: Boolean(ticked[0]),
+      storageAvailable = save({ energy: energyCount(), route: {
+        version, current, part, startAt, finished, ...(credit ? { credit } : {}), skipped: [...skipped], answers, submitted: Boolean(ticked[0]),
         ...(makeupFirst ? { makeupFirst } : {})
       } });
     }
@@ -710,11 +761,12 @@
         apply();
         updateCompletion();
         updateTaskAction();
+        awardBadges();
         book?.update();
       }, 300);
     }).observe(document.body, { childList: true, subtree: true, attributeFilter: [
       'data-lesson-activity', 'data-lesson-count', 'data-lesson-challenge', 'data-lesson-cases',
-      'data-program-passed', 'data-program-trial', 'data-program-two-runs', 'data-program-three-runs', 'data-program-successful-runs',
+      'data-program-passed', 'data-program-trial', 'data-program-two-runs', 'data-program-three-runs', 'data-program-successful-runs', 'data-program-recovered', 'data-program-challenge-passed',
       'data-task-state', 'data-program-guide'
     ] });
 
@@ -782,6 +834,12 @@
         book.setTask(done.textContent.trim(), () => done.click());
         return;
       }
+      if (!demo && !flowReview && !finished && viewing === null && step.index === 0 && previewReady && startButton) {
+        const warmup = guide?.querySelector('.lesson-route__entry');
+        if (startButton.disabled && warmup) book.setTask('先做暖身', () => showTask(warmup));
+        else book.setTask(startButton.disabled ? '' : makeupFirst ? '補做第一節' : '開始第一節', startButton.disabled ? undefined : () => startButton.click());
+        return;
+      }
       if (atEnd() || flowReview || viewing !== null || step.index === 0) {
         book.setTask('');
         return;
@@ -806,7 +864,7 @@
         return;
       }
       const checkpoint = (part?.activity || step.activity)?.selector;
-      if (step.response && !completion.hidden && (!checkpoint || document.querySelector(checkpoint))) {
+      if (step.response && !completion.hidden && (!checkpoint || credit === creditKey() || document.querySelector(checkpoint))) {
         const submission = new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4 &&
           completion.querySelector('[data-check]:not(:checked)');
         book.setTask(submission ? '前往繳交確認' : '填寫本步紀錄',
@@ -823,7 +881,7 @@
       const opening = viewedStep().index === 0 && !flowReview;
       const message = flowReview ? flowReview.feedback || '依照程式執行的順序排列流程圖。' : atEnd()
         ? '本節已完成。你可以下載完成證明，或回看已做過的步驟。' : opening
-          ? status?.textContent || (entryReady ? '準備好了就選擇要開始的課節。' : '先完成登記與找項次的暖身。')
+          ? status?.textContent || (entryReady ? `按「開始第一節」就出發。${secondStart > 1 && !makeupFirst && !finished ? '要上第二節，請翻到本步下一頁。' : ''}` : '先完成登記與找項次的暖身。')
           : completion.querySelector('.lesson-route__msg')?.textContent || part?.reviewTodo || part?.todo || step.todo || '';
       book.setHelp(message, !flowReview && !atEnd() && viewing === null ? part?.hints || step.hints || noHints : noHints,
         !flowReview && !atEnd() && Boolean(part?.flowHint || programFlow(part || step)),
@@ -899,6 +957,7 @@
         ? '請按「播放範例」，看完各段才能翻頁與開始上課。'
         : '示範未能載入。請重新整理頁面。';
       updateAssistant();
+      updateTaskAction();
     }
 
     function beginLesson(index, button) {
@@ -1069,6 +1128,8 @@
         const enabled = !flowReview && (index === destination ? finished : demo || state === 'done' || state === 'current');
         return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${!flowReview && index === displayed ? 'aria-current="step"' : ''} aria-label="${endpoint ? `${endpoint}，` : ''}${escapeHtml(title)}${optional ? '（選做）' : ''}，${status}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button></li>`;
       }).join('');
+      const [earned, total] = energyCount();
+      book?.setEnergy([earned, total]);
       progress.style.setProperty('--route-nodes', destination + 1);
       progress.innerHTML = `
         <ol class="lesson-route__nodes" role="list">${nodes}</ol>
@@ -1077,12 +1138,18 @@
           <p role="status">${flowReview ? '目前：流程圖排序複習' : atEnd() ? (startAt > 1 ? '已到終點，第二節完成' : '已到終點，本課完成') : viewing !== null ? `回看：${escapeHtml(viewedStep().title)}` : `目前：${escapeHtml(viewedStep().title)}`}</p>
           ${viewing !== null ? `<button type="button" data-action="resume">${finished ? '回到終點' : '回到目前步驟'}</button>` : ''}
         </div>
+        ${demo ? '' : `<div class="lesson-route__rewards">
+          <p><strong>能量 ${earned}／${total}</strong><span class="lesson-route__energy" aria-hidden="true">${Array.from({ length: total }, (_, index) => `<i${index < earned ? ' class="is-on"' : ''}></i>`).join('')}</span></p>
+          <ul role="list">${Object.entries(BADGES).map(([id, { icon, name, how }]) => `<li${badges.has(id) ? ' class="is-earned"' : ''}><span aria-hidden="true">${icon}</span> <strong>${name}</strong> <small>${badges.has(id) ? '已獲得' : how}</small></li>`).join('')}</ul>
+          <p class="lesson-route__session-note">每完成一步得 1 格能量。看提示、答錯重試都不扣能量。</p>
+        </div>`}
         ${makeupFirst ? '<p class="lesson-route__session-note">正在補做第一節。第二節已完成。</p>' : startAt > 1 && !atEnd()
           ? '<p class="lesson-route__session-note">從第二節開始。完成後可補做第一節。</p>' : ''}
         ${atEnd() ? '' : renderProofActions()}
         ${!demo && current > 0 && storageAvailable ? `<details class="lesson-route__saved">
           <summary>本機進度</summary>
-          <p>同一瀏覽器可接續步驟、文字答案和積木草稿。進行中的網頁活動重新開啟後可能要再做一次。</p>
+          <p>同一瀏覽器可接續步驟、文字答案和積木草稿。已達標的活動會保留，其他做到一半的活動重新開啟後可能要再做一次。</p>
+          ${window.LearningGuide?.overview ? `<p>重開機會清除紀錄的電腦，下課前請到<a href="${escapeHtml(window.LearningGuide.overview)}#progress-file">課程總覽下載進度檔</a>。</p>` : ''}
           <button type="button" data-action="restart">清除本課進度與草稿</button>
         </details>` : ''}`;
     }
@@ -1270,7 +1337,11 @@
       const wording = text => typeof text === 'function' ? text() : text;
       const criteria = [];
       if (activity) {
-        const passed = Boolean(document.querySelector(activity.selector));
+        // 積木實作修改後要重新比對；其他活動達標一次就保留。
+        const keeps = !activity.selector.includes('data-program');
+        const live = Boolean(document.querySelector(activity.selector));
+        if (live && keeps && !demo && credit !== creditKey()) { credit = creditKey(); saveRoute(); }
+        const passed = live || (keeps && credit === creditKey());
         for (const item of activity.criteria || [{ selector: activity.selector, label: activity.label || activity.pending }]) {
           criteria.push({ label: wording(item.label), done: passed || Boolean(document.querySelector(item.selector)), hint: item.pending || activity.pending });
         }
@@ -1365,6 +1436,7 @@
         }
         skipped.delete(current);
         advance();
+        if (!finished) book?.celebrate('⚡ 能量 +1');
       }
     }
     progress.addEventListener('click', handleClick);
@@ -1423,6 +1495,7 @@
       saveRoute();
       updateView();
       focusStep();
+      awardBadges();
     }
 
     resolve();
@@ -1529,5 +1602,5 @@
     if (resultOwner === simulator) programResult.querySelector('[data-result-previous]').hidden = false;
   }
 
-  window.LessonRoute = { start: startWhenReady, teacher, showTask, showProgramResult, markProgramResultPrevious };
+  window.LessonRoute = { activity: activityStore, start: startWhenReady, teacher, showTask, showProgramResult, markProgramResultPrevious };
 })();

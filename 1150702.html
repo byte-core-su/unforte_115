@@ -29,6 +29,13 @@
     <link rel="stylesheet" href="site-theme.css">
     <style>
         .ipo-followup { display: none; }
+        [id$="-ipo-msg"] { margin-inline-end: .75rem; }
+        [id$="-ipo-msg"] + button { flex: none; white-space: nowrap; }
+        /* 前兩步做完就收起，讓流程圖排序獨佔一頁。 */
+        html:not([data-teacher-route]) .l2-tab-content:has([id$="-ipo-msg"][data-lesson-activity]) .l2-demo-inputs { display: none; }
+        html:not([data-teacher-route]) .l2-tab-content:has([id$="-ipo-msg"][data-lesson-activity]) .l2-demo-columns { grid-template-columns: minmax(0, 1fr); }
+        .ipo-done { margin-bottom: .75rem; color: #047857; font-weight: 700; }
+        .ipo-plain { margin-bottom: .75rem; padding: .6rem .8rem; border-radius: .6rem; background: #fffbeb; color: #78350f; }
         [data-l2-progress]:empty { display: none; }
         [data-l2-review] .ipo-followup { display: block; }
         [data-l2-review] .l2-demo-inputs { display: none; }
@@ -78,10 +85,10 @@
                 <div class="l2-demo-columns grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <!-- 左欄：步驟一、二 -->
                     <div class="l2-demo-inputs space-y-8">
-                        <!-- 步驟一：IPO 實驗室 -->
+                        <!-- 步驟一：動手算算看 -->
                         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">1</span> 步驟一：IPO 運算實驗室
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">1</span> 步驟一：動手算算看
                             </h4>
                             <p class="lesson-question lesson-question--spaced" data-question-label="預測題">填入要計算的 <mark class="quiz-keyword">A 和 B</mark>。先在心裡估算平均，再按「計算」核對。</p>
                             <div class="flex flex-wrap items-center gap-2 mb-4 bg-slate-50 p-4 rounded-xl">
@@ -99,8 +106,9 @@
                         <!-- 步驟二：判斷 IPO -->
                         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" id="seq-ipo-quiz" data-book-unit>
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：判斷 IPO (輸入-處理-輸出)
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：分出輸入、處理、輸出（IPO）
                             </h4>
+                            <p class="ipo-plain"><strong>白話說：</strong>程式像果汁機。放進水果是「輸入」，攪打是「處理」，倒出果汁是「輸出」。三個英文字的字首合起來就叫 IPO。</p>
                             <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的平均數實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「驗證配對」。</p>
                             <div class="space-y-3 text-sm">
                                 <div class="flex flex-wrap gap-2 justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
@@ -140,6 +148,7 @@
 
                     <!-- 右欄：步驟三 -->
                     <div id="seq-ipo-followup" class="ipo-followup space-y-8">
+                        <p class="ipo-done">✅ 步驟一、步驟二都完成了，接著排流程圖。</p>
                         <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 shadow-sm h-full flex flex-col">
                             <details id="seq-ipo-reference" class="lesson-reference mb-6">
                                 <summary>查看 IPO 與虛擬碼對照</summary>
@@ -185,10 +194,10 @@
                 <div class="l2-demo-columns grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <!-- 左欄：步驟一、二 -->
                     <div class="l2-demo-inputs space-y-8">
-                        <!-- 步驟一：IPO 實驗室 -->
+                        <!-- 步驟一：動手算算看 -->
                         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">1</span> 步驟一：IPO 運算實驗室
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">1</span> 步驟一：動手算算看
                             </h4>
                             <p class="lesson-question lesson-question--spaced" data-question-label="預測題">在下方填入<mark class="quiz-keyword">三項成績</mark>，先在心裡猜會不會及格，再按「判斷成績」。<mark class="quiz-keyword">及格和不及格各試一次</mark>。</p>
                             <div class="space-y-3 mb-4 bg-slate-50 p-4 rounded-xl text-sm font-medium text-slate-600">
@@ -207,7 +216,7 @@
                         <!-- 步驟二：判斷 IPO -->
                         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" id="sel-ipo-quiz" data-book-unit hidden>
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：判斷 IPO (輸入-處理-輸出)
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：分出輸入、處理、輸出（IPO）
                             </h4>
                             <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的成績實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「驗證配對」。</p>
                             <div class="space-y-3 text-sm">
@@ -248,6 +257,7 @@
 
                     <!-- 右欄：步驟三 -->
                     <div id="sel-ipo-followup" class="ipo-followup space-y-8">
+                        <p class="ipo-done">✅ 步驟一、步驟二都完成了，接著排流程圖。</p>
                         <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 shadow-sm h-full flex flex-col">
                             <details id="sel-ipo-reference" class="lesson-reference mb-6">
                                 <summary>查看 IPO 與虛擬碼對照</summary>
@@ -295,10 +305,10 @@
                 <div class="l2-demo-columns grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <!-- 左欄：步驟一、二 -->
                     <div class="l2-demo-inputs space-y-8">
-                        <!-- 步驟一：IPO 實驗室 -->
+                        <!-- 步驟一：動手算算看 -->
                         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">1</span> 步驟一：IPO 運算實驗室
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">1</span> 步驟一：動手算算看
                             </h4>
                             <p class="lesson-question lesson-question--spaced" data-question-label="預測題">填入要加到的 <mark class="quiz-keyword">N</mark>。先在心裡估算<mark class="quiz-keyword">從 1 加到 N 的總和</mark>，再按「計算」核對。</p>
                             <div class="flex items-center gap-3 mb-4 bg-slate-50 p-4 rounded-xl">
@@ -315,7 +325,7 @@
                         <!-- 步驟二：判斷 IPO -->
                         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" id="rep-ipo-quiz" data-book-unit>
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
-                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：判斷 IPO (輸入-處理-輸出)
+                                <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：分出輸入、處理、輸出（IPO）
                             </h4>
                             <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的累加實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「驗證配對」。</p>
                             <div class="space-y-3 text-sm">
@@ -356,6 +366,7 @@
 
                     <!-- 右欄：步驟三 -->
                     <div id="rep-ipo-followup" class="ipo-followup space-y-8">
+                        <p class="ipo-done">✅ 步驟一、步驟二都完成了，接著排流程圖。</p>
                         <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 shadow-sm h-full flex flex-col">
                             <details id="rep-ipo-reference" class="lesson-reference mb-6">
                                 <summary>查看 IPO 與虛擬碼對照</summary>
@@ -483,6 +494,7 @@
             if(tab === 'sel') initSelGame();
             if(tab === 'rep') initRepGame();
             setNumericExercise(tab);
+            restoreL2(tab);
         }
 
         function shuffleFlowItems(count) {
@@ -493,6 +505,45 @@
             }
             if (items.every((id, index) => id === index + 1)) items.push(items.shift());
             return items;
+        }
+
+        const explainFlow = (label, position, hints) => `「${label}」還不能放在第 ${position + 1} 格。${hints[position]}`;
+
+        // 重新整理後，接回步驟一的數字、步驟二的配對和流程圖。
+        const l2Fields = { seq: ['seq-a', 'seq-b'], sel: ['sel-hw', 'sel-test', 'sel-daily'], rep: ['iter-n'] };
+        const l2Output = kind => document.getElementById(kind === 'rep' ? 'iter-out' : `${kind}-out`);
+        const l2Activity = () => window.LessonRoute?.activity;
+        function saveL2(kind, patch) {
+            const store = l2Activity();
+            if (!store) return;
+            store.write(`l2-${kind}`, { ...store.read(`l2-${kind}`), ...patch });
+        }
+        function saveL2Trial(kind) {
+            const out = l2Output(kind);
+            if (!out.hasAttribute('data-lesson-activity')) return;
+            saveL2(kind, { numbers: l2Fields[kind].map(id => document.getElementById(id).value),
+                output: out.textContent, tried: out.getAttribute('data-lesson-activity') });
+        }
+        function restoreL2(kind) {
+            const saved = l2Activity()?.read(`l2-${kind}`);
+            if (!saved) return;
+            if (Array.isArray(saved.numbers)) {
+                l2Fields[kind].forEach((id, index) => { document.getElementById(id).value = saved.numbers[index]; });
+                const out = l2Output(kind);
+                out.textContent = saved.output;
+                out.setAttribute('data-lesson-activity', saved.tried);
+                if (kind === 'sel') showSelectionTrialProgress();
+            }
+            if (Array.isArray(saved.ipo)) {
+                ['input', 'proc', 'out'].forEach((role, index) => { document.getElementById(`sel-${kind}-${role}`).value = saved.ipo[index]; });
+                const message = document.getElementById(`${kind}-ipo-msg`);
+                message.textContent = '✅ 已配對完成。';
+                message.setAttribute('data-lesson-activity', '');
+            }
+            if (Array.isArray(saved.flow)) {
+                const place = { seq: tryPlaceSeqItem, sel: tryPlaceSelItem, rep: tryPlaceRepItem }[kind];
+                saved.flow.forEach(id => place(id));
+            }
         }
 
         function clearFlowFeedback(tab) {
@@ -535,14 +586,14 @@
             
             const msg = document.getElementById('seq-flow-msg');
             if(v) {
-                cSeq = cSeq.filter(x=>x!==id); tSeq.push(id);
+                cSeq = cSeq.filter(x=>x!==id); tSeq.push(id); saveL2('seq', { flow: tSeq });
                 msg.textContent="✅ 正確！請繼續排下一個。"; msg.className="text-sm font-bold text-emerald-600";
                 if(tSeq.length===6) {
                     finishFlow("seq", "開始平均數實作");
                 }
                 renderSeqGame();
             } else {
-                msg.textContent="❌ 順序不對！請再想一下步驟。"; msg.className="text-sm font-bold text-rose-500";
+                msg.textContent=explainFlow(seqData[id], len, ["程式要先有「開始」。","先把 A 和 B 都讀進來。","先把 A 和 B 都讀進來。","兩個數都有了，接著該算什麼？","算好了，接著要讓人看到結果。","最後用「結束」收尾。"]); msg.className="text-sm font-bold text-rose-500";
             }
         }
         function renderSeqGame() {
@@ -600,6 +651,18 @@
             }
         }
 
+        const ipoRows = ['輸入', '處理', '輸出'];
+        const ipoQuestions = ['哪個動作是把資料交給程式？', '哪個動作是在計算或判斷？', '哪個動作是讓人看到結果？'];
+        // 說出是哪一列要再想，並用問句提示方向，不直接給答案。
+        async function explainIpo(kind, fields) {
+            const texts = fields.map(field => field.selectedOptions[0].textContent.trim());
+            const repeated = texts.find((text, index) => texts.indexOf(text) !== index);
+            if (repeated) return `「${repeated}」選了兩次。三列要各選一個不同的動作。`;
+            const wrong = await window.QuizVerification.wrongFields(ipoSeals[kind], fields);
+            if (!wrong.length) return '還有動作放錯列，請再想想每一列在做什麼。';
+            return `「${wrong.map(index => ipoRows[index]).join('」和「')}」再想想：${ipoQuestions[wrong[0]]}`;
+        }
+
         async function checkSeqIPO() {
             const inEl = document.getElementById('sel-seq-input');
             const procEl = document.getElementById('sel-seq-proc');
@@ -612,9 +675,11 @@
             if (valid === null) return;
             if (valid) {
                 msg.textContent = "✅ 循序結構的輸入、處理和輸出都配對正確。";
+                saveL2('seq', { ipo: [inEl.value, procEl.value, outEl.value] });
                 msg.className = "text-xs font-bold text-emerald-600 animate-pulse";
                 
                 msg.setAttribute('data-lesson-activity', '');
+                window.LessonRoute?.showTask?.('#seq-source-container button');
                 if (!l2Completed.seq) {
                     l2Completed.seq = true;
                     try { localStorage.setItem('unforte115_l2seq', 'true'); } catch(e){}
@@ -622,7 +687,7 @@
                     if(markSeq) markSeq.innerText = '✅';
                 }
             } else {
-                msg.textContent = "配對有誤，請再仔細思考！";
+                msg.textContent = await explainIpo('seq', [inEl, procEl, outEl]);
                 msg.className = "text-xs font-bold text-rose-500";
             }
         }
@@ -663,13 +728,13 @@
             if(!msg) return;
 
             if (v) {
-                cSel = cSel.filter(x=>x!==id); tSel.push(id);
+                cSel = cSel.filter(x=>x!==id); tSel.push(id); saveL2('sel', { flow: tSel });
                 msg.textContent="✅ 正確！請繼續排下一個。"; msg.className="text-sm font-bold text-emerald-600";
                 if(tSel.length===10) { 
                     finishFlow("sel", "開始及格判斷實作");
                 }
                 renderSelGame();
-            } else { msg.textContent="❌ 順序不對喔！別忘了要由上到下符合邏輯。"; msg.className="text-sm font-bold text-rose-500"; }
+            } else { msg.textContent=explainFlow(selDataGame[id], len, ["程式要先有「開始」。","先把三項成績都讀進來。","先把三項成績都讀進來。","先把三項成績都讀進來。","成績都有了，接著算學期成績。","算好後先顯示學期成績。","接著要用條件判斷。","先放條件成立時要做的事。","再放條件不成立時要做的事。","最後用「結束」收尾。"]); msg.className="text-sm font-bold text-rose-500"; }
         }
         function renderSelGame() {
             const src = document.getElementById('sel-source-container');
@@ -716,9 +781,11 @@
             if (valid === null) return;
             if (valid) {
                 msg.textContent = "✅ 選擇結構的輸入、處理和輸出都配對正確。";
+                saveL2('sel', { ipo: [inEl.value, procEl.value, outEl.value] });
                 msg.className = "text-xs font-bold text-emerald-600 animate-pulse";
                 
                 msg.setAttribute('data-lesson-activity', '');
+                window.LessonRoute?.showTask?.('#sel-source-container button');
                 if (!l2Completed.sel) {
                     l2Completed.sel = true;
                     try { localStorage.setItem('unforte115_l2sel', 'true'); } catch(e){}
@@ -726,7 +793,7 @@
                     if(markSel) markSel.innerText = '✅';
                 }
             } else {
-                msg.textContent = "配對有誤，請再想想計算與輸出的關係！";
+                msg.textContent = await explainIpo('sel', [inEl, procEl, outEl]);
                 msg.className = "text-xs font-bold text-rose-500";
             }
         }
@@ -740,6 +807,7 @@
             }
             out.textContent = `(${a} + ${b}) ÷ 2 = ${(a + b) / 2}`;
             out.setAttribute('data-lesson-activity', '');
+            saveL2Trial('seq');
         }
 
         function showSelectionTrialProgress(nextCaseReady = false) {
@@ -748,7 +816,7 @@
             const messages = {
                 pass: `已測 1／2 種。已測及格。${nextAction}測出不及格。`,
                 fail: `已測 1／2 種。已測不及格。${nextAction}測出及格。`,
-                both: '已測 2／2 種。及格與不及格都已測過。接著做下方的「判斷 IPO」。'
+                both: '已測 2／2 種。及格與不及格都已測過。接著在下方分出輸入、處理、輸出。'
             };
             document.getElementById('sel-trial-progress').textContent = messages[tried] || '已測 0／2 種。及格、不及格都還沒測過。';
             document.getElementById('sel-ipo-quiz').hidden = tried !== 'both' && !window.TeacherDemo?.isOn();
@@ -768,6 +836,7 @@
             out.setAttribute('data-lesson-activity', previous && previous !== result ? 'both' : result);
             out.innerHTML = `計算總分：${s.toFixed(1)}分 ➔ <strong class='${s>=60?'text-emerald-600':'text-rose-600'} text-lg ml-1'>${s>=60?'及格 🎉':'不及格 😢'}</strong>`;
             showSelectionTrialProgress();
+            saveL2Trial('sel');
         }
 
         // --- Repetition Game ---
@@ -803,13 +872,13 @@
             if(!msg) return;
 
             if (v) {
-                cRep = cRep.filter(x=>x!==id); tRep.push(id);
+                cRep = cRep.filter(x=>x!==id); tRep.push(id); saveL2('rep', { flow: tRep });
                 msg.textContent="✅ 正確！請繼續排下一個。"; msg.className="text-sm font-bold text-emerald-600";
                 if(tRep.length===9) { 
                     finishFlow("rep", "開始累加實作");
                 }
                 renderRepGame();
-            } else { msg.textContent="❌ 順序不對喔！請再確認設定與運算的先後次序。"; msg.className="text-sm font-bold text-rose-500"; }
+            } else { msg.textContent=explainFlow(repDataGame[id], len, ["程式要先有「開始」。","先準備好 N、數字和總和。","先準備好 N、數字和總和。","先準備好 N、數字和總和。","都準備好了，接著開始重複。","每一輪先讓數字加 1。","數字變了，再把它加進總和。","重複做完才顯示總和。","最後用「結束」收尾。"]); msg.className="text-sm font-bold text-rose-500"; }
         }
         function renderRepGame() {
             const src = document.getElementById('rep-source-container');
@@ -856,9 +925,11 @@
             if (valid === null) return;
             if (valid) {
                 msg.textContent = "✅ 重複結構的輸入、處理和輸出都配對正確。";
+                saveL2('rep', { ipo: [inEl.value, procEl.value, outEl.value] });
                 msg.className = "text-xs font-bold text-emerald-600 animate-pulse";
                 
                 msg.setAttribute('data-lesson-activity', '');
+                window.LessonRoute?.showTask?.('#rep-source-container button');
                 if (!l2Completed.rep) {
                     l2Completed.rep = true;
                     try { localStorage.setItem('unforte115_l2rep', 'true'); } catch(e){}
@@ -866,7 +937,7 @@
                     if(markRep) markRep.innerText = '✅';
                 }
             } else { 
-                msg.textContent = "配對有誤，請再仔細核對「處理 (Process)」！"; 
+                msg.textContent = await explainIpo('rep', [inEl, procEl, outEl]);
                 msg.className = "text-xs font-bold text-rose-500";
             }
         }
@@ -879,6 +950,7 @@
             if(n<=0) { outEl.innerHTML="<strong class='text-rose-600'>錯誤：請輸入大於 0 的整數！</strong>"; return; }
             outEl.setAttribute('data-lesson-activity', '');
             outEl.innerHTML = `1加到${n}的總和: <strong class='text-rose-600 text-lg ml-1'>${(1+n)*n/2}</strong>`;
+            saveL2Trial('rep');
         }
         window.structureFlowHint = function (structure) {
             const node = (label, kind = 'step') => `<div class="lesson-flow-hint__node is-${kind}">${label}</div>`;

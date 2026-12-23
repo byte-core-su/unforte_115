@@ -179,7 +179,7 @@
                 
                 renderPuzzle1(); 
             } else {
-                fb.innerHTML = '<span class="text-rose-400">❌ 順序似乎不對喔，再檢查看看邏輯！</span>';
+                fb.innerHTML = `<span class="text-rose-400">第 ${puz1Target.findIndex((val, index) => val !== currentCorrectArray[index]) + 1} 塊的位置不對。想想輪到它時，前面該準備好什麼？</span>`;
                 fb.classList.remove('hidden');
                 setTimeout(() => fb.classList.add('hidden'), 3000);
             }
@@ -284,7 +284,7 @@
                 renderPuzzle2();
                 document.getElementById('route-draw-code-heading').focus();
             } else {
-                fb.innerHTML = '<span class="text-rose-400">❌ 順序似乎不對喔，再檢查看看邏輯！</span>';
+                fb.innerHTML = `<span class="text-rose-400">第 ${puz2Target.findIndex((val, index) => val !== currentCorrectArray[index]) + 1} 塊的位置不對。想想輪到它時，前面該準備好什麼？</span>`;
                 fb.classList.remove('hidden');
                 setTimeout(() => fb.classList.add('hidden'), 3000);
             }

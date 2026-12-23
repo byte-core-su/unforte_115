@@ -607,3 +607,12 @@ summary.lesson-question { display: list-item; }
   .adaptive-practice { padding: 0 1rem; }
   .adaptive-practice__choices { grid-template-columns: 1fr; }
 }
+.course-overview__energy { padding: .05rem .5rem; border-radius: 999px; background: #fef3c7; color: #78350f; font-weight: 700; }
+.course-overview__progress { margin-block: 0 1.5rem; padding: 1rem 1.25rem; border: 1px solid #f3d38a; border-radius: .85rem; background: #fffbeb; color: #451a03; line-height: 1.7; }
+.course-overview__progress h2 { margin: 0 0 .3rem; font-size: 1.2rem; font-weight: 800; }
+.course-overview__progress p { margin: .3rem 0; }
+.course-overview__rank { font-weight: 750; }
+.course-overview__progress-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin-block: .6rem; }
+.course-overview__progress-actions button { min-height: 2.6rem; padding: .35rem .9rem; border: 1px solid #92400e; border-radius: .55rem; background: #92400e; color: #fff; font-weight: 700; cursor: pointer; }
+.course-overview__progress-actions label { font-weight: 700; }
+.course-overview__progress-actions input { max-width: 100%; margin-inline-start: .3rem; font-weight: 400; }

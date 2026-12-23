@@ -108,6 +108,7 @@
     resetNumber, resetTotal, addNumbers,
     report: state => {
       if (!state.rows.length) throw new Error('請先執行累加，再顯示總和。');
+      if (state.n === undefined) throw new Error('還不知道要加到多少。請先放「讀取輸入值，存入 N」。');
       state.text = `1 加到 ${state.n} 的總和是 ${state.total}`;
     }
   }, [example('只加一個數', { n: 1 }), example('加五個數', { n: 5 })],
@@ -126,6 +127,7 @@
   const shuffleTask = practice(task({
     setup: state => { state.source = [...state.input.data]; state.shuffled = []; },
     pick: state => {
+      if (!state.source) throw new Error('還沒有牌可以抽。請先放「建立原牌堆，清空新牌堆」。');
       if (!state.source.length) throw new Error('原牌堆已經沒有牌。');
       state.index = Math.floor(Math.random() * state.source.length);
     },
@@ -156,7 +158,11 @@
   const tasks = {
     '1150701.html': task({
       flag: shape,
-      move: state => { move(state, 10); state.rows.push([state.points.at(-1)[0]]); },
+      move: state => {
+        if (!state.points) throw new Error('程式還不知道什麼時候開始。請先放黃色的「當綠旗被點擊」，再接「移動 10 點」。');
+        move(state, 10);
+        state.rows.push([state.points.at(-1)[0]]);
+      },
       say: state => { state.text = '出發！'; }
     }, [example('綠旗測試', {})], state => state.rows[0]?.[0] === 10, ['移動後的 x 座標']),
 
@@ -166,6 +172,7 @@
       loop: addNumbers,
       calculate: state => {
         if (!state.rows.length) throw new Error('請先從 1 累加到 N，再用總和除以 N。');
+        if (state.n === undefined) throw new Error('還不知道 N 是多少，算不出平均。請先放「讀取輸入值，存入 N」。');
         state.mean = state.total / state.n;
       },
       report: state => {
@@ -701,6 +708,76 @@
     }, { [loopId]: ['increment', 'accumulate'] }, { addition: addition('accumulate'),
       pass: state => config.pass(state) && state.rows.every(([number, total], index) =>
         number === index + 1 && total === (index + 1) * (index + 2) / 2) });
+  }
+  // 新手鷹架：變數多的題目先備好其他變數，學生只需親手建立最關鍵的一個。
+  const presetExcept = (config, own) => {
+    config.presetVariables = config.variables.filter(name => name !== own);
+  };
+  presetExcept(tasks['1150702.html'], 'N');
+  presetExcept(branchTask, '總分');
+  tasks['1150701.html'].coach = { order: ['flag', 'move'], steps: {
+    flag: '先放開始的積木。點一下黃色的「[[當綠旗被點擊]]」。',
+    move: '再告訴角色要做什麼。點一下藍色的「[[移動 10 點]]」。',
+    order: '順序反了。程式從上往下做，請先點「移動 10 點」，再點「當綠旗被點擊」，兩塊就會[[交換位置]]。',
+    run: '程式排好了。按「[[執行本組]]」，看看角色會怎樣。',
+    compare: '角色動了。最後按「[[比對檢查]]」，確認結果正確。'
+  } };
+  const plainTalk = {
+    '1150701.html': '「當綠旗被點擊」像起跑的槍聲，聽到後才開始做下面的動作。',
+    '1150702.html': '變數像貼了名字的盒子，用來放會改變的數。「總和」盒子每一輪都多放進一個數。',
+    '1150703.html': '迴圈像繞操場，每一圈都做同樣的動作：走一段，再轉個彎。',
+    '1150704.html': '「長度」像愈接愈長的繩子，每走一段就再接長一點。',
+    '1150705.html': '函式像蓋印章：先刻好一個圖形，之後要用就蓋一次。',
+    '1150706.html': '參數像點飲料時說的甜度和冰塊。做法相同，說的數不同，成品就不同。',
+    '1150801.html': '循序搜尋像在一排置物櫃找東西，從第 1 格開始開，找到就停。',
+    '1150802.html': '清單像一排編號的座位，索引就是座號。說出座號，就知道輪到哪個音。',
+    '1150803.html': '算總和像用一個存錢筒，每看到一筆就投進去，最後再除以筆數。',
+    '1150804.html': '像從籤筒抽籤。抽出的籤不放回去，就不會重複抽到。',
+    '1150805.html': '像排隊時相鄰兩人比身高，左邊比較高就交換位置。',
+    '1150806.html': '像分組做海報，每人負責一件事，再由組長依序請大家完成。'
+  };
+  for (const [page, text] of Object.entries(plainTalk)) tasks[page].plainTalk = text;
+  // 逐步執行時要顯示的資料：[名稱, 狀態欄位或取值函式]。
+  const size = key => state => state[key]?.length;
+  const position = state => state.index === undefined ? undefined : state.index + 1;
+  const watches = [
+    [sequenceAverage, [['A', 'a'], ['B', 'b'], ['平均數', 'mean']]],
+    [branchTask, [['作業', 'hw'], ['測驗', 'test'], ['平時', 'daily'], ['總分', 'score'], ['結果', 'outcome']]],
+    [repeatTask, [['N', 'n'], ['數字', 'number'], ['總和', 'total']]],
+    [shuffleTask, [['項次', position], ['原牌堆', 'source'], ['新牌堆', 'shuffled']]],
+    [tasks['1150701.html'], [['x 座標', state => state.points?.at(-1)[0]]]],
+    [tasks['1150702.html'], [['N', 'n'], ['數字', 'number'], ['總和', 'total'], ['平均', 'mean'], ['結果', 'branch']]],
+    [tasks['1150703.html'], [['邊數', 'edges'], ['每次轉角', 'angle']]],
+    [tasks['1150704.html'], [['長度', 'length']]],
+    [tasks['1150705.html'], [['N', 'edges'], ['X', 'copies']]],
+    [tasks['1150706.html'], [['邊數', 'edges'], ['圖形數', 'copies'], ['筆跡寬度', 'width']]],
+    [tasks['1150801.html'], [['位置', 'index'], ['找到的位置', 'found']]],
+    [tasks['1150802.html'], [['索引', 'index'], ['音符清單', 'melody']]],
+    [tasks['1150803.html'], [['總和', 'total'], ['平均', 'average']]],
+    [tasks['1150804.html'], [['項次', position], ['候選人數', size('pool')], ['已選清單', 'chosen']]],
+    [tasks['1150805.html'], [['待排序清單', 'values']]],
+    [tasks['1150806.html'], [['裝備庫件數', size('inventory')], ['待分配清單', 'deck'], ['小隊裝備', 'team'], ['對手裝備', 'enemy']]]
+  ];
+  for (const [config, watch] of watches) config.watch = watch;
+
+  // 挑戰模式的干擾積木：看起來合理，但本題用不到。預設不出現。
+  const decoy = (category, label) => ({ view: [category, 'stack', label], decoy: true });
+  const decoys = {
+    '1150701.html': [['motion', '右轉 {90} 度'], ['motion', '移動 {-10} 點']],
+    '1150702.html': [['variable', '變數 [總和] 設為 {N}'], ['variable', '變數 [平均] 設為 {總和 × N}']],
+    '1150703.html': [['variable', '變數 [每次轉角] 設為 {180 ÷ 邊數}'], ['motion', '左轉 {90} 度']],
+    '1150704.html': [['variable', '變數 [長度] 設為 {0}'], ['motion', '右轉 {45} 度']],
+    '1150705.html': [['motion', '右轉 {360 ÷ N} 度'], ['pen', '停筆']],
+    '1150706.html': [['variable', '變數 [圖形數] 設為 {邊數}'], ['pen', '停筆']],
+    '1150801.html': [['variable', '變數 [位置] 設為 {0}'], ['list', '刪除 [清單] 的第 {位置} 項']],
+    '1150802.html': [['variable', '變數 [索引] 設為 {0}'], ['music', '演奏音符 {清單第 1 項}']],
+    '1150803.html': [['variable', '變數 [總和] 設為 {目前項目}'], ['looks', '說出 {清單的長度}']],
+    '1150804.html': [['list', '刪除 [已選] 的第 {項次} 項'], ['variable', '變數 [項次] 設為 {隨機取數 1 到 30}']],
+    '1150805.html': [['list', '刪除 [待排序清單] 的第 {1} 項'], ['list', '打亂 [待排序清單] 的順序']],
+    '1150806.html': [['list', '清空 [待分配清單]'], ['list', '複製 [小隊裝備] 到 [對手裝備]']]
+  };
+  for (const [page, list] of Object.entries(decoys)) {
+    tasks[page].decoys = Object.fromEntries(list.map(([category, label], index) => [`decoy${index + 1}`, decoy(category, label)]));
   }
   makeAccumulator(repeatTask, 'addNumbers');
   makeAccumulator(tasks['1150702.html'], 'loop');

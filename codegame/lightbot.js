@@ -155,6 +155,9 @@
         }
         if (!['ready', 'running'].includes(machine.status)) reset();
         if (machine.status === 'ready') {
+            usedLight = false;
+            missedLight = null;
+            turnedOff = null;
             entry().attempts++;
             updateRecord();
             save();
@@ -168,14 +171,31 @@
         if (item.attempts >= 3) { const tip = $('level-tip').closest('details'); if (tip) tip.open = true; return '試了好幾次還沒過關：看看上方「關卡提示」，或改用「單步」找出機器人第一個走錯的地方。'; }
         return '';
     }
+    // 說明第一個點燈落空的位置，讓學生知道要從哪一格開始改。
+    function unfinishedHint(snapshot) {
+        const where = ({ section, index }) => `${section === 'main' ? '主程式' : section.toUpperCase()}第 ${index + 1} 格`;
+        if (!usedLight) return '程式裡還沒有執行「點燈」。走到藍色格子後，要放一張「點燈」。';
+        if (turnedOff) return `${where(turnedOff)}又點了一次同一盞燈，燈就熄了。每盞燈點一次就好。`;
+        if (missedLight) return `${where(missedLight)}「點燈」時，機器人還沒站在藍色格子上。想想前面還要走幾格？`;
+        return '點亮的燈都對了，繼續往下一個藍色格子排動作。';
+    }
+    let usedLight = false;
+    let missedLight = null;
+    let turnedOff = null;
     function executeStep() {
+        const litBefore = machine.snapshot().lit.length;
         const before = machine.robot.direction;
         const snapshot = machine.step(); renderer.set(level, snapshot, true, Math.min(650, Number($('run-speed').value) * .65)); updateBoard(); renderPrograms();
+        if (snapshot.last?.command === 'light') {
+            usedLight = true;
+            if (snapshot.lit.length === litBefore) missedLight ??= { section: snapshot.last.section, index: snapshot.last.index };
+            if (snapshot.lit.length < litBefore) turnedOff ??= { section: snapshot.last.section, index: snapshot.last.index };
+        }
         if (snapshot.status === 'won') {
             stop(); const item = entry(), count = Object.values(item.programs).reduce((sum, list) => sum + list.length, 0); if (!item.completed) item.completedAt = new Date().toISOString(); item.completed = true;
             if (item.bestCommands === null || count < item.bestCommands) { item.bestCommands = count; item.bestProgram = copyPrograms(item.programs); } item.lastRun = { status: 'won', steps: snapshot.steps }; collectTime(); save(); renderNav(); updateRecord(); status(`過關！${level.goals.length} 個目標全部亮起，共執行 ${snapshot.steps} 步。`, 'won');
         } else if (snapshot.status === 'ended' || snapshot.status === 'limit') {
-            stop(); entry().lastRun = { status: snapshot.status, steps: snapshot.steps }; save(); status((snapshot.status === 'limit' ? '已執行 10,000 步仍未完成，程式已停止。請檢查迴圈。' : `程式執行完畢，還有 ${level.goals.length - snapshot.lit.length} 個目標未點亮。`) + (stuckHint() ? ` ${stuckHint()}` : ''), 'warning');
+            stop(); entry().lastRun = { status: snapshot.status, steps: snapshot.steps }; save(); status((snapshot.status === 'limit' ? '已執行 10,000 步仍未完成，程式已停止。請檢查迴圈。' : `程式執行完畢，還有 ${level.goals.length - snapshot.lit.length} 個目標未點亮。${unfinishedHint(snapshot)}`) + (stuckHint() ? ` ${stuckHint()}` : ''), 'warning');
         } else {
             const turn = ['left', 'right'].includes(snapshot.last.command) ? `（朝${['東', '南', '西', '北'][before]} → 朝${['東', '南', '西', '北'][snapshot.robot.direction]}）` : '';
             status(snapshot.last?.reason || `執行 ${snapshot.last.section === 'main' ? '主程式' : snapshot.last.section.toUpperCase()} 第 ${snapshot.last.index + 1} 格：${actions[snapshot.last.command][1]}${turn}`);

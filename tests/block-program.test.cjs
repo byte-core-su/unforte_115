@@ -754,3 +754,53 @@ test('duel palette reading order cannot pass and its reference appears after a v
   assert.equal(second.flags.has('data-program-passed'), true);
   assert.match(second.root.querySelector('[data-program-comparison]').innerHTML, /查看參考積木順序/);
 });
+
+test('beginner mistakes always get a Chinese explanation, never a raw script error', () => {
+  const run = (config, blocks, input) => {
+    const { task } = config.assembly(config, { blocks: config.goal, variables: config.variables });
+    return window.BlockProgram.execute(task, blocks, input, task.variables, task.branch?.solution, task.addition?.solution, {});
+  };
+  assert.match(run(window.BlockProgramTasks['1150701.html'], ['move'], {}).error, /當綠旗被點擊/);
+  assert.match(run(window.BlockProgramTasks['1150701.html'], ['move', 'flag'], {}).error, /當綠旗被點擊/);
+  assert.match(run(window.BlockProgramPractice['shuffle-block-program'], ['pick'], { data: [1, 2] }).error, /建立原牌堆/);
+  for (const [id, config] of Object.entries({ ...window.BlockProgramTasks, ...window.BlockProgramPractice })) {
+    const { task } = config.assembly(config, { blocks: config.goal, variables: config.variables });
+    const operands = task.values?.solution || task.addition?.solution;
+    for (const { values } of task.cases) for (let offset = 0; offset < task.goal.length; offset++) {
+      const rotated = [...task.goal.slice(offset), ...task.goal.slice(0, offset)];
+      for (let size = 1; size <= rotated.length; size++) {
+        const result = window.BlockProgram.execute(task, rotated.slice(0, size), values, task.variables, task.branch?.solution, operands, {});
+        assert.doesNotMatch(String(result.error || result.text), /undefined|NaN|null|Cannot/, `${id} ${rotated.slice(0, size)}`);
+      }
+    }
+  }
+});
+
+test('step-by-step records replay the same run, blame the failing block, and reject decoys', () => {
+  for (const [id, config] of Object.entries({ ...window.BlockProgramTasks, ...window.BlockProgramPractice })) {
+    const { task } = config.assembly(config, { blocks: config.goal, variables: config.variables });
+    for (const { values } of task.cases) {
+      const operands = id === 'polygon-fixed-block-program' ? [values.edges, values.angle] : task.values?.solution || task.addition?.solution;
+      const trace = [];
+      const result = window.BlockProgram.execute(task, task.goal, values, task.variables, task.branch?.solution, operands, task.goalParents, trace);
+      assert.equal(result.passed, true, id);
+      assert.ok(trace.length > 0 && trace.length <= 1500, id);
+      assert.ok(trace.every(frame => Object.hasOwn(task.blocks, frame.id)), id);
+      assert.equal(trace.at(-1).rows, result.rows.length, id + ' 最後一步要和結果一致');
+      assert.equal(trace.at(-1).text, result.text, id);
+      assert.doesNotMatch(JSON.stringify(trace), /NaN|undefined/, id);
+    }
+  }
+  const { task } = window.BlockProgramTasks['1150801.html'].assembly(window.BlockProgramTasks['1150801.html'], { blocks: [], variables: ['位置'] });
+  const failed = window.BlockProgram.execute(task, ['start', 'report'], task.cases[0].values, task.variables, undefined, undefined, {}, []);
+  assert.equal(failed.errorBlock, 'report');
+  for (const config of Object.values(window.BlockProgramTasks)) {
+    assert.equal(Object.keys(config.decoys).length, 2);
+    const { task: base } = config.assembly(config, { blocks: config.goal, variables: config.variables });
+    const mixed = { ...base, blocks: { ...base.blocks, ...config.decoys } };
+    const { values } = base.cases[0];
+    const run = blocks => window.BlockProgram.execute(mixed, blocks, values, base.variables, base.branch?.solution, base.values?.solution || base.addition?.solution, base.goalParents);
+    assert.equal(run(base.goal).passed, true);
+    assert.equal(run([...base.goal, 'decoy1']).passed, false, '用了干擾積木不算通過');
+  }
+});

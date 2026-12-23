@@ -596,26 +596,13 @@ for (const page of pages) {
   const dialog = created.at(-1);
   assert.equal(dialog.open, true);
   assert.equal(dialog.querySelector('[data-flow-hint-content]').innerHTML, '<p>提示圖</p>');
-  const remaining = () => dialog.querySelector('[data-flow-hint-seconds]').textContent;
-  assert.equal(remaining(), '5');
-  assert.equal(flowTimers.size, 1);
-  advanceCountdown(2000);
-  assert.equal(remaining(), '3');
-  dialog.close();
+  assert.equal(dialog.open, true, '流程圖提示由學生自己關閉');
   assert.equal(flowTimers.size, 0);
+  dialog.close();
   resumedCompletion.action('flow-hint');
   assert.equal(created.at(-1), dialog);
   assert.equal(dialog.open, true);
-  assert.equal(remaining(), '5');
-  assert.equal(flowTimers.size, 1);
-  for (const seconds of ['4', '3', '2', '1']) {
-    advanceCountdown(1000);
-    assert.equal(dialog.open, true);
-    assert.equal(remaining(), seconds);
-  }
-  advanceCountdown(1000);
-  assert.equal(dialog.open, false);
-  assert.equal(flowTimers.size, 0);
+  dialog.close();
   assert.ok(hidden(first) && !hidden(second));
   assert.equal(resumedCompletion.button.disabled, true);
   assert.equal(savedRoute, paused);
@@ -665,7 +652,6 @@ for (const page of pages) {
   const practiceHint = created.at(-1);
   assert.equal(practiceHint.open, true);
   assert.match(practiceHint.querySelector('[data-flow-hint-content]').innerHTML, /輸入資料.*資料有符合條件嗎？[\s\S]*沒有 → 跳過[\s\S]*顯示結果/s);
-  assert.equal(practiceHint.querySelector('[data-flow-hint-seconds]').textContent, '5');
   practiceHint.close();
   secondCompletion.action('done');
   assert.equal(hidden(practice), false, 'entering period two must still require its first activity');
