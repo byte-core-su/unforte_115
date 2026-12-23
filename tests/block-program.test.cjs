@@ -965,3 +965,45 @@ test('half-built conditions ask for the missing part and published drafts are co
   const damaged = readSlots(task, { slots: { ...slots, branch: { COND: { op: 'eval', A: '1', B: '2' } } } });
   assert.equal(damaged.branch.COND, '');
 });
+
+test('a few blocks are enough to see something happen, like in Scratch', () => {
+  const task = studioTask('1150704.html');
+  const { solution, initial } = window.BlockStudio;
+  const { values } = task.cases[0];
+  const attempt = (program, parents = {}, slots = Object.fromEntries(Object.entries(task.blocks).map(([id, block]) => [id, initial(block)]))) => {
+    const trace = [];
+    return { ...window.BlockProgram.execute(task, program, values, task.variables, undefined, undefined, parents, trace, slots), trace };
+  };
+  // 沒下筆：角色會動，但沒有線。
+  const moved = attempt(['draw']);
+  assert.equal(moved.error, undefined);
+  assert.equal(moved.points, undefined);
+  assert.equal(moved.trace.at(-1).at[0], 10);
+  // 先走再下筆：線從角色所在的位置開始。
+  assert.equal(attempt(['draw', 'pen']).points[0][0], 10);
+  // 沒有先設定長度：從 0 開始，照樣畫得出來，並說明原因。
+  const inside = { update: 'repeatBlock', draw: 'repeatBlock', corner: 'repeatBlock' };
+  const spiral = attempt(['pen', 'repeatBlock', 'update', 'draw', 'corner'], inside, solution(task, values));
+  assert.equal(spiral.points.length, 9);
+  assert.match([...spiral.tips].join(), /「長度」還沒有先設定/);
+});
+
+test('drawings keep their real size while any size of the right shape passes', () => {
+  for (const [key, block] of [['1150703.html', 'side'], ['1150705.html', 'polygonSide'], ['polygon-fixed-block-program', 'side']]) {
+    const task = studioTask(key);
+    for (const { values } of task.cases) {
+      const [normal, double] = ['35', '70'].map(step => {
+        const slots = window.BlockStudio.solution(task, values);
+        slots[block].STEP = step;
+        return runStudio(task, slots, values);
+      });
+      assert.ok(normal.passed && double.passed, key);
+      assert.ok(Math.abs(double.points[1][0] - normal.points[1][0] * 2) < 1e-9, `${key} 沒有照實放大`);
+    }
+  }
+  const lines = studioTask('1150702.html');
+  const { values } = lines.cases[0];
+  const picture = lines.picture(runStudio(lines, window.BlockStudio.solution(lines, values), values));
+  assert.equal(picture.bars.map(({ value }) => value).join(), '1,2,3');
+  assert.equal(picture.mean, 2);
+});

@@ -1385,6 +1385,12 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .block-program__canvas .is-glowing > .blocklyPath { stroke: #fff34d !important; stroke-width: 5px !important; }
 .block-program__canvas[data-watching] .block-program__categories { display: none; }
 /* 舞台、清單監看與說話泡泡 */
+/* 舞台上先演完，再公布通過或未達標。 */
+.block-program[data-program-playing] [data-program-feedback] { font-size: 0; }
+.block-program[data-program-playing] [data-program-feedback]::before { content: "執行中……看舞台"; font-size: 1rem; }
+.block-program .block-program__stage { height: auto; aspect-ratio: 3 / 2; max-height: 42vh; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; }
+.block-program .block-program__picture { height: auto; border: 0; background: none; }
+.block-program__scale { justify-self: end; margin-top: -.35rem; color: #64748b; }
 /* 播放時先不顯示文字結果與紀錄表，讓學生先看過程。 */
 [data-program-result][data-playing] > :is(p, .block-program__table) { visibility: hidden; }
 .block-program__scene { display: grid; gap: .5rem; margin-block: .4rem; }
@@ -1413,6 +1419,14 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
     grid-template-columns: minmax(0, 2.4fr) minmax(17rem, 1fr);
     .block-program__studio { grid-area: 3 / 1; overflow: hidden; }
     .block-program__testing { grid-area: 3 / 2; }
+    /* 騰出位置，執行前就看得到完整的舞台。 */
+    .block-program__testing > h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .block-program__testing > h4 ~ p:has(+ .block-program__cases) { display: none; }
+    .block-program__testing > .block-program__actions { gap: .3rem; }
+    .block-program__testing > .block-program__actions > :is(button, details > summary, details) { font-size: .95rem; }
+    .block-program__testing > .block-program__actions > button { padding-inline: .5rem; }
+    .block-program__testing > .block-program__actions summary { padding-inline: .5rem; }
+    .block-program__cases { gap: .3rem .5rem; margin-block: 0; }
     .block-program__canvas { height: auto; }
   }
 }

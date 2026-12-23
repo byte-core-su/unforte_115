@@ -59,7 +59,8 @@
     const note = (id, phase, round) => {
       if (!trace) return;
       if (trace.length >= traceLimit) { trace.cut = true; return; }
-      trace.push({ id, phase, round, points: state.points?.length || 0, heading: state.heading, ...(task.scene ? { lists: listsOf(state) } : {}), rows: state.rows.length, text: state.text,
+      trace.push({ id, phase, round, points: state.points?.length || 0, track: state.points, at: state.points?.at(-1) || state.pos, heading: state.heading,
+        ...(task.picture ? { picture: task.picture(state) } : {}), ...(task.scene ? { lists: listsOf(state) } : {}), rows: state.rows.length, text: state.text,
         watch: (task.watch || []).map(([, source]) => show(typeof source === 'function' ? source(state) : state[source])) });
     };
     const run = ids => {
@@ -139,25 +140,53 @@
     </svg>`;
   }
 
-  // 舞台：角色邊走邊畫，畫面範圍固定，不會隨著筆跡忽大忽小。
-  function stageMarkup(state, frame, last) {
-    const { points } = state;
-    if (!points?.length || !frame.points) return '';
-    const extent = [...points, ...(state.marker ? [state.marker] : [])];
-    const [xs, ys] = [0, 1].map(axis => extent.map(point => point[axis]));
-    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 30);
-    const pad = span * .14;
-    const [left, top] = [Math.min(...xs) - pad, Math.min(...ys) - pad];
-    const [width, height] = [Math.max(...xs) - left + pad, Math.max(...ys) - top + pad];
-    const drawn = points.slice(0, frame.points);
-    const [x, y] = drawn.at(-1);
-    const size = span * .055;
-    const stroke = state.width ? `stroke-width="${state.width}"` : 'stroke-width="2.5" vector-effect="non-scaling-stroke"';
-    return `<svg class="block-program__stage" viewBox="${left} ${top} ${width} ${height}" role="img" aria-label="${last ? '程式執行後的移動路徑' : '角色目前的位置'}">
-      <polyline fill="none" stroke="#2563eb" stroke-linecap="round" stroke-linejoin="round" ${stroke} points="${drawn.map(point => point.join(',')).join(' ')}"/>
-      ${state.marker && last ? `<circle cx="${state.marker[0]}" cy="${state.marker[1]}" r="3" fill="#b91c1c"/>` : ''}
-      <g transform="translate(${x} ${y}) rotate(${(frame.heading || 0) * 180 / Math.PI}) scale(${size})">
+  // 舞台：比例固定，移動 70 就是 35 的兩倍長。放不下時才縮小，並標出一格是幾點。
+  const boundsOf = points => points.length ? [0, 1].map(axis => Math.min(...points.map(point => point[axis])))
+    .concat([0, 1].map(axis => Math.max(...points.map(point => point[axis])))) : null;
+  function stageView(base, frames, marker) {
+    const spots = frames.flatMap(({ at, track, points }, index) => [...(at ? [at] : []), ...(track && track !== frames[index + 1]?.track ? track.slice(0, points) : [])]);
+    const [left, top, right, bottom] = boundsOf([[0, 0], ...(base ? [base.slice(0, 2), base.slice(2)] : []), ...spots, ...(marker ? [marker] : [])]);
+    const height = Math.max(bottom - top, (right - left) / 1.5, 40);
+    const pad = height * .1;
+    const [cx, cy] = [(left + right) / 2, (top + bottom) / 2];
+    return { left: cx - (height + pad * 2) * .75, top: cy - height / 2 - pad, width: (height + pad * 2) * 1.5, height: height + pad * 2 };
+  }
+  function stageMarkup(view, frame, { marker, width: pen } = {}, last = true) {
+    const { left, top, width, height } = view;
+    const span = Math.max(width, height);
+    const step = [10, 20, 50, 100, 200, 500, 1000, 5000].find(size => span / size <= 16) || span / 10;
+    const lines = [];
+    for (let x = Math.ceil(left / step) * step; x <= left + width; x += step) lines.push(`M${x} ${top}v${height}`);
+    for (let y = Math.ceil(top / step) * step; y <= top + height; y += step) lines.push(`M${left} ${y}h${width}`);
+    const drawn = (frame.track || []).slice(0, frame.points);
+    const [x, y] = frame.at || [0, 0];
+    const stroke = pen ? `stroke-width="${pen}"` : 'stroke-width="3" vector-effect="non-scaling-stroke"';
+    return `<svg class="block-program__stage" viewBox="${left} ${top} ${width} ${height}" role="img" aria-label="${last ? '舞台：角色走過的路徑' : '舞台：角色目前的位置'}">
+      <path d="${lines.join('')}" stroke="#e2e8f0" stroke-width="1" vector-effect="non-scaling-stroke"/>
+      ${drawn.length > 1 ? `<polyline fill="none" stroke="#2563eb" stroke-linecap="round" stroke-linejoin="round" ${stroke} points="${drawn.map(point => point.join(',')).join(' ')}"/>` : ''}
+      ${marker && last ? `<circle cx="${marker[0]}" cy="${marker[1]}" r="3" fill="#b91c1c"/>` : ''}
+      <g transform="translate(${x} ${y}) rotate(${(frame.heading || 0) * 180 / Math.PI}) scale(${span * .04})">
         <path d="M1.5 0 -1 1.15 -.45 0 -1 -1.15z" fill="#f59e0b" stroke="#92400e" stroke-width=".18" stroke-linejoin="round"/></g>
+    </svg><small class="block-program__scale">一格 ${Number(step.toFixed(0))} 點</small>`;
+  }
+  // 長條圖：看得到每一輪加了多少，以及平均落在哪裡。
+  function pictureMarkup({ bars, mean, limit, max = 0, unit }) {
+    const shown = bars.filter(({ value }) => Number.isFinite(value)).slice(0, 40);
+    const peak = Math.max(max, limit || 0, Number.isFinite(mean) ? mean : 0, ...shown.map(({ value }) => value), 4);
+    const width = 240, height = 120, slot = Math.min(44, (width - 50) / Math.max(shown.length, 4));
+    const at = value => height - Math.max(0, value) / peak * (height - 14);
+    const level = (value, colour, text, dash) => `<path d="M0 ${at(value)}H${width - 48}" stroke="${colour}" stroke-width="2"${dash ? ' stroke-dasharray="5 4"' : ''}/>
+      <text x="${width - 46}" y="${at(value) + (dash ? 10 : -1)}" fill="${colour}" font-size="10" font-weight="700">${text}</text>`;
+    return `<svg class="block-program__picture" viewBox="-4 0 ${width + 8} ${height + 16}" role="img" aria-label="長條圖：${shown.map(({ label, value }) => `${escape(label)} 是 ${escape(value)}`).join('、') || '還沒有資料'}">
+      <path d="M0 ${height}H${width - 48}" stroke="#64748b" stroke-width="1.5"/>
+      ${shown.map(({ label, value }, index) => {
+        const x = index * slot + slot * .12, w = slot * .76, tall = height - at(value);
+        const cells = peak <= 20 && Number.isInteger(value) ? Array.from({ length: Math.max(0, value - 1) }, (_, cell) => `M${x} ${at(cell + 1)}h${w}`).join('') : '';
+        return `<rect x="${x}" y="${at(value)}" width="${w}" height="${tall}" fill="#60a5fa" stroke="#1d4ed8"/><path d="${cells}" stroke="#1d4ed8" stroke-width=".8"/>
+          <text x="${x + w / 2}" y="${height + 11}" text-anchor="middle" fill="#334155" font-size="${Math.min(10, slot * .6)}">${escape(label)}</text>`;
+      }).join('')}
+      ${limit === undefined ? '' : level(limit, '#b91c1c', `${unit} ${limit}`, true)}
+      ${Number.isFinite(mean) ? level(mean, '#c2410c', `平均 ${Number(mean.toFixed(2))}`) : ''}
     </svg>`;
   }
 
@@ -591,11 +620,18 @@
       return `執行「[[${name}]]」`;
     }
     // 舞台、說話泡泡與清單監看。每課只出現用得到的部分。
+    // 舞台大小先依參考圖形決定，同一課每次執行的比例都一樣，才比得出長短。
+    const references = Studio ? task.cases.map(({ values }) => execute(task, task.goal, values, task.variables, branch?.solution,
+      undefined, task.goalParents, undefined, Studio.solution(task, values)).points || []) : [];
+    const hasSprite = references.some(points => points.length);
+    const baseView = task.view || boundsOf(references.flat());
     function sceneMarkup(frames, index) {
       const frame = frames[index];
       const last = index === frames.length - 1;
       const said = frames.slice(0, index + 1).findLast?.(({ id, text }) => text && task.blocks[id]?.view[0] === 'looks')?.text;
-      return `${stageMarkup(result, frame, last)}
+      frames.view ??= hasSprite ? stageView(baseView, frames, result?.marker) : null;
+      return `${frames.view ? stageMarkup(frames.view, frame, result, last) : ''}
+        ${frame.picture ? pictureMarkup(frame.picture) : ''}
         ${(frame.lists || []).map(({ name, items, focus, tone }) => `<div class="block-program__list${tone ? ' is-' + tone : ''}">
           <p><strong>${escape(name)}</strong> <small>長度 ${items.length}</small></p>
           <ol role="list">${items.map((item, position) => `<li${focus.includes(position) ? ' class="is-focus"' : ''}><small>${position + 1}</small>${escape(item)}</li>`).join('') || '<li class="is-empty">空的</li>'}</ol></div>`).join('')}
@@ -612,6 +648,16 @@
       }).join('');
     }
 
+    // 還沒執行時，舞台就先擺好：角色在起點，清單是目前的測試資料。
+    function showIdle() {
+      if (!studio || result) return;
+      const input = currentInput(), state = { input, rows: [] };
+      const lists = (task.scene?.(state) || []).filter(([, items]) => Array.isArray(items)).map(([name, items]) => ({ name, items, focus: [], tone: '' }));
+      const frames = [{ points: 0, lists, watch: [], ...(task.picture ? { picture: task.picture(state) } : {}) }];
+      if (!hasSprite && !lists.length && !task.picture) return;
+      stage.innerHTML = `<div class="block-program__scene" data-program-idle>${sceneMarkup(frames, 0)}</div>`;
+    }
+
     // 按「執行本組」時，照著剛才的紀錄演一遍：積木發亮，角色與資料跟著動。結果已經算好，隨時可以打斷。
     let runTimer = 0;
     function stopRun() {
@@ -619,13 +665,15 @@
       clearTimeout(runTimer);
       runTimer = 0;
       stage.removeAttribute('data-playing');
+      root.removeAttribute('data-program-playing');
       stage.querySelector('[data-program-scene]')?.style.removeProperty('min-height');
       studio?.clearMark('is-glowing');
     }
     function playRun(animate) {
       const box = stage.querySelector('[data-program-scene]');
-      const frames = result.trace;
-      if (!box?.querySelector || !frames?.length) return;
+      if (!box?.querySelector || !result.trace?.length) return;
+      // 第一格是執行前的樣子，只放一塊積木時也看得到角色從起點出發。
+      const frames = hasSprite ? [{ points: 0, watch: [] }, ...result.trace] : result.trace;
       const draw = index => {
         box.querySelector('[data-scene-view]').innerHTML = sceneMarkup(frames, index);
         box.querySelector('[data-scene-watch]').innerHTML = watchMarkup(frames, index);
@@ -634,11 +682,12 @@
       draw(end);
       if (!animate || end < 1 || media('(prefers-reduced-motion: reduce)')) return;
       stage.setAttribute('data-playing', '');
+      root.setAttribute('data-program-playing', ''); // 演完才顯示通過或未達標。
       box.style.minHeight = `${box.offsetHeight}px`; // 播放時高度不變，畫面才不會跳動。
       const panel = stage.closest('[data-program-panel]'), view = panel.getBoundingClientRect();
       const hidden = box.getBoundingClientRect().bottom - view.bottom + 10;
       if (hidden > 0) panel.scrollTop += Math.max(0, Math.min(hidden, feedback.getBoundingClientRect().top - view.top - 8));
-      const pace = Math.max(24, Math.min(420, 3600 / frames.length));
+      const pace = frames.length < 5 ? 600 : Math.max(24, Math.min(420, 3600 / frames.length));
       const next = index => {
         draw(index);
         studio?.mark('is-glowing', frames[index].id, { quietly: true });
@@ -955,6 +1004,7 @@
       currentReport = '';
       output.hidden = true;
       stage.replaceChildren();
+      showIdle();
       comparison.replaceChildren();
       window.LessonRoute?.markProgramResultPrevious?.(root);
       feedback.textContent = message;
@@ -1460,8 +1510,11 @@
       markRow('data-error', result.error ? result.errorBlock : undefined);
       const looseNote = studio?.model.looseCount ? `有 ${studio.model.looseCount} 塊沒接到綠旗下面，不會執行。` : '';
       const extraOnly = result.extra && !result.error;
+      // 只放了幾塊也照樣演出來，再說明缺了什麼。
+      const tips = studio && !result.error ? [...(result.tips || []), ...(result.pos ? ['角色動了，但還沒有「下筆」，所以沒有留下線。'] : [])].join('') : '';
+      const unfinished = studio && !result.error && !result.extra && task.goal.some(id => !program.includes(id));
       const feedbackMessage = result.error && looseNote && !program.some(id => !task.blocks[id].define) ? '綠旗下面還沒有積木。' + looseNote : result.error || (extraOnly && '程式裡有用不到的積木。想想拿掉哪一塊，結果也不會變？') || (result.additionCorrect === false ? additionTip :
-        result.passed ? '這組測試通過。' : `結果還未達標。${looseNote || unusedNote()}${task.debugHint || '請檢查積木與順序。'}`);
+        result.passed ? '這組測試通過。' + tips : unfinished ? `程式跑完了，看看畫面上的結果。${tips}${looseNote}任務還沒完成，可以繼續加積木。` : `結果還未達標。${tips}${looseNote || unusedNote()}${task.debugHint || '請檢查積木與順序。'}`);
       feedback.textContent = plainInstruction(feedbackMessage);
       if (window.CourseScenarios?.formatInstruction) feedback.innerHTML = instruction(feedbackMessage);
       const readSummary = result.inputReads?.length
@@ -1881,6 +1934,7 @@
         onReady: updateCoach
       });
       root.programStudio = studio;
+      showIdle();
     }
     render();
     showRunCount();

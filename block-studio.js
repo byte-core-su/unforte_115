@@ -10,13 +10,16 @@
      沒有寫 run、control 或 args 的積木，沿用 block-program-tasks.js 的執行方式。 */
   const listOf = values => values?.join('、') || '空清單';
   const requireState = (value, message) => { if (value === undefined) throw new Error(message); return value; };
-  const penReady = state => requireState(state.points && state.heading, '請先放「筆跡全部清除並下筆」，再移動或轉彎。');
+  // 和 Scratch 一樣：角色一開始就在舞台上，沒下筆也能移動，只是不會留下線。
+  const placeOf = state => state.points?.at(-1) || state.pos || [0, 0];
   const walk = (state, length) => {
-    penReady(state);
-    const [x, y] = state.points.at(-1);
-    state.points.push([x + length * Math.cos(state.heading), y + length * Math.sin(state.heading)]);
+    const [x, y] = placeOf(state), heading = state.heading || 0;
+    const next = [x + length * Math.cos(heading), y + length * Math.sin(heading)];
+    if (state.points) state.points.push(next);
+    else state.pos = next;
   };
-  const spin = (state, angle) => { penReady(state); state.heading += angle * Math.PI / 180; };
+  const spin = (state, angle) => { state.heading = (state.heading || 0) + angle * Math.PI / 180; };
+  const penDown = label => ({ label, run(state) { state.points = [placeOf(state)]; state.heading ??= 0; } });
   const isClosed = points => Boolean(points?.length > 2 && Math.hypot(...points.at(-1)) < 0.001);
   const roundLimit = 200;
   const times = (value) => {
@@ -59,8 +62,8 @@
     run(state, io) {
       const step = io.get('STEP');
       if (step === 0) throw new Error('移動 0 點畫不出線。換一個大於 0 的數。');
-      state.unit ??= Math.abs(step);
-      walk(state, step * 35 / state.unit);
+      state.unit = Math.abs(step);
+      walk(state, step);
     }
   });
   const turnBy = (answer, ask) => ({
@@ -184,7 +187,7 @@
     },
     'polygon-fixed-block-program': {
       blocks: {
-        pen: { label: '筆跡全部清除並下筆' },
+        pen: penDown('筆跡全部清除並下筆'),
         draw: {
           label: '重複 (COUNT|10|=edges) 次', ask: { COUNT: '這個圖形有幾條邊？' },
           control(state, body, io) { repeat(state, times(io.get('COUNT')), body); drawnText(state); }
@@ -197,6 +200,7 @@
       }
     },
     '1150701.html': {
+      view: [-15, -30, 115, 30],
       blocks: {
         flag: { label: '當 ⚑ 被點擊' },
         move: {
@@ -245,7 +249,7 @@
           label: '變數 [V|每次轉角] 設為 (A|360|360) ÷ (B||邊數)', ask: { V: '算出的角度要存進哪個變數？', A: '轉一整圈是幾度？', B: '一圈要平均分給幾個角？' },
           run(state, io) { io.set('V', divide(io.get('A'), io.get('B'))); }
         },
-        pen: { label: '筆跡全部清除並下筆' },
+        pen: penDown('筆跡全部清除並下筆'),
         draw: loop('邊數', '有幾條邊就畫幾次。那個數存在哪個變數裡？', state => {
           if (!state.points) return;
           const angle = state.angle === undefined ? '尚未算出轉角' : `每次轉角 ${Number(state.angle.toFixed(3))}°`;
@@ -256,9 +260,10 @@
       }
     },
     '1150704.html': {
+      zero: true, // 變數沒有先設定時，和 Scratch 一樣從 0 開始，讓學生可以先放幾塊試試看。
       vars: { 長度: 'length' }, reads: { 初始長度: given('start'), 每次增加: given('growth') },
       blocks: {
-        pen: { label: '清除筆跡' },
+        pen: penDown('清除筆跡並下筆'),
         start: setTo('長度', '初始長度', '0', '第一段之前，長度從哪個輸入值開始？'),
         repeatBlock: loop('8', '螺旋一共要畫幾段？'),
         update: changeBy('長度', '每次增加', '每一段要比前一段多多少？用哪個輸入值？'),
@@ -273,7 +278,7 @@
       vars: { N: 'edges', X: 'copies' }, reads: { '參數 邊數': parameter('edges', '邊數') },
       blocks: {
         readEdges: read('edges', '讀取邊數', '邊數', 'N'), readCopies: read('copies', '讀取圖形數', '圖形數', 'X'),
-        pen: { label: '筆跡全部清除並下筆' },
+        pen: penDown('筆跡全部清除並下筆'),
         draw: loop('X', '要畫幾個圖形？那個數存在哪個變數裡？', state => { if (state.points) state.text = `共畫出 ${state.points.length - 1} 段線。`; }),
         single: call('呼叫 畫正多邊形 (edges||N)', { edges: '要把邊數傳進函式。邊數存在哪個變數裡？' }),
         nextShape: turnShare('X', '一整圈要平均分給幾個圖形？'),
@@ -290,7 +295,7 @@
         draw: call('呼叫 畫防禦網 邊數 (edges||邊數) 圖形數 (copies||圖形數) 寬度 (width||筆跡寬度)',
           { edges: '這一格要傳入邊數。', copies: '這一格要傳入圖形數。', width: '這一格要傳入筆跡寬度。' }),
         report: { label: '說出 防禦結果與消耗量' },
-        preparePen: { label: '筆跡全部清除並下筆' },
+        preparePen: penDown('筆跡全部清除並下筆'),
         setPenWidth: { label: '筆跡寬度設為 (W|1|參數 筆跡寬度)', ask: { W: '筆跡要多寬？用傳進來的參數。' }, run(state, io) { state.width = io.get('W'); } },
         repeatShapes: loop('參數 圖形數', '外層要畫幾個圖形？用傳進來的參數。'),
         repeatEdges: loop('參數 邊數', '內層要畫幾條邊？用傳進來的參數。'),
@@ -489,6 +494,12 @@
     '1150806.html': state => [['待分配清單', state.deck], ['小隊裝備', state.team], ['對手裝備', state.enemy]]
   };
   for (const [key, scene] of Object.entries(scenes)) lessons[key].scene = scene;
+  // 變數課的圖：每根長條是這一輪真的加進去的數，平均與門檻各是一條線。
+  const added = rows => rows.map(([number, total], index) => ({ label: String(number), value: total - (rows[index - 1]?.[1] ?? 0) }));
+  Object.assign(lessons['1150702.html'], { picture: state => ({ bars: added(state.rows || []), mean: state.mean, limit: 3, unit: '門檻' }) });
+  Object.assign(lessons['rep-block-program'], { picture: state => ({ bars: added(state.rows || []) }) });
+  Object.assign(lessons['seq-block-program'], { picture: state => ({ bars: [{ label: 'A', value: state.a }, { label: 'B', value: state.b }], mean: state.mean }) });
+  Object.assign(lessons['sel-block-program'], { picture: state => ({ bars: [{ label: '總分', value: state.score }], limit: 60, max: 100, unit: '及格' }) });
   // 每一步要停留的毫秒數。音樂要等每個音唱完，積木與清單才會同步。
   // 鷹架：工具箱裡的運算積木可以先填好一部分。
   lessons['1150801.html'].kits = { logic: '□ 或 位置 ＞ 清單的長度' };
@@ -549,6 +560,10 @@
       .replace(/\[([^\]]+)\]/g, (whole, name) => Object.hasOwn(vars, name) ? `[M${++count}|${name}]` : name);
   }
 
+  // 參考圖形每邊 35 點。學生換成別的長度時，畫面照實放大或縮小；判定前先等比例換算，只比形狀。
+  const sameSize = state => state.unit && state.unit !== 35
+    ? { ...state, points: state.points?.map(point => point.map(value => value * 35 / state.unit)) } : state;
+
   // 把課程的積木換成「真的會讀空格」的版本。回傳新的 task，原本的 task 不變。
   function prepare(task, lesson) {
     const vars = lesson.vars || {}, reads = lesson.reads || {};
@@ -556,6 +571,10 @@
     const lookup = (state, name) => {
       const value = Object.hasOwn(reads, name) ? reads[name].read(state)
         : typeof vars[name] === 'string' ? state[vars[name]] : vars[name]?.get(state);
+      if (value === undefined && lesson.zero && Object.hasOwn(vars, name)) {
+        (state.tips ??= new Set()).add(`「${name}」還沒有先設定，所以從 0 開始。`);
+        return 0;
+      }
       if (value === undefined) throw new Error(`「${name}」還沒有值。要先有積木把數存進去，才能拿來用。`);
       return value;
     };
@@ -612,8 +631,8 @@
       };
       blocks[id] = prepared;
     }
-    return { ...task, blocks, lesson, cases: [...task.cases, ...(lesson.cases || [])], scene: lesson.scene, tempo: lesson.tempo, addition: undefined, values: undefined, legacyAddition: task.addition, legacyValues: task.values,
-      pass: lesson.pass ? state => lesson.pass(state) && task.pass(state) : task.pass };
+    return { ...task, blocks, lesson, cases: [...task.cases, ...(lesson.cases || [])], scene: lesson.scene, picture: lesson.picture, view: lesson.view, tempo: lesson.tempo, addition: undefined, values: undefined, legacyAddition: task.addition, legacyValues: task.values,
+      pass: state => (lesson.pass?.(state) ?? true) && task.pass(sameSize(state)) };
   }
 
   const solution = (task, input = task.cases[0].values) => Object.fromEntries(Object.entries(task.blocks).map(([id, block]) => {
