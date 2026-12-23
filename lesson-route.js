@@ -29,8 +29,8 @@
     variables: { label: '新增變數', target: '[data-program-variable-name]' },
     functions: { label: '建立函式積木', target: '[data-program-function-name]' },
     palette: { label: '前往積木工具箱', target: '[data-program-palette-heading]' },
-    values: { label: '填入積木空格', target: '[data-program-number-slot]:placeholder-shown, button[data-program-operand-slot][draggable="false"]' },
-    branches: { label: '放入分支積木', target: '[data-program-branch-slot][draggable="false"]' },
+    values: { label: '填入積木空格', target: '[data-program-number-slot]:placeholder-shown, button[data-program-operand-slot][draggable="false"], [data-program-canvas]' },
+    branches: { label: '放入分支積木', target: '[data-program-branch-slot][draggable="false"], [data-program-canvas]' },
     edit: { label: '修改本組積木', target: '[data-program-work] h4' },
     cases: { label: '更換測試資料', target: '[data-program-case]' },
     run: { label: '執行本組', target: '[data-program-run]', activate: true },
@@ -320,6 +320,8 @@
       refresher = requestAnimationFrame(() => { refresher = 0; measure(); });
     }
     function reveal(target) {
+      // 畫布裡的積木會到處移動，翻頁時以整個畫布的位置為準。
+      target = target?.closest?.('[data-program-canvas]') || target;
       if (!target || !content.contains(target)) return false;
       const rect = target.getBoundingClientRect();
       const top = rect.top - content.getBoundingClientRect().top;

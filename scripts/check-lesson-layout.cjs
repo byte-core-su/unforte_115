@@ -213,11 +213,12 @@ async function modularAssembly(page, entry) {
     await click('[data-program-variable-form] button[type="submit"]');
   }
   const call = task.functions[0][3];
-  assert.ok(await page.locator(`${root}[data-program-add="${call}"]`).isHidden(), '建立前就有呼叫積木');
+  const canvas = page.locator(root + '[data-program-canvas]');
+  assert.ok(await canvas.isHidden(), '建立函式前就能組裝積木');
   await fill('[data-program-function-name]', '錯誤名稱');
   await fillParameters(task.functions[0][1]);
   await click('[data-program-function-form] button[type="submit"]');
-  assert.ok(await page.locator(`${root}[data-program-add="${call}"]`).isHidden(), '錯誤函式名稱也能解鎖');
+  assert.ok(await canvas.isHidden(), '錯誤函式名稱也能解鎖');
   assert.ok(!(await getDraft())?.blocks?.includes(task.functions[0][2]), '錯誤名稱也建立了函式');
   await fill('[data-program-function-name]', task.functions[0][0]);
   const last = names(task.functions[0][1]).length - 1;
@@ -237,19 +238,26 @@ async function modularAssembly(page, entry) {
     await click('[data-program-function-form] button[type="submit"]');
     assert.ok((await getDraft()).blocks.includes(definition), '未保存建立的函式');
   }
-  assert.ok(await page.locator(`${root}[data-program-add="${call}"]`).isVisible(), '建立後仍無法呼叫');
-  assert.ok(await page.locator(`${root}[data-program-definition]`).count() === task.functions.length, '缺少獨立定義區');
-  for (const [target, blocks] of task.groups) {
-    await place(page, root + '[data-program-insertion-target]');
-    await page.locator(root + '[data-program-insertion-target]').selectOption(target);
-    for (const id of blocks) await click(`[data-program-add="${id}"]`);
-  }
-  for (const [child, parent] of task.nest) {
-    const index = (await getDraft()).blocks.indexOf(child);
-    await click(`[data-program-pick="${index}"]`);
-    await click(`[data-program-append="${parent}"]`);
-    assert.equal((await getDraft()).parents[child], parent, '積木無法移入函式中的迴圈');
-  }
+  await place(page, root + '[data-program-canvas]');
+  await page.waitForFunction(() => document.querySelector('#block-program').programStudio?.workspace);
+  const board = await page.evaluate(call => {
+    const { workspace } = document.querySelector('#block-program').programStudio;
+    const inside = area => area.getAllBlocks(false).map(block => block.type);
+    return { tops: workspace.getTopBlocks(false).length, call: inside(workspace.getFlyout().getWorkspace()).includes('block-program:' + call) };
+  }, call);
+  assert.ok(board.call, '建立後仍無法呼叫');
+  assert.equal(board.tops, task.functions.length + 1, '缺少獨立定義區');
+  // 依參考排法把積木接到畫布上，後面的執行、逐步與比對都走學生的操作按鈕。
+  await page.evaluate(() => {
+    const config = window.BlockProgramTasks[location.pathname.split('/').at(-1)];
+    const prepared = window.BlockStudio.prepare(config.assembly(config).task, config.studio);
+    const { programStudio } = document.querySelector('#block-program');
+    window.Blockly.serialization.workspaces.load(programStudio.toState({ program: prepared.goal, parents: prepared.goalParents,
+      branchChoices: [null, null], slots: window.BlockStudio.solution(prepared) }), programStudio.workspace, { recordUndo: true });
+  });
+  await page.waitForFunction(count => document.querySelector('#block-program').programStudio.model.program.length === count,
+    task.groups.reduce((sum, [, blocks]) => sum + blocks.length, task.functions.length));
+  for (const [child, parent] of task.nest) assert.equal((await getDraft()).parents[child], parent, '積木無法移入函式中的迴圈');
   await click('[data-program-run]');
   await page.waitForFunction(() => document.querySelector('#block-program [data-program-feedback]').textContent);
   assert.ok(await page.locator('#block-program [data-program-result]').isVisible(), '執行後看不到結果');
@@ -257,7 +265,7 @@ async function modularAssembly(page, entry) {
   await click('[data-program-step]');
   assert.ok(await page.locator('#block-program [data-program-player]').isVisible(), '逐步執行沒有開啟');
   await click('[data-step-move="1"]');
-  assert.equal(await page.locator('#block-program [data-running]').count(), 1, '逐步執行沒有標出目前的積木');
+  assert.equal(await page.locator('#block-program .is-running').count(), 1, '逐步執行沒有標出目前的積木');
   await click('[data-step-close]');
   await click('[data-program-compare]');
   await page.locator('#block-program[data-program-passed]').waitFor();

@@ -527,7 +527,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .block-program .block-program__grab:active:not(:disabled) { cursor: grabbing; }
 .block-program button:disabled { opacity: .5; }
 .block-program [data-program-feedback] { margin: .55rem 0; font-weight: 700; }
-.block-program svg { display: block; width: min(100%, 25rem); height: 13rem; border: 1px solid #e2e8f0; border-radius: .5rem; background: #f8fafc; }
+.block-program svg:not([class*="blockly"]) { display: block; width: min(100%, 25rem); height: 13rem; border: 1px solid #e2e8f0; border-radius: .5rem; background: #f8fafc; }
 .block-program__table { overflow-x: auto; }
 .block-program table { width: 100%; font-variant-numeric: tabular-nums; }
 .block-program :is(th, td) { padding: .35rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
@@ -1299,7 +1299,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
     .block-program__testing > .block-program__actions { order: -1; }
     .block-program__testing > h4 { order: -2; }
     [data-program-script] { min-height: 9rem; }
-    svg { width: 100%; height: clamp(9rem, 26vh, 15rem); }
+    svg:not([class*="blockly"]) { width: 100%; height: clamp(9rem, 26vh, 15rem); }
   }
   .lesson-book .block-program[data-program-bench][data-program-started]:not([data-about-open], [data-program-guide="variables"], [data-program-guide="functions"]) .block-program__goal > p:nth-child(n + 2) { display: none; }
 }
@@ -1362,4 +1362,50 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   .lesson-book .block-program[data-program-bench][data-program-view="step"] .block-program__testing { padding: .3rem; }
   .lesson-book .block-program[data-program-bench] [data-program-player] { margin: 0; }
   .lesson-book .block-program[data-program-bench] [data-step-text] { min-height: 0; }
+}
+
+/* 積木拖曳畫布（Blockly） */
+.block-program__workspace:has(> .block-program__studio) { grid-template-columns: minmax(0, 1fr); }
+.block-program .block-program__studio { display: flex; flex-direction: column; gap: .4rem; padding: .5rem; }
+.block-program__studio-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.block-program .block-program__studio-bar h4 { margin: 0; }
+.block-program__studio-bar button { min-height: 2.35rem; padding: .25rem .7rem; border: 1px solid #b9c7da; border-radius: .5rem; background: #fff; color: #1e3a5f; font-weight: 700; }
+.block-program__studio-bar [data-program-hint] { border-color: #d6a14a; background: #fffbeb; color: #78350f; }
+.block-program__studio-bar p { flex: 1 1 14rem; margin: 0; }
+.block-program__studio-bar p:empty { display: none; }
+.block-program__canvas { position: relative; flex: 1 1 auto; height: 30rem; min-height: 0; border: 1px solid #cddaea; border-radius: .6rem; overflow: hidden; background: #f9fbfe; }
+.block-program__canvas:focus-visible { outline: 3px solid #f59e0b; outline-offset: 1px; }
+.block-program__canvas .injectionDiv { border-radius: .6rem; }
+.block-program__canvas .is-running > .blocklyPath { stroke: #16a34a !important; stroke-width: 5px !important; }
+.block-program__canvas .is-error > .blocklyPath { stroke: #dc2626 !important; stroke-width: 5px !important; }
+.block-program__canvas .is-hinted > .blocklyPath { stroke: #7c3aed !important; stroke-width: 5px !important; }
+.block-program__canvas .blocklyFlyoutBackground { fill-opacity: 1 !important; }
+.block-program__canvas .blocklyFlyoutLabelText { fill: #334155 !important; font-weight: 700 !important; }
+.block-program__canvas .blocklyFlyout :is(.blocklyDisabled, .blocklyDisabledPattern) > .blocklyPath { fill: #cfd6e0; stroke: #b9c2cf; }
+.block-program[data-program-coaching] .block-program__studio-bar [data-program-hint] { display: none; }
+@media (min-width: 1000px) and (min-height: 600px) {
+  .lesson-book .block-program[data-program-bench]:not([data-program-guide="variables"], [data-program-guide="functions"]):has(.block-program__studio) {
+    grid-template-columns: minmax(0, 2.4fr) minmax(17rem, 1fr);
+    .block-program__studio { grid-area: 3 / 1; overflow: hidden; }
+    .block-program__testing { grid-area: 3 / 2; }
+    .block-program__canvas { height: auto; }
+  }
+}
+@media (max-width: 999px) and (min-height: 480px) {
+  .lesson-book .block-program[data-program-bench]:not([data-program-guide="variables"], [data-program-guide="functions"]) .block-program__studio {
+    overflow: hidden; padding: .3rem; gap: .3rem;
+    h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .block-program__studio-bar { gap: .3rem; }
+    .block-program__studio-bar button { min-height: 2.2rem; padding: .1rem .5rem; font-size: .95rem; }
+    .block-program__studio-bar button span { display: none; }
+    .block-program__studio-bar p { flex-basis: 100%; line-height: 1.4; }
+    .block-program__canvas { height: auto; }
+  }
+  .block-program[data-program-view="step"] .block-program__studio-bar { display: none; }
+  .lesson-book .block-program[data-program-bench]:not([data-about-open], [data-program-guide="variables"], [data-program-guide="functions"]):has(.block-program__studio) .block-program__goal > p:nth-child(n + 2) { display: none; }
+  .lesson-book .block-program[data-program-bench][data-program-coaching]:has(.block-program__studio) {
+    .block-program__coach { padding: .3rem .6rem; gap: .2rem .5rem; }
+    .block-program__coach p { font-size: 1rem; line-height: 1.5; }
+    .block-program__coach button { padding: .1rem .5rem; }
+  }
 }

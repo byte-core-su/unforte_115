@@ -33,8 +33,8 @@
     }
   }
 
-  function execute(task, program, input, variables = [], branchChoices, operands, parents = {}, trace) {
-    const state = { input, rows: [], text: '' };
+  function execute(task, program, input, variables = [], branchChoices, operands, parents = {}, trace, slots) {
+    const state = { input, rows: [], text: '', slots };
     const addition = task.addition;
     const values = task.values;
     const declared = new Set(variables);
@@ -173,9 +173,9 @@
   const reporterMarkup = label => `<span class="block-program__reporter">${escape(label)}</span>`;
   const additionTip = '檢查加法式。每輪要把哪兩個值加起來？';
 
-  function compare(task, program, variables, branchChoices, operands, parents = {}) {
+  function compare(task, program, variables, branchChoices, operands, parents = {}, slots) {
     const results = task.cases.map(({ name, values }) => ({
-      name, result: execute(task, program, values, variables, branchChoices, operands, parents)
+      name, result: execute(task, program, values, variables, branchChoices, operands, parents, undefined, slots)
     }));
     const sameBranch = !task.branch || task.branch.solution.every((id, index) => branchChoices?.[index] === id);
     const sameAddition = !task.addition || results.every(({ result }) => result.additionCorrect === true);
@@ -232,9 +232,14 @@
   }
 
   function mount(root, task, { draft, onSave, freeAssembly = false } = {}) {
+    const lesson = task.studio;
     if (freeAssembly && task.assembly) ({ task, draft } = task.assembly(task, draft));
     const decoyIds = freeAssembly ? Object.keys(task.decoys || {}) : [];
     if (decoyIds.length) task = { ...task, blocks: { ...task.blocks, ...task.decoys } };
+    // 新的拖曳畫布。積木檔沒載入時，沿用原本的點選式編輯器。
+    const Studio = freeAssembly && lesson && window.BlockStudio?.ready?.() ? window.BlockStudio : null;
+    if (Studio) task = Studio.prepare(task, lesson);
+    let studio = null;
     let challenge = decoyIds.length > 0 && draft?.challenge === true;
     const branch = task.branch;
     const addition = task.addition;
@@ -296,6 +301,7 @@
       const id = draft?.operands?.[index];
       return program.includes(owner) && operandReady(id) ? id : null;
     });
+    const slots = Studio ? Studio.readSlots(task, draft) : undefined;
     const slotIsPlaced = slot => program.includes(operandSlots[slot]?.[0]);
     const sameExercise = draft?.version === task.draftVersion;
     const runs = sameExercise && Array.isArray(draft?.runs) ? draft.runs.filter(entry =>
@@ -344,13 +350,23 @@
         </div>
         <p data-program-function-status role="status"></p>
       </form>` : ''}
-      <p class="block-program__assembly-intro">${instruction('[[拖曳或點選積木]]來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。' + (compareCases ? '先試跑，再用「比對檢查」測所有預設資料。' : '把[[固定的次數與角度]]直接填入積木，再執行本組。'))}</p>
+      <p class="block-program__assembly-intro">${Studio ? instruction('從左邊[[拖出積木]]，靠近時會自動接上。把變數拖進[[圓形空格]]，或點一下空格打數字。') : instruction('[[拖曳或點選積木]]來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。' + (compareCases ? '先試跑，再用「比對檢查」測所有預設資料。' : '把[[固定的次數與角度]]直接填入積木，再執行本組。'))}</p>
       ${task.freeAssembly ? `<div class="block-program__tabs" role="group" aria-label="切換畫面">
         <button type="button" data-program-tab="build" aria-pressed="true">排積木</button>
         <button type="button" data-program-tab="result" aria-pressed="false">看結果</button>
       </div>` : ''}
       <div class="block-program__workspace">
-        <div data-program-panel="build" data-program-palette><h4 data-program-palette-heading tabindex="-1">積木工具箱</h4><button type="button" class="block-program__jump" data-program-jump="work">前往程式區</button>${procedures.length ? '<label class="block-program__destination">點選積木時加入 <select data-program-insertion-target><option value="">主程式</option></select></label>' : ''}<div class="block-program__palette">${Object.entries(categories).map(([category, name]) => {
+        ${Studio ? `<div data-program-work data-program-panel="build" class="block-program__studio">
+          <div class="block-program__studio-bar" data-program-hint-panel>
+            <h4 tabindex="-1" data-program-palette-heading>程式區</h4>
+            <button type="button" data-program-hint>給我一個提示</button>
+            <button type="button" data-program-undo disabled aria-label="復原">↶<span> 復原</span></button>
+            <button type="button" data-program-redo disabled aria-label="重做">↷<span> 重做</span></button>
+            <button type="button" data-program-center>${procedures.length ? '換一區' : '回到起點'}</button>
+            <p role="status" data-program-hint-text></p>
+          </div>
+          <div class="block-program__canvas" data-program-canvas tabindex="-1" aria-label="積木畫布"></div>
+        </div>` : `<div data-program-panel="build" data-program-palette><h4 data-program-palette-heading tabindex="-1">積木工具箱</h4><button type="button" class="block-program__jump" data-program-jump="work">前往程式區</button>${procedures.length ? '<label class="block-program__destination">點選積木時加入 <select data-program-insertion-target><option value="">主程式</option></select></label>' : ''}<div class="block-program__palette">${Object.entries(categories).map(([category, name]) => {
           const group = palette.filter(([, block]) => block.view[0] === category);
           return group.length ? `<div class="block-program__category is-${category}" data-program-category><h5>${name}</h5>
             ${group.map(([id, block]) => `<button type="button" class="block-program__grab" data-program-add="${id}" draggable="true">${blockMarkup(block.view)}</button>`).join('')}</div>` : '';
@@ -373,7 +389,7 @@
         <p>把積木拖出下方虛線框再放開，即可移除。</p>
         ${procedures.length ? '<p>先組裝各個「定義」區，只把該函式負責的工作放進去；主程式使用「呼叫」積木來執行它們。</p>' : ''}
         ${task.loop ? `<p>初始化後，後續積木會放在「重複 ${task.loop.times} 次」中。</p>` : ''}
-        <ol data-program-script></ol></div>
+        <ol data-program-script></ol></div>`}
       </div>
       <section class="block-program__testing" data-program-panel="result">
       <h4 data-program-test-heading tabindex="-1">測試與結果</h4>
@@ -403,7 +419,7 @@
       <div data-program-comparison></div>
       <div data-program-result></div>
       </section>`;
-    const script = root.querySelector('[data-program-script]');
+    const script = Studio ? document.createElement('ol') : root.querySelector('[data-program-script]');
     const work = root.querySelector('[data-program-work]');
     root.querySelector('h3').tabIndex = -1;
     const jumpTo = heading => {
@@ -412,9 +428,9 @@
         heading.scrollIntoView({ behavior: 'instant', block: 'start' });
       }
     };
-    root.querySelector('[data-program-jump="work"]').addEventListener('click', () => jumpTo(work.querySelector('h4')));
-    root.querySelector('[data-program-jump="palette"]').addEventListener('click', () => jumpTo(root.querySelector('[data-program-palette-heading]')));
-    root.querySelector('[data-program-jump="test"]').addEventListener('click', () => jumpTo(root.querySelector('[data-program-test-heading]')));
+    root.querySelector('[data-program-jump="work"]')?.addEventListener('click', () => jumpTo(work.querySelector('h4')));
+    root.querySelector('[data-program-jump="palette"]')?.addEventListener('click', () => jumpTo(root.querySelector('[data-program-palette-heading]')));
+    root.querySelector('[data-program-jump="test"]')?.addEventListener('click', () => jumpTo(root.querySelector('[data-program-test-heading]')));
     root.querySelector('[data-program-jump="edit"]').addEventListener('click', () => jumpTo(work.querySelector('h4')));
     const feedback = root.querySelector('[data-program-feedback]');
     const stage = root.querySelector('[data-program-result]');
@@ -430,7 +446,7 @@
     const currentInput = () => ({ ...selected().values,
       ...Object.fromEntries(inputs.map(field => [field.dataset.programValue, field.valueAsNumber])) });
     const runKey = input => JSON.stringify([program, input, ...(branch ? [branchChoices] : []),
-      ...(operandSlots.length ? [operands] : []), ...(task.freeAssembly ? [program.map(id => parents[id] || '')] : [])]);
+      ...(operandSlots.length ? [operands] : []), ...(Studio ? [program.map(id => slots[id])] : []), ...(task.freeAssembly ? [program.map(id => parents[id] || '')] : [])]);
     const hasCurrentTrial = () => Boolean(result) || runs.some(entry => entry.key === runKey(currentInput()));
     const variableForm = variableNames.length ? root.querySelector('[data-program-variable-form]') : null;
     const functionForm = procedures.length ? root.querySelector('[data-program-function-form]') : null;
@@ -451,6 +467,7 @@
         ...(branch ? { branchChoices: [...branchChoices] } : {}),
         ...(operandSlots.length ? { operands: [...operands] } : {}),
         ...(task.freeAssembly ? { parents: { ...parents } } : {}),
+        ...(studio ? { slots: { ...slots }, workspace: studio.save() } : {}),
         fields: Object.fromEntries(inputs.map(input => [input.dataset.programValue, input.value]))
       });
     }
@@ -460,6 +477,7 @@
     const history = [];
     let committed = snapshot();
     function commit() {
+      if (studio) return;
       const next = snapshot();
       if (JSON.stringify(next) === JSON.stringify(committed)) return;
       history.push(committed);
@@ -471,6 +489,7 @@
       committed = snapshot();
     }
     function undo() {
+      if (studio) { studio.undo(); return; }
       const previous = history.pop();
       if (!previous) return;
       program.splice(0, program.length, ...previous.program);
@@ -516,6 +535,7 @@
     let player = null;
     let playTimer = 0;
     function markRow(name, id) {
+      if (Studio) { studio?.mark(name === 'data-running' ? 'is-running' : 'is-error', id); return null; }
       for (const row of script.querySelectorAll?.(`[${name}]`) || []) row.removeAttribute(name);
       const row = id === undefined ? null : script.querySelector(`[data-program-row="${program.indexOf(id)}"]`);
       row?.setAttribute(name, '');
@@ -629,17 +649,19 @@
       if (!coachPanel || coachOff || root.hasAttribute?.('data-program-passed')) return null;
       const { order } = task.coach;
       const missing = order.find(id => !program.includes(id));
+      if (missing && studio?.model.loose.includes(missing)) return ['loose', '', order.length];
       if (missing) return [missing, `[data-program-add="${missing}"]`, order.indexOf(missing) + 1];
       if (order.some((id, index) => program[index] !== id)) return ['order', '[data-program-pick]', order.length];
       return result?.passed || runs.some(entry => entry.passed && entry.key === runKey(currentInput()))
         ? ['compare', '[data-program-compare]', order.length + 2] : ['run', '[data-program-run]', order.length + 1];
     }
     // 找出目前離完成最近的一步。只在學生按提示時才說明，不自動公布答案。
-    const blockName = id => textLabel(task.blocks[id].view[2].replaceAll('{□}', '□'));
+    const blockName = id => studio ? (program.includes(id) ? studio.text(id) : studio.initialText(id)) : textLabel(task.blocks[id].view[2].replaceAll('{□}', '□'));
     function nextRepair() {
       const parentOf = id => parents[id] || undefined;
       const goalParent = id => task.goalParents?.[id];
       const place = id => goalParent(id) ? `放進「${blockName(goalParent(id))}」裡面` : procedures.length ? '放在主程式' : '放在程式區的最外層';
+      if (studio) return studioRepair(place, goalParent, parentOf);
       const missing = task.goal.find(id => !task.blocks[id].define && !program.includes(id));
       if (missing) return { text: `還需要「[[${blockName(missing)}]]」，${place(missing)}。`, selector: `[data-program-add="${missing}"]`,
         zone: task.goalParents?.[missing] || '' };
@@ -665,16 +687,59 @@
       if (operandSlots.length && result && !result.passed) return { text: `積木都放對了。請檢查空格裡的數值：${operandSlots.map(([, name]) => `[[${name}]]`).join('、')}。` };
       return { text: '積木都放對了。按「[[執行本組]]」看看結果。', selector: '[data-program-run]' };
     }
+    // 拖曳畫布的提示：一次只說一件事，並把相關積木框起來。
+    function studioRepair(place, goalParent, parentOf) {
+      const { loose = [], looseCount = 0 } = studio.model;
+      const ids = task.goal.filter(id => !task.blocks[id].define);
+      const where = (id, siblings) => {
+        const before = siblings.slice(0, siblings.indexOf(id)).filter(item => program.includes(item)).at(-1);
+        if (before) return `接在「${blockName(before)}」下面`;
+        if (!goalParent(id)) return '接在綠旗下面';
+        return `放進「${blockName(goalParent(id)).replace(/^定義 /, '')}」${task.blocks[goalParent(id)].define ? '的定義下面' : '裡面'}`;
+      };
+      const siblingsOf = id => ids.filter(item => goalParent(item) === goalParent(id));
+      const missing = ids.find(id => !program.includes(id));
+      if (missing && loose.includes(missing)) return { text: `「[[${blockName(missing)}]]」還沒接上，${where(missing, siblingsOf(missing))}。`, block: missing };
+      if (missing) return { text: `還需要「[[${blockName(missing)}]]」，${where(missing, siblingsOf(missing))}。`, block: missing, toolbox: true };
+      const extra = program.find(id => task.blocks[id].decoy);
+      if (extra) return { text: `「[[${blockName(extra)}]]」用不到。把它拖回工具箱就會刪除。`, block: extra };
+      const misplaced = ids.find(id => parentOf(id) !== goalParent(id));
+      if (misplaced) return { text: `「[[${blockName(misplaced)}]]」的位置不對，請${where(misplaced, siblingsOf(misplaced))}。`, block: misplaced };
+      const showSlot = problem => ({ text: problem.menu ? `看「[[${blockName(problem.id)}]]」的變數選單：${problem.question}` : `看「[[${blockName(problem.id)}]]」的${problem.blank ? '空格' : '格子'}：${problem.question}`, block: problem.id });
+      const blank = Studio.checkSlots(task, program, slots, currentInput(), true);
+      if (blank) return showSlot(blank);
+      if (branch) {
+        const wrong = branch.solution.findIndex((choice, slot) => branchChoices[slot] !== choice);
+        if (wrong >= 0) return { text: branchChoices[wrong] ? `看「[[${branchNames[wrong]}]]」：條件${wrong ? '不' : ''}成立時，應該出現哪個結果？` : `「[[${branchNames[wrong]}]]」下面還是空的。放一塊「變數 結果 設為…」。`, block: branch.id };
+      }
+      if (checked !== true) {
+        for (const id of ids) {
+          const siblings = siblingsOf(id);
+          const actual = program.filter(item => siblings.includes(item));
+          const index = siblings.findIndex((item, position) => actual[position] !== item);
+          if (index >= 0 && !(result?.passed || hasPassedHere())) return { text: `檢查先後順序：「[[${blockName(siblings[index])}]]」應該${index ? `接在「${blockName(siblings[index - 1])}」後面` : '最先做'}。`, block: siblings[index] };
+        }
+        const wrong = Studio.checkSlots(task, program, slots, currentInput());
+        if (wrong) return showSlot(wrong);
+      }
+      if (result?.passed || hasPassedHere() || checked === true) return { text: '這組資料已經通過。接著依畫面的「下一步」繼續。' };
+      return { text: looseCount ? '主要的積木都放對了。旁邊沒接上的積木不會執行。按「[[執行本組]]」看看結果。' : '積木都放對了。按「[[執行本組]]」看看結果。', selector: '[data-program-run]' };
+    }
     const hasPassedHere = () => runs.some(entry => entry.passed && entry.key === runKey(currentInput()));
     function clearHint() {
       const text = root.querySelector('[data-program-hint-text]');
       if (!text) return;
       if (text.textContent) text.textContent = '';
       for (const element of root.querySelectorAll('[data-hint-target]')) element.removeAttribute('data-hint-target');
+      studio?.clearMark('is-hinted');
     }
     function showHint() {
       clearHint();
-      const { text, selector, zone } = nextRepair();
+      const { text, selector, zone, block, toolbox } = nextRepair();
+      if (studio && block) {
+        if (narrowBench()) setView('build');
+        studio.mark('is-hinted', block, { toolbox });
+      }
       // 先切到這塊積木該去的區域，學生直接點選就會放對地方。
       if (zone !== undefined && zone !== insertionTarget) {
         insertionTarget = zone;
@@ -701,7 +766,8 @@
       // 底部的「下一步」與小助手跟著同一個指示走，不另給一套說法。
       if (nextHint.innerHTML !== markup) nextHint.innerHTML = markup;
       root.setAttribute?.('data-program-guide', { order: 'edit', run: 'run', compare: 'compare' }[name] || 'palette');
-      for (const element of root.querySelectorAll(selector)) element.setAttribute('data-coach-target', '');
+      if (studio) studio.mark('is-hinted', name === 'loose' ? task.coach.order.at(-1) : task.coach.order.includes(name) ? name : undefined, { toolbox: name !== 'loose' });
+      if (selector) for (const element of root.querySelectorAll(selector)) element.setAttribute('data-coach-target', '');
     }
 
     function updateToolbar() {
@@ -735,6 +801,9 @@
       if (values && operands.some((choice, slot) => choice === null && slotIsPlaced(slot))) {
         const message = hasOperandChoices ? '在程式的空格輸入數字，或放入變數積木。' : '把固定數字直接填入積木空格。';
         return show(message, null, 'values');
+      }
+      if (Studio && Studio.checkSlots(task, program, slots, currentInput(), true)) {
+        return show('把積木上空白的圓形空格填好：拖入變數，或點一下打數字。', null, 'values');
       }
       if (branch && program.includes(branch.id) && branchChoices.includes(null)) {
         return show('把兩塊「分支結果」積木分別放入「那麼」和「否則」。', null, 'branches');
@@ -834,6 +903,7 @@
 
     const valueSlot = id => values?.slots.findIndex(([owner]) => owner === id) ?? -1;
     function valueLabel(id, selections) {
+      if (studio) return studio.text(id);
       const label = task.blocks[id].view[2];
       const slot = valueSlot(id);
       return slot < 0 ? label : label.replace('{□}', `{${operandLabel(selections[slot]) || '□'}}`);
@@ -862,6 +932,13 @@
     }
 
     function render() {
+      if (Studio) {
+        root.toggleAttribute?.('data-program-started', program.some(id => !task.blocks[id].define));
+        updateHistoryButtons();
+        showFunctionForm();
+        updateCoach();
+        return;
+      }
       if (insertionTarget && !program.includes(insertionTarget)) insertionTarget = '';
       root.toggleAttribute?.('data-program-started', program.some(id => !task.blocks[id].define));
       const renderRows = (parent = undefined) => program.map((id, index) => {
@@ -963,7 +1040,7 @@
         feedback.textContent = '請先執行本組，看看目前程式會產生什麼結果。';
         return;
       }
-      const { results } = compare(task, program, declared, branchChoices, operands, parents);
+      const { results } = compare(task, program, declared, branchChoices, operands, parents, slots);
       const allPassed = results.every(({ result }) => result.passed);
       checked = allPassed;
       root.toggleAttribute('data-program-passed', allPassed || keepPass);
@@ -1026,6 +1103,11 @@
     function setChallenge(on) {
       if (on) keepPass = keepPass || root.hasAttribute('data-program-passed');
       challenge = on;
+      if (studio) {
+        if (on) studio.clear();
+        studio.setChallenge(on);
+        syncStudio();
+      }
       const kept = program.filter(id => task.blocks[id].define || (!on && !task.blocks[id].decoy));
       program.splice(0, program.length, ...kept);
       for (const id of Object.keys(parents)) if (!program.includes(id)) delete parents[id];
@@ -1036,6 +1118,21 @@
       render();
       updateChallenge();
       setView('build');
+    }
+
+    function updateHistoryButtons() {
+      if (!studio) return;
+      root.querySelector('[data-program-undo]').disabled = !studio.canUndo();
+      root.querySelector('[data-program-redo]').disabled = !studio.canRedo();
+    }
+    // 畫布有變動時，把新的排法抄回執行用的資料。
+    function syncStudio() {
+      const next = studio.model;
+      program.splice(0, program.length, ...next.program);
+      for (const id of Object.keys(parents)) delete parents[id];
+      Object.assign(parents, next.parents);
+      branchChoices.splice(0, branchChoices.length, ...next.branchChoices);
+      Object.assign(slots, next.slots);
     }
 
     function saveEdit(message) {
@@ -1274,12 +1371,13 @@
       const input = currentInput();
       stopPlayer();
       const trace = [];
-      result = execute(task, program, input, declared, branchChoices, operands, parents, trace);
+      result = execute(task, program, input, declared, branchChoices, operands, parents, trace, slots);
       result.trace = trace;
       markRow('data-error', result.error ? result.errorBlock : undefined);
+      const looseNote = studio?.model.looseCount ? `有 ${studio.model.looseCount} 塊沒接到綠旗下面，不會執行。` : '';
       const extraOnly = result.extra && !result.error;
-      const feedbackMessage = result.error || (extraOnly && '程式裡有用不到的積木。想想拿掉哪一塊，結果也不會變？') || (result.additionCorrect === false ? additionTip :
-        result.passed ? '這組測試通過。' : `結果還未達標。${unusedNote()}${task.debugHint || '請檢查積木與順序。'}`);
+      const feedbackMessage = result.error && looseNote && !program.some(id => !task.blocks[id].define) ? '綠旗下面還沒有積木。' + looseNote : result.error || (extraOnly && '程式裡有用不到的積木。想想拿掉哪一塊，結果也不會變？') || (result.additionCorrect === false ? additionTip :
+        result.passed ? '這組測試通過。' : `結果還未達標。${looseNote || unusedNote()}${task.debugHint || '請檢查積木與順序。'}`);
       feedback.textContent = plainInstruction(feedbackMessage);
       if (window.CourseScenarios?.formatInstruction) feedback.innerHTML = instruction(feedbackMessage);
       const readSummary = result.inputReads?.length
@@ -1478,6 +1576,8 @@
       } else if (button.dataset.programDelete !== undefined) {
         if (picked !== null) removeBlock(picked);
       } else if (button.dataset.programUndo !== undefined) undo();
+      else if (button.dataset.programRedo !== undefined) studio?.redo();
+      else if (button.dataset.programCenter !== undefined) studio?.center();
       else if (button.dataset.programStep !== undefined) run(true);
       else if (button.dataset.stepClose !== undefined) {
         stopPlayer();
@@ -1493,7 +1593,11 @@
         else { clearTimeout(playTimer); showFrame(player.index); }
       } else if (button.hasAttribute('data-program-run')) run();
       else if (button.hasAttribute('data-program-compare')) showComparison();
-      else if (button.hasAttribute('data-program-reset')) {
+      else if (button.hasAttribute('data-program-reset') && studio) {
+        studio.clear();
+        syncStudio();
+        saveEdit('已清空積木。按「復原」可以救回來。');
+      } else if (button.hasAttribute('data-program-reset')) {
         program.forEach(id => delete parents[id]);
         program.splice(0, program.length, ...program.filter(id => task.blocks[id].define));
         branchChoices.fill(null);
@@ -1520,7 +1624,8 @@
     // 拖曳後焦點會離開工作檯，所以在整頁收 Ctrl＋Z；只處理目前看得到的這個工作檯。
     if (task.freeAssembly) root.ownerDocument?.addEventListener?.('keydown', event => {
       if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
-      if (event.target.matches?.('input, textarea, [contenteditable]') || !root.getClientRects().length || !history.length) return;
+      if (event.target.matches?.('input, textarea, [contenteditable]') || !root.getClientRects().length || !(studio ? studio.canUndo() : history.length)) return;
+      if (studio && event.target.closest?.('[data-program-canvas]') && event.target !== root.querySelector('[data-program-canvas]')) return;
       event.preventDefault();
       undo();
     });
@@ -1586,7 +1691,7 @@
     }
     if (functionForm) {
       const normalize = value => value.trim().normalize('NFKC').replace(/\s+/g, '');
-      targetSelect.addEventListener('change', () => { insertionTarget = targetSelect.value; render(); });
+      targetSelect?.addEventListener('change', () => { insertionTarget = targetSelect.value; render(); });
       functionForm.addEventListener('submit', event => {
         event.preventDefault();
         const item = remainingFunctions()[0];
@@ -1608,6 +1713,7 @@
           report(parameterFields[wrong], `第 ${wrong + 1} 個參數${typedParameters[wrong] ? '名稱不符' : '尚未填寫'}，請輸入 [[${item.parameters[wrong]}]]。`); return;
         }
         program.push(item.id);
+        studio?.define(item.id);
         functionName.value = '';
         insertionTarget ||= item.id;
         saveEdit(`已建立函式「${item.name}」。請自行組裝定義內容。`);
@@ -1675,6 +1781,16 @@
     for (const input of inputs) {
       const value = sameExercise ? draft?.fields?.[input.dataset.programValue] : undefined;
       if (typeof value === 'string' && value.length <= 20) input.value = value;
+    }
+    if (Studio) {
+      studio = Studio.create(root.querySelector('[data-program-canvas]'), task, {
+        key: root.id || 'block-program', saved: draft?.slots ? draft.workspace : null, challenge,
+        model: { program, parents, branchChoices, slots },
+        onChange() { syncStudio(); saveEdit(''); },
+        onHistory: updateHistoryButtons,
+        onReady: updateCoach
+      });
+      root.programStudio = studio;
     }
     render();
     showRunCount();

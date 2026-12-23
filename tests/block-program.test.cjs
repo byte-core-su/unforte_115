@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const window = {};
-for (const file of ['block-program-tasks.js', 'block-program.js']) {
+for (const file of ['block-program-tasks.js', 'block-studio.js', 'block-program.js']) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), { window, AbortController });
 }
 const execute = (task, program, input, operands = task.addition?.solution) =>
@@ -803,4 +803,67 @@ test('step-by-step records replay the same run, blame the failing block, and rej
     assert.equal(run(base.goal).passed, true);
     assert.equal(run([...base.goal, 'decoy1']).passed, false, '用了干擾積木不算通過');
   }
+});
+
+// 拖曳畫布：每個圓形空格與變數選單都會影響執行結果。
+const studioTask = key => {
+  const config = window.BlockProgramTasks[key] || window.BlockProgramPractice[key];
+  return window.BlockStudio.prepare(config.assembly(config).task, config.studio);
+};
+const studioKeys = Object.keys({ ...window.BlockProgramTasks, ...window.BlockProgramPractice });
+const runStudio = (task, slots, values, program = task.goal) => window.BlockProgram.execute(
+  task, program, values, task.variables, task.branch?.solution, undefined, task.goalParents, undefined, slots);
+
+test('every studio block has a slot-aware definition and the intended slots pass every case', () => {
+  for (const key of studioKeys) {
+    const task = studioTask(key);
+    const { studio } = window.BlockProgramTasks[key] || window.BlockProgramPractice[key];
+    for (const id of task.goal) assert.ok(task.blocks[id].define || studio.blocks[id], `${key} ${id} 沒有新積木`);
+    for (const { name, values } of task.cases) {
+      const slots = window.BlockStudio.solution(task, values);
+      assert.equal(window.BlockStudio.checkSlots(task, task.goal, slots, values), undefined, `${key} ${name}`);
+      const result = runStudio(task, slots, values);
+      assert.equal(result.passed, true, `${key} ${name} ${result.error || result.text}`);
+    }
+  }
+});
+
+test('blank slots stop with a Chinese message and wrong numbers never pass every case', () => {
+  for (const key of studioKeys) {
+    const task = studioTask(key);
+    for (const id of task.goal) for (const part of task.blocks[id].parts.filter(item => item.slot)) {
+      const attempt = value => task.cases.map(({ values }) => {
+        const slots = window.BlockStudio.solution(task, values);
+        slots[id][part.slot] = value;
+        return { result: runStudio(task, slots, values), problem: window.BlockStudio.checkSlots(task, task.goal, slots, values) };
+      });
+      const where = `${key} ${id}.${part.slot}`;
+      const blank = attempt('');
+      assert.ok(blank.some(({ result }) => /還有空格沒填/.test(result.error || '')), where);
+      assert.ok(blank.every(({ result, problem }) => !result.passed || result.stopped ? problem?.id === id && problem.blank : true), where);
+      const wrong = attempt('97');
+      if (task.blocks[id].free.includes(part.slot)) assert.ok(wrong.every(({ result, problem }) => result.passed && !problem), where);
+      else {
+        assert.ok(wrong.some(({ result }) => !result.passed), `${where} 填 97 也通過`);
+        assert.ok(wrong.every(({ problem }) => problem?.id === id && problem.question), `${where} 沒有提示`);
+      }
+      for (const { result } of [...blank, ...wrong]) if (result.error) assert.doesNotMatch(result.error, /undefined|not a|Cannot/i, where);
+    }
+  }
+});
+
+test('storing into the wrong variable is reported and older drafts keep their choices', () => {
+  const task = studioTask('1150702.html');
+  const { values } = task.cases[0];
+  const slots = window.BlockStudio.solution(task, values);
+  slots.readN.V = '平均';
+  assert.match(runStudio(task, slots, values).error, /「N」還沒有值/);
+  assert.equal(window.BlockStudio.checkSlots(task, task.goal, slots, values).id, 'readN');
+  const upgraded = window.BlockStudio.readSlots(task, { blocks: task.goal, operands: ['total', null] });
+  assert.equal(upgraded.accumulate.A, '總和');
+  assert.equal(upgraded.accumulate.B, '');
+  assert.equal(upgraded.loop.COUNT, 'N');
+  const damaged = window.BlockStudio.readSlots(task, { slots: { loop: { COUNT: '<b>' }, reset: { VALUE: '5' } } });
+  assert.equal(damaged.loop.COUNT, '10');
+  assert.equal(damaged.reset.VALUE, '5');
 });

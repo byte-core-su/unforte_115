@@ -1,4 +1,4 @@
-Blockly 13.5.1 (bundled in 1150702-blockly-trial.html)
+Blockly 13.5.1 (bundled in blockly-13.5.1.js and 1150702-blockly-trial.html)
 Upstream: https://github.com/RaspberryPiFoundation/blockly
 
                                  Apache License
