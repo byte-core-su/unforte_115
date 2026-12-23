@@ -1374,6 +1374,31 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .block-program__studio-bar p { flex: 1 1 14rem; margin: 0; }
 .block-program__studio-bar p:empty { display: none; }
 .block-program__canvas { position: relative; flex: 1 1 auto; height: 30rem; min-height: 0; border: 1px solid #cddaea; border-radius: .6rem; overflow: hidden; background: #f9fbfe; }
+/* 分類鈕 */
+.block-program__canvas { display: flex; }
+.block-program__board { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; }
+.block-program__categories { flex: none; display: flex; flex-direction: column; gap: .1rem; width: 3.7rem; padding: .3rem .15rem; border-right: 1px solid #d5dfec; background: #fff; overflow: auto; scrollbar-width: none; }
+.block-program .block-program__categories button { display: grid; justify-items: center; gap: .1rem; min-height: 2.9rem; padding: .2rem 0; border: 0; border-radius: .5rem; background: none; color: #334155; font-size: .82rem; font-weight: 700; line-height: 1.25; }
+.block-program .block-program__categories button:hover { background: #eef3f9; }
+.block-program .block-program__categories button:focus-visible { outline: 2px solid #f59e0b; outline-offset: -2px; }
+.block-program__categories i { width: 1.15rem; height: 1.15rem; border: 1px solid rgb(0 0 0 / .18); border-radius: 50%; }
+.block-program__canvas .is-glowing > .blocklyPath { stroke: #fff34d !important; stroke-width: 5px !important; }
+.block-program__canvas[data-watching] .block-program__categories { display: none; }
+/* 舞台、清單監看與說話泡泡 */
+/* 播放時先不顯示文字結果與紀錄表，讓學生先看過程。 */
+[data-program-result][data-playing] > :is(p, .block-program__table) { visibility: hidden; }
+.block-program__scene { display: grid; gap: .5rem; margin-block: .4rem; }
+.block-program__scene [data-scene-view] { display: grid; gap: .5rem; }
+.block-program__scene :is(p, ul, ol) { margin: 0; }
+.block-program__list { padding: .4rem .5rem .5rem; border: 1px solid #f3c6ae; border-radius: .6rem; background: #fff7f2; }
+.block-program__list small { color: #7c4a2d; }
+.block-program__list ol { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; padding: 0; list-style: none; }
+.block-program__list li { display: grid; justify-items: center; min-width: 1.95rem; padding: 0 .25rem .1rem; border-radius: .4rem; background: #ff661a; color: #fff; font-weight: 700; line-height: 1.35; }
+.block-program .block-program__list li small { color: #fff; font-size: .72rem; font-weight: 400; }
+.block-program__list li.is-focus { background: #1d4ed8; box-shadow: 0 0 0 3px #fde047; }
+.block-program__list.is-found li.is-focus { background: #15803d; }
+.block-program__list li.is-empty { background: none; color: #7c4a2d; font-weight: 400; }
+.block-program__bubble { position: relative; justify-self: start; max-width: 100%; padding: .4rem .8rem; border: 2px solid #c4b5fd; border-radius: 1rem 1rem 1rem .2rem; background: #fff; font-weight: 700; overflow-wrap: anywhere; }
 .block-program__canvas:focus-visible { outline: 3px solid #f59e0b; outline-offset: 1px; }
 .block-program__canvas .injectionDiv { border-radius: .6rem; }
 .block-program__canvas .is-running > .blocklyPath { stroke: #16a34a !important; stroke-width: 5px !important; }
@@ -1399,7 +1424,11 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
     .block-program__studio-bar button { min-height: 2.2rem; padding: .1rem .5rem; font-size: .95rem; }
     .block-program__studio-bar button span { display: none; }
     .block-program__studio-bar p { flex-basis: 100%; line-height: 1.4; }
-    .block-program__canvas { height: auto; }
+    .block-program__canvas { height: auto; flex-direction: column-reverse; }
+    .block-program__zoom { display: none; }
+    .block-program__categories { flex-direction: row; width: auto; padding: .1rem .2rem; border-right: 0; border-top: 1px solid #d5dfec; }
+    .block-program__categories button { display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: .25rem; min-height: 2.1rem; padding: 0 .35rem; font-size: .9rem; }
+    .block-program__categories i { width: .85rem; height: .85rem; }
   }
   .block-program[data-program-view="step"] .block-program__studio-bar { display: none; }
   .lesson-book .block-program[data-program-bench]:not([data-about-open], [data-program-guide="variables"], [data-program-guide="functions"]):has(.block-program__studio) .block-program__goal > p:nth-child(n + 2) { display: none; }

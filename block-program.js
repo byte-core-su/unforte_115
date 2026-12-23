@@ -54,10 +54,12 @@
     const traceLimit = 1500;
     const show = value => Array.isArray(value) ? (value.join('、') || '空清單')
       : typeof value === 'number' ? String(Number(value.toFixed(2))) : value;
+    const listsOf = state => task.scene(state).filter(([, items]) => Array.isArray(items))
+      .map(([name, items, focus = [], tone = '']) => ({ name, items: [...items], focus: focus.filter(index => index >= 0 && index < items.length), tone }));
     const note = (id, phase, round) => {
       if (!trace) return;
       if (trace.length >= traceLimit) { trace.cut = true; return; }
-      trace.push({ id, phase, round, points: state.points?.length || 0, rows: state.rows.length, text: state.text,
+      trace.push({ id, phase, round, points: state.points?.length || 0, heading: state.heading, ...(task.scene ? { lists: listsOf(state) } : {}), rows: state.rows.length, text: state.text,
         watch: (task.watch || []).map(([, source]) => show(typeof source === 'function' ? source(state) : state[source])) });
     };
     const run = ids => {
@@ -134,6 +136,28 @@
       ${state.marker ? `<circle cx="${state.marker[0]}" cy="${state.marker[1]}" r="3" fill="#b91c1c"/>` : ''}
       ${labels.map(({ x, y, value, at }) =>
         `<text class="lesson-preview__dimension" data-draw-label="${at}" x="${x}" y="${y}" font-size="${Math.max(width, height) * .1}" text-anchor="middle" dominant-baseline="central">${escape(value)}</text>`).join('')}
+    </svg>`;
+  }
+
+  // 舞台：角色邊走邊畫，畫面範圍固定，不會隨著筆跡忽大忽小。
+  function stageMarkup(state, frame, last) {
+    const { points } = state;
+    if (!points?.length || !frame.points) return '';
+    const extent = [...points, ...(state.marker ? [state.marker] : [])];
+    const [xs, ys] = [0, 1].map(axis => extent.map(point => point[axis]));
+    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 30);
+    const pad = span * .14;
+    const [left, top] = [Math.min(...xs) - pad, Math.min(...ys) - pad];
+    const [width, height] = [Math.max(...xs) - left + pad, Math.max(...ys) - top + pad];
+    const drawn = points.slice(0, frame.points);
+    const [x, y] = drawn.at(-1);
+    const size = span * .055;
+    const stroke = state.width ? `stroke-width="${state.width}"` : 'stroke-width="2.5" vector-effect="non-scaling-stroke"';
+    return `<svg class="block-program__stage" viewBox="${left} ${top} ${width} ${height}" role="img" aria-label="${last ? '程式執行後的移動路徑' : '角色目前的位置'}">
+      <polyline fill="none" stroke="#2563eb" stroke-linecap="round" stroke-linejoin="round" ${stroke} points="${drawn.map(point => point.join(',')).join(' ')}"/>
+      ${state.marker && last ? `<circle cx="${state.marker[0]}" cy="${state.marker[1]}" r="3" fill="#b91c1c"/>` : ''}
+      <g transform="translate(${x} ${y}) rotate(${(frame.heading || 0) * 180 / Math.PI}) scale(${size})">
+        <path d="M1.5 0 -1 1.15 -.45 0 -1 -1.15z" fill="#f59e0b" stroke="#92400e" stroke-width=".18" stroke-linejoin="round"/></g>
     </svg>`;
   }
 
@@ -350,7 +374,7 @@
         </div>
         <p data-program-function-status role="status"></p>
       </form>` : ''}
-      <p class="block-program__assembly-intro">${Studio ? instruction('從左邊[[拖出積木]]，靠近時會自動接上。把變數拖進[[圓形空格]]，或點一下空格打數字。') : instruction('[[拖曳或點選積木]]來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。' + (compareCases ? '先試跑，再用「比對檢查」測所有預設資料。' : '把[[固定的次數與角度]]直接填入積木，再執行本組。'))}</p>
+      <p class="block-program__assembly-intro">${Studio ? instruction('從左邊[[拖出積木]]，靠近時會自動接上。把變數拖進[[圓形空格]]，或點一下打數字；[[六角形空格]]放條件。') : instruction('[[拖曳或點選積木]]來組裝。點選已放入的積木後，可交換位置，或移到程式末端、放進迴圈。' + (compareCases ? '先試跑，再用「比對檢查」測所有預設資料。' : '把[[固定的次數與角度]]直接填入積木，再執行本組。'))}</p>
       ${task.freeAssembly ? `<div class="block-program__tabs" role="group" aria-label="切換畫面">
         <button type="button" data-program-tab="build" aria-pressed="true">排積木</button>
         <button type="button" data-program-tab="result" aria-pressed="false">看結果</button>
@@ -362,6 +386,8 @@
             <button type="button" data-program-hint>給我一個提示</button>
             <button type="button" data-program-undo disabled aria-label="復原">↶<span> 復原</span></button>
             <button type="button" data-program-redo disabled aria-label="重做">↷<span> 重做</span></button>
+            <button type="button" class="block-program__zoom" data-program-zoom="-1" aria-label="縮小積木">－</button>
+            <button type="button" class="block-program__zoom" data-program-zoom="1" aria-label="放大積木">＋</button>
             <button type="button" data-program-center>${procedures.length ? '換一區' : '回到起點'}</button>
             <p role="status" data-program-hint-text></p>
           </div>
@@ -510,6 +536,7 @@
     const narrowBench = () => inBook() && media('(max-width: 999px) and (min-height: 480px)');
     function setView(view) {
       root.setAttribute?.('data-program-view', view);
+      studio?.setWatching(view === 'step');
       for (const tab of root.querySelectorAll('[data-program-tab]')) {
         tab.setAttribute('aria-pressed', String(tab.dataset.programTab === (view === 'build' ? 'build' : 'result')));
       }
@@ -542,6 +569,7 @@
       return row;
     }
     function stopPlayer() {
+      stopRun();
       if (!player) return;
       clearTimeout(playTimer);
       player = null;
@@ -562,24 +590,77 @@
       if (phase === 'end') return `「[[${name}]]」：${repeats ? '重複結束' : '完成'}`;
       return `執行「[[${name}]]」`;
     }
-    function showFrame(index) {
-      const { frames } = player;
-      player.index = Math.max(0, Math.min(frames.length - 1, index));
-      const frame = frames[player.index];
-      const before = frames[player.index - 1];
-      const last = player.index === frames.length - 1;
-      playerBox.querySelector('[data-step-count]').textContent = `第 ${player.index + 1}／${frames.length} 步${last ? '（結束）' : ''}`;
-      playerBox.querySelector('[data-step-text]').innerHTML = instruction(describeFrame(frame));
-      playerBox.querySelector('[data-step-watch]').innerHTML = (task.watch || []).map(([name], slot) => {
+    // 舞台、說話泡泡與清單監看。每課只出現用得到的部分。
+    function sceneMarkup(frames, index) {
+      const frame = frames[index];
+      const last = index === frames.length - 1;
+      const said = frames.slice(0, index + 1).findLast?.(({ id, text }) => text && task.blocks[id]?.view[0] === 'looks')?.text;
+      return `${stageMarkup(result, frame, last)}
+        ${(frame.lists || []).map(({ name, items, focus, tone }) => `<div class="block-program__list${tone ? ' is-' + tone : ''}">
+          <p><strong>${escape(name)}</strong> <small>長度 ${items.length}</small></p>
+          <ol role="list">${items.map((item, position) => `<li${focus.includes(position) ? ' class="is-focus"' : ''}><small>${position + 1}</small>${escape(item)}</li>`).join('') || '<li class="is-empty">空的</li>'}</ol></div>`).join('')}
+        ${said ? `<p class="block-program__bubble">${escape(said)}</p>` : ''}`;
+    }
+    const listNames = frame => new Set((frame.lists || []).map(({ name }) => name));
+    function watchMarkup(frames, index) {
+      const frame = frames[index], before = frames[index - 1], shown = listNames(frame);
+      return (task.watch || []).map(([name], slot) => {
+        if (shown.has(name)) return '';
         const value = frame.watch[slot];
         const changed = value !== before?.watch[slot] && value !== undefined;
         return `<li${changed ? ' class="is-changed"' : ''}><span>${escape(name)}</span><strong>${value === undefined ? '—' : escape(value)}</strong></li>`;
       }).join('');
+    }
+
+    // 按「執行本組」時，照著剛才的紀錄演一遍：積木發亮，角色與資料跟著動。結果已經算好，隨時可以打斷。
+    let runTimer = 0;
+    function stopRun() {
+      if (!runTimer) return;
+      clearTimeout(runTimer);
+      runTimer = 0;
+      stage.removeAttribute('data-playing');
+      stage.querySelector('[data-program-scene]')?.style.removeProperty('min-height');
+      studio?.clearMark('is-glowing');
+    }
+    function playRun(animate) {
+      const box = stage.querySelector('[data-program-scene]');
+      const frames = result.trace;
+      if (!box?.querySelector || !frames?.length) return;
+      const draw = index => {
+        box.querySelector('[data-scene-view]').innerHTML = sceneMarkup(frames, index);
+        box.querySelector('[data-scene-watch]').innerHTML = watchMarkup(frames, index);
+      };
+      const end = frames.length - 1;
+      draw(end);
+      if (!animate || end < 1 || media('(prefers-reduced-motion: reduce)')) return;
+      stage.setAttribute('data-playing', '');
+      box.style.minHeight = `${box.offsetHeight}px`; // 播放時高度不變，畫面才不會跳動。
+      const panel = stage.closest('[data-program-panel]'), view = panel.getBoundingClientRect();
+      const hidden = box.getBoundingClientRect().bottom - view.bottom + 10;
+      if (hidden > 0) panel.scrollTop += Math.max(0, Math.min(hidden, feedback.getBoundingClientRect().top - view.top - 8));
+      const pace = Math.max(24, Math.min(420, 3600 / frames.length));
+      const next = index => {
+        draw(index);
+        studio?.mark('is-glowing', frames[index].id, { quietly: true });
+        const wait = task.tempo ? task.tempo[frames[index].id] || task.tempo.other : pace;
+        runTimer = setTimeout(() => { if (index < end) next(index + 1); else stopRun(); }, wait);
+      };
+      next(0);
+    }
+
+    function showFrame(index) {
+      const { frames } = player;
+      player.index = Math.max(0, Math.min(frames.length - 1, index));
+      const frame = frames[player.index];
+      const last = player.index === frames.length - 1;
+      playerBox.querySelector('[data-step-count]').textContent = `第 ${player.index + 1}／${frames.length} 步${last ? '（結束）' : ''}`;
+      playerBox.querySelector('[data-step-text]').innerHTML = instruction(describeFrame(frame));
+      playerBox.querySelector('[data-step-watch]').innerHTML = watchMarkup(frames, player.index);
       const rows = result.rows.slice(0, frame.rows);
-      playerBox.querySelector('[data-step-output]').innerHTML = `${frame.points ? graph({ ...result, marker: last ? result.marker : undefined }, [], frame.points) : ''}
+      playerBox.querySelector('[data-step-output]').innerHTML = `<div class="block-program__scene">${sceneMarkup(frames, player.index)}</div>
         ${rows.length ? `<div class="block-program__table"><table><thead><tr>${task.columns.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
           <tbody>${rows.slice(-4).map(row => `<tr>${row.map(value => `<td>${escape(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
-        ${frame.text ? `<p>${escape(frame.text)}</p>` : ''}
+        ${frame.text && !playerBox.querySelector('.block-program__bubble') && task.blocks[frame.id]?.view[0] !== 'looks' ? `<p>${escape(frame.text)}</p>` : ''}
         ${last && result.trace.cut ? '<p>步驟太多，只顯示前面的部分。</p>' : ''}`;
       playerBox.querySelector('[data-step-move="-1"]').disabled = player.index === 0;
       playerBox.querySelector('[data-step-move="1"]').disabled = last;
@@ -709,7 +790,7 @@
       const blank = Studio.checkSlots(task, program, slots, currentInput(), true);
       if (blank) return showSlot(blank);
       if (branch) {
-        const wrong = branch.solution.findIndex((choice, slot) => branchChoices[slot] !== choice);
+        const wrong = Studio.branchAnswer(task, slots).outcomes.findIndex((choice, slot) => branchChoices[slot] !== choice);
         if (wrong >= 0) return { text: branchChoices[wrong] ? `看「[[${branchNames[wrong]}]]」：條件${wrong ? '不' : ''}成立時，應該出現哪個結果？` : `「[[${branchNames[wrong]}]]」下面還是空的。放一塊「變數 結果 設為…」。`, block: branch.id };
       }
       if (checked !== true) {
@@ -720,7 +801,9 @@
           if (index >= 0 && !(result?.passed || hasPassedHere())) return { text: `檢查先後順序：「[[${blockName(siblings[index])}]]」應該${index ? `接在「${blockName(siblings[index - 1])}」後面` : '最先做'}。`, block: siblings[index] };
         }
         const wrong = Studio.checkSlots(task, program, slots, currentInput());
-        if (wrong) return showSlot(wrong);
+        // 條件和算式有很多種寫法：這組資料已經通過，就先讓學生去比對。
+        const flipped = branch && wrong?.id === branch.id && Studio.branchAnswer(task, slots).flipped;
+        if (wrong && !flipped && !(wrong.expression && result?.passed && checked === undefined)) return showSlot(wrong);
       }
       if (result?.passed || hasPassedHere() || checked === true) return { text: '這組資料已經通過。接著依畫面的「下一步」繼續。' };
       return { text: looseCount ? '主要的積木都放對了。旁邊沒接上的積木不會執行。按「[[執行本組]]」看看結果。' : '積木都放對了。按「[[執行本組]]」看看結果。', selector: '[data-program-run]' };
@@ -803,7 +886,7 @@
         return show(message, null, 'values');
       }
       if (Studio && Studio.checkSlots(task, program, slots, currentInput(), true)) {
-        return show('把積木上空白的圓形空格填好：拖入變數，或點一下打數字。', null, 'values');
+        return show('把積木上空白的格子填好：圓形放變數或數字，六角形放條件。', null, 'values');
       }
       if (branch && program.includes(branch.id) && branchChoices.includes(null)) {
         return show('把兩塊「分支結果」積木分別放入「那麼」和「否則」。', null, 'branches');
@@ -1366,6 +1449,7 @@
 
     function run(stepping = false) {
       if (!checkVariables()) return;
+      stopRun();
       if (stepping && result?.trace?.length && startPlayer()) return;
       if (inputs.some(input => !input.reportValidity())) return;
       const input = currentInput();
@@ -1382,11 +1466,15 @@
       if (window.CourseScenarios?.formatInstruction) feedback.innerHTML = instruction(feedbackMessage);
       const readSummary = result.inputReads?.length
         ? '依序讀取：' + result.inputReads.map(({ label, value }) => `${label}＝${value}`).join('、') : '';
-      stage.innerHTML = `<p></p>${graph(result)}${result.rows.length ?
+      stopRun();
+      const bubble = !result.error && trace.some(({ id, text }) => text && task.blocks[id]?.view[0] === 'looks');
+      stage.innerHTML = `${trace.length ? '<div class="block-program__scene" data-program-scene><div data-scene-view></div><ul class="block-program__watch" data-scene-watch role="list" aria-label="變數監看"></ul></div>' : ''}<p></p>${result.rows.length ?
         `<div class="block-program__table"><table><thead><tr>${task.columns.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
         <tbody>${result.rows.map(row => `<tr>${row.map(value => `<td>${value}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}`;
-      stage.querySelector('p').textContent = [readSummary, result.text].filter(Boolean).join('｜');
-      if (window.CourseScenarios?.formatInstruction) stage.querySelector('p').innerHTML = instruction([readSummary, result.text].filter(Boolean).join('｜'));
+      // 說話泡泡已經寫出結果時，下面只留讀到的資料，不重複一次。
+      const outcome = [readSummary, bubble ? '' : result.text].filter(Boolean).join('｜');
+      stage.querySelector('p').textContent = outcome;
+      if (window.CourseScenarios?.formatInstruction) stage.querySelector('p').innerHTML = instruction(outcome);
       copy.disabled = !program.length;
       if (program.length) {
         currentReport = [
@@ -1413,8 +1501,9 @@
         feedback.textContent += ' 此瀏覽器無法播放音符，可查看下方索引表。';
       }
       updateToolbar();
+      playRun(false);
       if (stepping && startPlayer()) return;
-      if (showInBench(stage)) return;
+      if (showInBench(stage)) { playRun(true); return; }
       if (!window.LessonRoute?.showProgramResult?.(root, '本組執行結果', `${feedbackMessage}${feedback.textContent.includes('此瀏覽器無法播放音符') ? ' 此瀏覽器無法播放音符，可查看下方索引表。' : ''}`, stage)) {
         window.LessonRoute?.showTask?.(stage);
       }
@@ -1578,6 +1667,7 @@
       } else if (button.dataset.programUndo !== undefined) undo();
       else if (button.dataset.programRedo !== undefined) studio?.redo();
       else if (button.dataset.programCenter !== undefined) studio?.center();
+      else if (button.dataset.programZoom !== undefined) studio?.zoom(Number(button.dataset.programZoom));
       else if (button.dataset.programStep !== undefined) run(true);
       else if (button.dataset.stepClose !== undefined) {
         stopPlayer();
@@ -1784,7 +1874,7 @@
     }
     if (Studio) {
       studio = Studio.create(root.querySelector('[data-program-canvas]'), task, {
-        key: root.id || 'block-program', saved: draft?.slots ? draft.workspace : null, challenge,
+        key: root.id || 'block-program', saved: draft?.slots && !Studio.outdated(task, draft) ? draft.workspace : null, challenge,
         model: { program, parents, branchChoices, slots },
         onChange() { syncStudio(); saveEdit(''); },
         onHistory: updateHistoryButtons,

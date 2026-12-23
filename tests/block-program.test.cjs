@@ -867,3 +867,101 @@ test('storing into the wrong variable is reported and older drafts keep their ch
   assert.equal(damaged.loop.COUNT, '10');
   assert.equal(damaged.reset.VALUE, '5');
 });
+
+test('stage lists follow the program and never mark items outside the list', () => {
+  for (const key of studioKeys) {
+    const task = studioTask(key);
+    if (!task.scene) continue;
+    for (const { values } of task.cases) {
+      const trace = [];
+      const result = window.BlockProgram.execute(task, task.goal, values, task.variables, task.branch?.solution, undefined,
+        task.goalParents, trace, window.BlockStudio.solution(task, values));
+      assert.equal(result.passed, true, key);
+      assert.ok(trace.some(({ lists }) => lists.length), `${key} 沒有清單可看`);
+      for (const { lists } of trace) for (const { items, focus } of lists) assert.ok(focus.every(index => index in items), key);
+    }
+  }
+  const sorting = studioTask('1150805.html');
+  const trace = [];
+  const { values } = sorting.cases[0];
+  window.BlockProgram.execute(sorting, sorting.goal, values, [], undefined, undefined, sorting.goalParents, trace, window.BlockStudio.solution(sorting, values));
+  // 每一步都要留下當時的樣子，不可以全部指向最後的清單。
+  assert.notDeepEqual(trace.find(({ lists }) => lists.length).lists[0].items, trace.at(-1).lists[0].items);
+});
+
+// 條件與算式由學生自己組，所以意思相同的寫法都要算對，寫錯的都要抓得到。
+const passesAll = (task, change, outcomes = task.branch?.solution) => task.cases.every(({ values }) => {
+  const slots = window.BlockStudio.solution(task, values);
+  change(slots);
+  return window.BlockProgram.execute(task, task.goal, values, task.variables, outcomes, undefined, task.goalParents, undefined, slots).passed;
+});
+const op = (sign, A, B) => ({ op: sign, A, B });
+
+test('students can write a condition in different ways and wrong ones are caught', () => {
+  const { checkSlots, branchAnswer, solution } = window.BlockStudio;
+  const task = studioTask('1150702.html');
+  const swapped = [...task.branch.solution].reverse();
+  const use = cond => slots => { slots.branch.COND = cond; };
+  assert.ok(passesAll(task, use(op('≥', '平均', '3'))));
+  assert.ok(passesAll(task, use(op('≤', '3', '平均'))));
+  assert.ok(passesAll(task, use(op('＜', '平均', '3')), swapped));
+  assert.ok(!passesAll(task, use(op('＜', '平均', '3'))));
+  for (const wrong of [op('＞', '平均', '3'), op('＞', '平均', '2'), op('＝', '平均', '3'), op('≥', '總和', '3'), op('≥', '平均', '2')]) {
+    const caught = !passesAll(task, use(wrong));
+    // 「＝ 3」在這三組資料下剛好分得開，提示仍會說明要用哪種比較。
+    assert.ok(caught || wrong.op === '＝', JSON.stringify(wrong));
+    const slots = solution(task);
+    slots.branch.COND = wrong;
+    assert.equal(checkSlots(task, task.goal, slots, task.cases[0].values).id, 'branch');
+  }
+  const slots = solution(task);
+  slots.branch.COND = op('＜', '平均', '3');
+  assert.equal(branchAnswer(task, slots).flipped, true);
+  slots.branch.COND = op('≥', '3', '平均');
+  assert.equal(branchAnswer(task, slots).flipped, false);
+
+  const grades = studioTask('sel-block-program');
+  assert.ok(!passesAll(grades, current => { current.choose.COND = op('＞', '總分', '59'); }));
+  const search = studioTask('1150801.html');
+  assert.ok(!passesAll(search, current => { current.compare.COND = op('＞', '找到的位置', '0'); }));
+  assert.ok(!passesAll(search, current => { current.compare.COND = op('＞', '位置', '清單的長度'); }));
+  assert.ok(passesAll(search, current => { current.compare.COND = op('或', op('＜', '清單的長度', '位置'), op('≥', '找到的位置', '1')); }));
+  const endless = solution(search);
+  endless.compare.COND = op('＞', '找到的位置', '99');
+  assert.match(runStudio(search, endless, search.cases[1].values).error, /停不下來/);
+  const sorting = studioTask('1150805.html');
+  assert.ok(!passesAll(sorting, current => { current.ifSwap.COND = op('＜', '左項', '右項'); }));
+  assert.ok(passesAll(sorting, current => { current.ifSwap.COND = op('＜', '右項', '左項'); }));
+  const stock = studioTask('1150806.html');
+  assert.ok(!passesAll(stock, current => { current.checkStock.COND = op('≤', '待分配清單的長度', op('×', '參數 每隊需求', '2')); }));
+  assert.ok(passesAll(stock, current => { current.checkStock.COND = op('＜', '待分配清單的長度', op('＋', '參數 每隊需求', '參數 每隊需求')); }));
+  const average = studioTask('1150803.html');
+  assert.ok(passesAll(average, current => { current.guard.COND = op('＜', '清單的長度', '1'); }));
+  assert.ok(!passesAll(average, current => { current.average.VALUE = op('÷', '清單的長度', '總和'); }));
+});
+
+test('half-built conditions ask for the missing part and published drafts are converted', () => {
+  const { checkSlots, readSlots, outdated } = window.BlockStudio;
+  const plain = value => JSON.parse(JSON.stringify(value));
+  const task = studioTask('1150702.html');
+  const slots = window.BlockStudio.solution(task);
+  slots.branch.COND = op('≥', '平均', '');
+  assert.match(runStudio(task, slots, task.cases[0].values).error, /平均 ≥ □.*還有空格沒填/);
+  assert.equal(checkSlots(task, task.goal, slots, {}, true).blank, true);
+
+  const published = { blocks: task.goal, slots: { ...slots, branch: { A: '平均', B: '4' } } };
+  assert.equal(outdated(task, published), true);
+  assert.deepEqual(plain(readSlots(task, published).branch.COND), op('≥', '平均', '4'));
+  assert.equal(outdated(task, { slots }), false);
+  assert.deepEqual(plain(readSlots(task, { slots }).branch.COND), op('≥', '平均', ''));
+
+  const average = studioTask('1150803.html');
+  const converted = readSlots(average, { blocks: average.goal, slots: { addItem: { V: '總和', A: '總和', B: '' }, guard: { A: '清單的長度', B: '0' }, average: { A: '總和', B: '清單的長度' } } });
+  assert.deepEqual(plain(converted.addItem.VALUE), op('＋', '總和', ''));
+  assert.deepEqual(plain(converted.guard.COND), op('＝', '清單的長度', '0'));
+  const search = studioTask('1150801.html');
+  assert.equal(readSlots(search, { blocks: search.goal, slots: { compare: {} } }).compare.COND.op, '或');
+  // 竄改過的草稿不能帶進奇怪的運算。
+  const damaged = readSlots(task, { slots: { ...slots, branch: { COND: { op: 'eval', A: '1', B: '2' } } } });
+  assert.equal(damaged.branch.COND, '');
+});

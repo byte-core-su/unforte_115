@@ -5,6 +5,7 @@
   /* ========== 一、每一課的積木 ==========
      標籤語法
        (名稱|預設值|正解)  圓形空格：可打數字，也可放變數積木。正解有多種寫法時用 / 分開；=鍵 代表取自目前的測試資料。
+       <名稱|預設值|正解>  六角形空格：放條件。正解與預設值可以是算式，運算符號前後要空一格，□ 代表留給學生填。
        [名稱|正解]         變數選單。
      沒有寫 run、control 或 args 的積木，沿用 block-program-tasks.js 的執行方式。 */
   const listOf = values => values?.join('、') || '空清單';
@@ -26,7 +27,7 @@
   };
   const repeat = (state, count, body) => { for (let index = 0; index < count && !state.stopped; index++) body(index); };
   const divide = (top, bottom) => {
-    if (bottom === 0) throw new Error('不能除以 0。檢查「÷」右邊的空格。');
+    if (bottom === 0) throw new Error('不能除以 0。檢查「÷」右邊的值。');
     return top / bottom;
   };
 
@@ -63,10 +64,10 @@
     }
   });
   const turnBy = (answer, ask) => ({
-    label: `右轉 (DEG|15|${answer}) 度`, ask: { DEG: ask }, run(state, io) { spin(state, io.get('DEG')); }
+    label: `右轉 ↻ (DEG|15|${answer}) 度`, ask: { DEG: ask }, run(state, io) { spin(state, io.get('DEG')); }
   });
   const turnShare = (answer, ask) => ({
-    label: `右轉 (A|360|360) ÷ (B||${answer}) 度`, ask: { A: '轉一整圈是幾度？', B: ask },
+    label: `右轉 ↻ (A|360|360) ÷ (B||${answer}) 度`, ask: { A: '轉一整圈是幾度？', B: ask },
     run(state, io) { spin(state, divide(io.get('A'), io.get('B'))); }
   });
   const drawnText = state => {
@@ -78,12 +79,15 @@
     pair: ['A', 'B'],
     run(state, io) { io.set('V', io.get('A') + io.get('B')); record(state); }
   });
+  // 上一版把條件和算式寫死在積木裡；舊草稿用 upgrade 轉成現在的算式。
+  const joined = (name, sign) => old => ({ [name]: old.A === undefined ? undefined : { op: sign, A: old.A, B: old.B } });
   const resultBranch = (name, limit, key) => ({
-    label: `如果 (A||${name}) ≥ (B|${limit}|${limit}) 那麼`, ask: { A: `要拿哪個變數和 ${limit} 比較？`, B: '門檻是多少？' },
+    label: `如果 <COND||${name} ≥ ${limit}> 那麼`, ask: { COND: `用「運算」的六角形積木，組出「${name}」和 ${limit} 的比較。剛好等於 ${limit} 時，該算哪一邊？` },
+    upgrade: joined('COND', '≥'),
     run(state, io, choices, task) {
       const [then, otherwise] = choices || [];
       if (!then || !otherwise) throw new Error('請在「那麼」和「否則」各放入一塊設定結果的積木。');
-      state[key] = task.branch.outcomes[io.get('A') >= io.get('B') ? then : otherwise];
+      state[key] = task.branch.outcomes[io.test('COND') ? then : otherwise];
     }
   });
   // 隨機抽一項、加到新清單、從舊清單刪除（抽籤與洗牌共用）。
@@ -102,7 +106,9 @@
         if (!state[key].length) throw new Error(`「${from}」已經空了。`);
         const [low, high] = [io.get('A'), io.get('B')].map(Math.round);
         if (low !== 1 || high !== state[key].length) state.unfair = true;
-        io.set('V', Math.min(low, high) + Math.floor(Math.random() * (Math.abs(high - low) + 1)));
+        const drawn = Math.min(low, high) + Math.floor(Math.random() * (Math.abs(high - low) + 1));
+        io.set('V', drawn);
+        state.focus = drawn - 1;
       }
     },
     add: {
@@ -139,6 +145,7 @@
       }
     },
     'sel-block-program': {
+      cases: [{ name: '59.6 分', values: { hw: 50, test: 60, daily: 78 } }],
       vars: { 作業: 'hw', 測驗: 'test', 平時: 'daily', 總分: 'score' },
       blocks: {
         readHomework: read('hw', '讀取作業成績', '作業'), readTest: read('test', '讀取測驗成績', '測驗'), readDaily: read('daily', '讀取平時成績', '平時'),
@@ -184,7 +191,7 @@
         },
         side: side(),
         corner: {
-          label: '右轉 (DEG|15|=angle) 度', ask: { DEG: '畫完一條邊，要轉幾度？總共要轉一圈 360 度。' },
+          label: '右轉 ↻ (DEG|15|=angle) 度', ask: { DEG: '畫完一條邊，要轉幾度？總共要轉一圈 360 度。' },
           run(state, io) { state.angle = io.get('DEG'); spin(state, state.angle); }
         }
       }
@@ -203,6 +210,7 @@
       }
     },
     '1150702.html': {
+      cases: [{ name: '從 1 加到 4', values: { n: 4 } }],
       vars: { N: 'n', 數字: 'number', 總和: 'total', 平均: 'mean' },
       blocks: {
         readN: read('n', '讀取輸入值', 'N'),
@@ -292,10 +300,19 @@
       }
     },
     '1150801.html': {
-      vars: { 位置: 'index' },
+      vars: { 位置: 'index' }, reads: { 找到的位置: { kind: 'list', read: state => state.found || 0 }, 清單的長度: { kind: 'list', read: state => state.input.data.length } },
       blocks: {
         start: setTo('位置', '1', '0', '要從清單的第幾項開始找？'),
-        compare: { label: '重複直到 找到目標或比完清單' },
+        compare: {
+          label: '重複直到 <COND||找到的位置 ＞ 0 或 位置 ＞ 清單的長度>',
+          ask: { COND: '有兩種情況要停。工具箱的「或」已經寫好「整份比完」，把它拖進來，再補上「已經找到」。還沒找到時，「找到的位置」是 0。' },
+          control(state, body, io) {
+            for (let round = 0; !state.stopped && !io.test('COND'); round++) {
+              if (round >= 30) throw new Error('條件一直沒有成立，程式停不下來。檢查「重複直到」的條件，還有位置有沒有往後移。');
+              body();
+            }
+          }
+        },
         inspect: {
           label: '比對 清單 的第 (I||位置) 項', ask: { I: '現在要看第幾項？那個數存在哪個變數裡？' },
           run(state, io) {
@@ -304,10 +321,7 @@
             if (value === state.input.target) state.found = position;
           }
         },
-        forward: {
-          ...changeBy('位置', '1', '要看下一項，位置該多多少？', '找不到時，'),
-          run(state, io) { if (!state.found) io.set('V', io.current('V') + io.get('VALUE')); }
-        },
+        forward: changeBy('位置', '1', '要看下一項，位置該多多少？'),
         report: { label: '說出 找到的位置或找不到' }
       }
     },
@@ -343,19 +357,24 @@
           label: '重複 (COUNT|10|清單的長度) 次', ask: { COUNT: '每一項都要加一次。清單有幾項？' },
           control(state, body, io) { repeat(state, times(io.get('COUNT')), index => { state.itemIndex = index; body(); }); delete state.itemIndex; }
         },
-        addItem: sumOf('總和', '目前項目', state => state.rows.push([state.itemIndex + 1, state.input.data[state.itemIndex], state.total ?? '—'])),
+        addItem: {
+          label: '變數 [V|總和] 設為 (VALUE||總和 ＋ 目前項目)', upgrade: joined('VALUE', '＋'),
+          ask: { V: '加起來的結果要存回哪個變數？', VALUE: '用「運算」的圓形積木，把哪兩個值加起來？' },
+          run(state, io) {
+            io.set('V', io.get('VALUE'));
+            state.rows.push([state.itemIndex + 1, state.input.data[state.itemIndex], state.total ?? '—']);
+          }
+        },
         guard: {
-          label: '如果 (A||清單的長度) ＝ (B|0|0) 那麼', ask: { A: '怎樣知道清單是空的？要檢查哪個值？', B: '空清單有幾項？' },
-          control(state, body, io) { if (io.get('A') === io.get('B')) body(); }
+          label: '如果 <COND||清單的長度 ＝ 0> 那麼', ask: { COND: '怎樣知道清單是空的？比較清單的長度和一個數字。' }, upgrade: joined('COND', '＝'),
+          control(state, body, io) { if (io.test('COND')) body(); }
         },
         emptyMessage: { label: '說出 沒有資料，無法計算平均' },
         stop: { label: '停止 這個程式' },
         average: {
-          label: '說出 總和，以及平均 (A||總和) ÷ (B||清單的長度)', ask: { A: '平均是什麼除以什麼？', B: '平均是什麼除以什麼？' },
+          label: '說出 總和，以及平均 (VALUE||總和 ÷ 清單的長度)', ask: { VALUE: '平均是什麼除以什麼？' }, upgrade: joined('VALUE', '÷'),
           run(state, io) {
-            const bottom = io.get('B');
-            if (bottom === 0) throw new Error('除以 0。請在除法前先判斷空清單。');
-            state.average = io.get('A') / bottom;
+            state.average = io.get('VALUE');
             state.text = `總和 ${state.total}｜平均 ${Number(state.average.toFixed(2))}`;
           }
         }
@@ -378,9 +397,9 @@
       blocks: {
         copy: { label: '將輸入資料逐項添加到 待排序清單' },
         sort: {
-          label: '重複 (A||待排序清單的長度) － (B|1|1) 輪', ask: { A: '清單有幾項？', B: '排好其他項之後，最後一項還需要排嗎？' },
+          label: '重複 (COUNT|10|待排序清單的長度 － 1) 次', ask: { COUNT: '每一輪排好一項。其他項都排好之後，最後一項還需要排嗎？用「運算」的減法算出來。' }, upgrade: joined('COUNT', '－'),
           control(state, body, io) {
-            const rounds = times(io.get('A') - io.get('B'));
+            const rounds = times(io.get('COUNT'));
             state.rounds = rounds;
             state.unsortedEnd = requireState(state.values, '還沒有「待排序清單」。').length - 1;
             repeat(state, rounds, index => { state.sortRound = index + 1; body(); });
@@ -388,10 +407,10 @@
         },
         pairs: { label: '逐對處理 尚未排序的相鄰項' },
         ifSwap: {
-          label: '如果 (A||左項) ＞ (B||右項) 那麼', ask: { A: '從小排到大時，哪一項比較大才需要交換？', B: '從小排到大時，哪一項比較大才需要交換？' },
+          label: '如果 <COND||左項 ＞ 右項> 那麼', ask: { COND: '從小排到大時，左項和右項怎樣才需要交換？' }, upgrade: joined('COND', '＞'),
           control(state, body, io) {
             requireState(state.sortIndex, '還不知道要比較哪兩項。請放進「逐對處理」裡面。');
-            if (io.get('A') > io.get('B')) body();
+            if (io.test('COND')) body();
           }
         },
         swap: { label: '交換 目前的相鄰兩項' },
@@ -400,7 +419,7 @@
       }
     },
     '1150806.html': {
-      reads: { 庫存數: given('stock'), 每隊需求: given('count'), '參數 庫存數': parameter('stock', '庫存數'), '參數 每隊需求': parameter('count', '每隊需求') },
+      reads: { 待分配清單的長度: length('deck', '待分配清單'), 庫存數: given('stock'), 每隊需求: given('count'), '參數 庫存數': parameter('stock', '庫存數'), '參數 每隊需求': parameter('count', '每隊需求') },
       blocks: {
         inventory: call('呼叫 建立裝備庫 (stock||庫存數)', { stock: '要把哪個輸入值傳進去？' }),
         shuffle: { label: '呼叫 洗牌' },
@@ -419,9 +438,11 @@
         copyInventory: { label: '複製 裝備庫 到 待分配清單' },
         mixDeck: { label: '打亂 待分配清單 的順序' },
         checkStock: {
-          label: '如果 待分配清單的長度 ＜ (A||參數 每隊需求) × (B|2|2)，停止程式', ask: { A: '每隊需要幾件？用傳進來的參數。', B: '一共有幾隊要分？' },
+          label: '如果 <COND||待分配清單的長度 ＜ 參數 每隊需求 × 2> 就停止程式', ask: { COND: '兩隊一共需要幾件？清單的長度比它少，就要停止。' },
+          upgrade: old => ({ COND: old.A === undefined ? undefined : { op: '＜', A: '待分配清單的長度', B: { op: '×', A: old.A, B: old.B } } }),
           run(state, io) {
-            if (requireState(state.deck, '還沒有「待分配清單」。請先呼叫「洗牌」。').length < io.get('A') * io.get('B')) {
+            requireState(state.deck, '還沒有「待分配清單」。請先呼叫「洗牌」。');
+            if (io.test('COND')) {
               state.text = '裝備不足，停止分配與對決。';
               state.stopped = true;
             }
@@ -445,6 +466,7 @@
     if (!state.added) throw new Error('請先把這張牌放進新牌堆，再從原牌堆刪除。');
     const position = io.get('I'), card = itemAt(state.source, position, '原牌堆');
     state.source.splice(position - 1, 1);
+    state.focus = undefined;
     state.added = false;
     state.rows.push([position, card, listOf(state.source), listOf(state.shuffled)]);
     if (!state.source.length) state.text = `洗牌完成：${listOf(state.shuffled)}`;
@@ -452,15 +474,62 @@
   lessons['1150804.html'].blocks.remove.run = (state, io) => {
     const position = io.get('I'), before = state.pool?.length, removed = itemAt(state.pool, position, '候選清單');
     state.pool.splice(position - 1, 1);
+    state.focus = undefined;
     state.rows.push([state.rows.length + 1, removed, `${before} → ${state.pool.length}`, state.chosen.length]);
   };
 
+  // 舞台要顯示的清單：[名稱, 內容, 正在處理的項目（從 0 起算）]。沒有列出的課，依需要顯示角色或變數。
+  const scenes = {
+    'shuffle-block-program': state => [['新牌堆', state.shuffled], ['原牌堆', state.source, [state.focus]]],
+    '1150801.html': state => [['清單', state.input.data, [(state.found || state.index) - 1], state.found ? 'found' : '']],
+    '1150802.html': state => [['音符清單', state.melody, [state.index - 1]]],
+    '1150803.html': state => [['清單', state.input.data, [state.itemIndex]]],
+    '1150804.html': state => [['已選清單', state.chosen], ['候選清單', state.pool, [state.focus]]],
+    '1150805.html': state => [['待排序清單', state.values, state.sortIndex === undefined ? [] : [state.sortIndex, state.sortIndex + 1]]],
+    '1150806.html': state => [['待分配清單', state.deck], ['小隊裝備', state.team], ['對手裝備', state.enemy]]
+  };
+  for (const [key, scene] of Object.entries(scenes)) lessons[key].scene = scene;
+  // 每一步要停留的毫秒數。音樂要等每個音唱完，積木與清單才會同步。
+  // 鷹架：工具箱裡的運算積木可以先填好一部分。
+  lessons['1150801.html'].kits = { logic: '□ 或 位置 ＞ 清單的長度' };
+  lessons['1150706.html'].defineAt = 680;
+  lessons['1150802.html'].tempo = { sound: 340, other: 30 };
+
   /* ========== 二、標籤與空格 ========== */
-  const tokenPattern = /(\(\w+\|[^()|]*\|[^()]*\)|\[\w+\|[^\]]+\])/;
+  // 算式：字串是數字或變數名稱；物件是 { op, A, B }；空字串代表還沒填。
+  const operators = [['或', '且'], ['＞', '＜', '＝', '≥', '≤'], ['＋', '－'], ['×', '÷']];
+  const kindOf = op => operators[0].includes(op) ? 'logic' : operators[1].includes(op) ? 'cmp' : 'calc';
+  const isExpression = value => Boolean(value) && typeof value === 'object';
+  function parseExpression(text) {
+    const words = text.trim().split(' ');
+    for (const level of operators) {
+      const at = words.findLastIndex(word => level.includes(word));
+      if (at > 0) return { op: words[at], A: parseExpression(words.slice(0, at).join(' ')), B: parseExpression(words.slice(at + 1).join(' ')) };
+    }
+    return text.trim() === '□' ? '' : text.trim();
+  }
+  const show = (value, inside = '') => {
+    if (!isExpression(value)) return value || '□';
+    const text = `${show(value.A, value.op)} ${value.op} ${show(value.B, value.op)}`;
+    return inside && kindOf(inside) === kindOf(value.op) ? `（${text}）` : text;
+  };
+  const hasBlank = value => isExpression(value) ? hasBlank(value.A) || hasBlank(value.B) : value === '' || value === undefined;
+  // 意思相同的寫法化成同一種：3 ＜ 平均 等於 平均 ＞ 3，加法與乘法左右可以對調。
+  function canonical(value) {
+    if (!isExpression(value)) return isNumber(value) ? String(Number(value)) : String(value ?? '');
+    let { op } = value, [a, b] = [canonical(value.A), canonical(value.B)];
+    if (op === '＞' || op === '≥') [op, a, b] = [op === '＞' ? '＜' : '≤', b, a];
+    if (['＋', '×', '＝', '或', '且'].includes(op) && a > b) [a, b] = [b, a];
+    return `(${a}${op}${b})`;
+  }
+  const opposite = { '＞': '≤', '≤': '＞', '＜': '≥', '≥': '＜' };
+  const sameMeaning = (left, right) => canonical(left) === canonical(right);
+
+  const tokenPattern = /(\(\w+\|[^()|]*\|[^()]*\)|<\w+\|[^<>|]*\|[^<>]*>|\[\w+\|[^\]]+\])/;
   function parse(label, { first = {} } = {}) {
     return label.split(tokenPattern).filter(part => part !== '').map(part => {
-      const slot = part.match(/^\((\w+)\|([^|]*)\|(.*)\)$/);
-      if (slot) return { slot: slot[1], initial: slot[2], answers: slot[3].split('/') };
+      const slot = part.match(/^[(<](\w+)\|([^|]*)\|(.*)[)>]$/);
+      if (slot) return { slot: slot[1], initial: parseExpression(slot[2]), answers: slot[3].split('/').map(parseExpression), ...(part[0] === '<' ? { bool: true } : {}) };
       const menu = part.match(/^\[(\w+)\|(.+)\]$/);
       if (menu) { const answers = menu[2].split('/'); return { menu: menu[1], initial: first[menu[1]] || answers[0], answers }; }
       return { text: part };
@@ -469,7 +538,7 @@
   const isNumber = value => typeof value === 'string' && /^-?(\d+\.?\d*|\.\d+)$/.test(value);
   const nameOf = part => part.slot || part.menu;
   const answerOf = (part, input) => part.answers.map(answer => answer[0] === '=' ? String(input?.[answer.slice(1)] ?? '') : answer);
-  const fill = (parts, valueFor) => parts.map(part => part.text ?? (valueFor(part) || '□')).join('').replace(/\s+/g, ' ').trim();
+  const fill = (parts, valueFor) => parts.map(part => part.text ?? show(valueFor(part))).join('').replace(/\s+/g, ' ').trim();
 
   // 挑戰模式的干擾積木也要有一樣的空格與選單，才不會一眼就看穿。
   function decoyLabel(label, known, vars) {
@@ -495,15 +564,36 @@
       const live = lesson.blocks[id];
       const label = live ? live.label : block.decoy ? decoyLabel(block.view[2], known, vars) : block.view[2].replace(/\{([^}]*)\}/g, '（$1）').replace(/[[\]<>]/g, '');
       const parts = parse(label, live);
-      const prepared = { ...block, parts, ask: live?.ask || {}, pair: live?.pair, free: live?.free || [],
+      const prepared = { ...block, parts, ask: live?.ask || {}, upgrade: live?.upgrade, pair: live?.pair, free: live?.free || [],
         view: [block.view[0], block.view[1], fill(parts, part => answerOf(part, task.cases[0].values)[0])] };
       const current = (state, name) => state.slots?.[id]?.[name];
       const text = state => fill(parts, part => current(state, nameOf(part)));
+      const evaluate = (state, value) => {
+        if (value === undefined || value === '') throw new Error(`「${text(state)}」還有空格沒填。${live?.label.includes('<') ? '用「運算」裡的積木組出條件。' : '拖一個變數進去，或點一下打數字。'}`);
+        if (!isExpression(value)) return isNumber(value) ? Number(value) : lookup(state, value);
+        const a = evaluate(state, value.A);
+        // 和 Scratch 不同：先成立就不再算另一邊，避免學生看到不相干的錯誤。
+        if (value.op === '或' && a) return true;
+        if (value.op === '且' && !a) return false;
+        const b = evaluate(state, value.B);
+        switch (value.op) {
+          case '＋': return a + b;
+          case '－': return a - b;
+          case '×': return a * b;
+          case '÷': return divide(a, b);
+          case '＞': return a > b;
+          case '＜': return a < b;
+          case '＝': return a === b;
+          case '≥': return a >= b;
+          case '≤': return a <= b;
+          default: return Boolean(b);
+        }
+      };
       const io = state => ({
-        get(name) {
-          const value = current(state, name);
-          if (value === undefined || value === '') throw new Error(`「${text(state)}」還有空格沒填。拖一個變數進去，或點一下打數字。`);
-          return isNumber(value) ? Number(value) : lookup(state, value);
+        get: name => evaluate(state, current(state, name)),
+        test(name) {
+          if (hasBlank(current(state, name))) evaluate(state, '');
+          return evaluate(state, current(state, name));
         },
         current: name => lookup(state, current(state, name)),
         set(name, value) {
@@ -522,7 +612,7 @@
       };
       blocks[id] = prepared;
     }
-    return { ...task, blocks, lesson, addition: undefined, values: undefined, legacyAddition: task.addition, legacyValues: task.values,
+    return { ...task, blocks, lesson, cases: [...task.cases, ...(lesson.cases || [])], scene: lesson.scene, tempo: lesson.tempo, addition: undefined, values: undefined, legacyAddition: task.addition, legacyValues: task.values,
       pass: lesson.pass ? state => lesson.pass(state) && task.pass(state) : task.pass };
   }
 
@@ -555,12 +645,30 @@
   function readSlots(task, draft) {
     if (!draft?.slots || typeof draft.slots !== 'object') return upgradeSlots(task, draft);
     const names = new Set([...Object.keys(task.lesson.vars || {}), ...Object.keys(task.lesson.reads || {})]);
+    const clean = (value, bool, depth = 0) => {
+      if (isExpression(value)) {
+        if (depth > 6 || !operators.flat().includes(value.op) || (kindOf(value.op) !== 'calc') !== bool) return undefined;
+        const inner = kindOf(value.op) === 'logic';
+        return { op: value.op, A: clean(value.A, inner, depth + 1) ?? '', B: clean(value.B, inner, depth + 1) ?? '' };
+      }
+      return value === '' || (!bool && (isNumber(value) || names.has(value))) ? value : undefined;
+    };
+    const answers = solution(task);
     return Object.fromEntries(Object.entries(task.blocks).map(([id, block]) => {
       const saved = draft.slots[id] || {};
-      return [id, Object.fromEntries(Object.entries(initial(block)).map(([name, start]) =>
-        [name, isNumber(saved[name]) || saved[name] === '' || names.has(saved[name]) ? saved[name] : start]))];
+      const upgraded = block.upgrade?.(saved) || {};
+      return [id, Object.fromEntries(block.parts.filter(part => !part.text).map(part => {
+        const name = nameOf(part);
+        if (part.menu) return [name, names.has(saved[name]) ? saved[name] : part.initial];
+        const value = clean(saved[name] ?? upgraded[name], Boolean(part.bool));
+        // 上一版寫死的條件本來就是對的，已經放上去的積木直接沿用。
+        return [name, value ?? (part.bool && saved[name] === undefined && draft.blocks?.includes(id) ? answers[id][name] : part.initial)];
+      }))];
     }));
   }
+  // 積木的空格換過名稱時，舊畫布不能直接載入，要用轉換後的資料重畫。
+  const outdated = (task, draft) => Object.entries(draft?.slots || {}).some(([id, saved]) =>
+    task.blocks[id]?.parts.some(part => !part.text && !Object.hasOwn(saved || {}, nameOf(part))));
 
   // 第一個不合理的空格或選單。沒有問題時回傳 undefined。
   function checkSlots(task, program, slots, input, blankOnly = false) {
@@ -573,10 +681,11 @@
         if (!name) continue;
         const value = slots[id]?.[name] ?? '';
         const paired = block.pair?.includes(name);
-        const right = answerOf(part, input).some(answer => answer === value || (isNumber(answer) && isNumber(value) && Number(answer) === Number(value)));
+        const right = answerOf(part, input).some(answer => sameMeaning(answer, value));
         const free = block.free.includes(name) && isNumber(value) && Number(value) > 0;
-        if (value === '' || (!blankOnly && !free && (!right || (paired && chosen.includes(value))))) {
-          return { id, name, blank: value === '', menu: Boolean(part.menu), question: block.ask[name] || '這裡該放哪個變數，或是哪個數字？' };
+        const blank = hasBlank(value);
+        if (blank || (!blankOnly && !free && (!right || (paired && chosen.includes(value))))) {
+          return { id, name, blank, expression: part.bool || isExpression(part.answers[0]), menu: Boolean(part.menu), question: block.ask[name] || '這裡該放哪個變數，或是哪個數字？' };
         }
         if (paired) chosen.push(value);
       }
@@ -584,12 +693,31 @@
     return undefined;
   }
 
+  // 條件寫成相反的意思時（平均 ＜ 3），「那麼」和「否則」的結果也要對調才算對。
+  function branchAnswer(task, slots) {
+    const { id, solution: outcomes } = task.branch;
+    const part = task.blocks[id].parts.find(item => item.bool);
+    const value = slots[id]?.[part?.slot];
+    const flipped = part && isExpression(value) && opposite[value.op] && sameMeaning({ ...value, op: opposite[value.op] }, part.answers[0]);
+    return { flipped: Boolean(flipped), outcomes: flipped ? [...outcomes].reverse() : outcomes };
+  }
+
   /* ========== 三、Blockly 畫布 ========== */
   const colours = {
     motion: '#4c97ff', looks: '#9966ff', event: '#ffbf00', control: '#ffab19', variable: '#ff8c1a', list: '#ff661a',
-    custom: '#ff6680', pen: '#0fbd8c', music: '#cf63cf', input: '#5cb1d6'
+    operator: '#59c059', custom: '#ff6680', pen: '#0fbd8c', music: '#cf63cf', input: '#5cb1d6'
   };
-  const headings = { event: '事件', motion: '動作', looks: '外觀', music: '音樂', pen: '畫筆', control: '控制', variable: '變數', list: '清單', custom: '函式積木' };
+  const headings = { event: '事件', motion: '動作', looks: '外觀', music: '音樂', pen: '畫筆', control: '控制', operator: '運算', variable: '變數', list: '清單', custom: '函式積木' };
+  const svgIcon = (body, width = 24) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 24">${body}</svg>`)}`;
+  const line = 'fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+  const icons = {
+    '⚑': svgIcon('<path d="M6 3v18" stroke="#45993d" stroke-width="2.6" stroke-linecap="round"/><path d="M6 4c4-2 7 2 12 0v9c-5 2-8-2-12 0z" fill="#4cbf56" stroke="#45993d" stroke-width="1.5" stroke-linejoin="round"/>'),
+    '↻': svgIcon(`<path d="M19 12a7 7 0 1 1-3-5.7" ${line}/><path d="M12.6 7.4 17 7l.4-4.4" ${line}/>`),
+    loop: svgIcon(`<path d="M5 18h9a5 5 0 0 0 5-5V6" ${line}/><path d="m15 10 4-4 4 4" ${line}/>`, 25),
+    pen: svgIcon(`<path d="m5 19 1.2-4.5L16 4.7l3.3 3.3-9.8 9.8z" ${line}/><path d="M4 22h9" ${line}/>`),
+    music: svgIcon('<path d="M9 17V5l10-2v12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6.5" cy="17.5" rx="3.2" ry="2.5" fill="#fff"/><ellipse cx="16.5" cy="15.5" rx="3.2" ry="2.5" fill="#fff"/>')
+  };
+  const iconField = (name, alt) => ({ type: 'field_image', src: icons[name], width: 22, height: 22, alt });
   const shuffled = items => items.map(item => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
   let theme;
 
@@ -610,8 +738,12 @@
     }
     Blockly.fieldRegistry.register('field_number_slot', NumberSlot);
     Blockly.defineBlocksWithJsonArray([
-      { type: 'studio_start', message0: '當 ⚑ 被點擊', nextStatement: 'stack', style: 'event_blocks' },
-      { type: 'studio_num', message0: '%1', args0: [{ type: 'field_number_slot', name: 'NUM', text: '' }], output: 'num', colour: '#ffffff' }
+      { type: 'studio_start', message0: '當 %1 被點擊', args0: [iconField('⚑', '綠旗')], nextStatement: 'stack', style: 'event_blocks' },
+      { type: 'studio_num', message0: '%1', args0: [{ type: 'field_number_slot', name: 'NUM', text: '' }], output: 'num', colour: '#ffffff' },
+      ...[['calc', ['＋', '－', '×', '÷'], 'num', 'num'], ['cmp', ['＞', '＜', '＝', '≥', '≤'], 'num', 'Boolean'], ['logic', ['或', '且'], 'Boolean', 'Boolean']].map(([kind, signs, input, output]) => ({
+        type: `studio_${kind}`, message0: '%1 %2 %3', inputsInline: true, output, style: 'operator_blocks',
+        args0: [{ type: 'input_value', name: 'A', check: input }, { type: 'field_dropdown', name: 'OP', options: signs.map(sign => [sign, sign]) }, { type: 'input_value', name: 'B', check: input }]
+      }))
     ]);
     // 拖過縫隙時，下方積木會讓位再彈回。若剛好在這時停手，用彈回後的位置再判斷一次，才不會放開了卻沒接上。
     const strategy = Blockly.dragging?.BlockDragStrategy?.prototype;
@@ -651,6 +783,8 @@
         updateIsDragging.call(this, event);
       };
     }
+    // 算式一層套一層時，內外兩格靠得很近。降低「先碰到的優先」，放進真正最近的那一格。
+    Blockly.config.currentConnectionPreference = 2;
     // 觸控裝置預設的捲軸很粗，會擋住畫布。
     Blockly.Scrollbar.scrollbarThickness = 9;
     theme = Blockly.Theme.defineTheme('miniScratch', {
@@ -673,7 +807,16 @@
     const reporterType = name => `${prefix}value:${name}`;
     const outcomes = task.branch?.outcomes || {};
     const ownHat = Object.keys(task.blocks).find(id => task.blocks[id].view[1] === 'hat' && !task.blocks[id].define);
+    const defineAt = task.lesson.defineAt || 420; // 函式定義放在主程式右側的位置。
     const isHat = type => type === 'studio_start' || (type.startsWith(prefix) && task.blocks[idOf(type)]?.view[1] === 'hat');
+    // 左側（手機在下方）是分類鈕，其餘是 Blockly 畫布。
+    const nav = document.createElement('div');
+    nav.className = 'block-program__categories';
+    nav.setAttribute('role', 'group');
+    nav.setAttribute('aria-label', '積木分類');
+    const board = document.createElement('div');
+    board.className = 'block-program__board';
+    host.replaceChildren(nav, board);
     let workspace = null;
     let narrow = false;
     let quiet = false;
@@ -682,19 +825,22 @@
     /* ----- 積木外形 ----- */
     function shape(id, block) {
       const args = [];
-      const message0 = block.parts.map(part => {
-        if (part.text !== undefined) return part.text.trim().replace(/%/g, '%%');
+      const place = field => { args.push(field); return `%${args.length}`; };
+      const lead = icons[block.view[0]] ? place(iconField(block.view[0], headings[block.view[0]])) : '';
+      const message0 = [lead, ...block.parts.map(part => {
+        if (part.text !== undefined) return part.text.trim().replace(/%/g, '%%').split(/([⚑↻])/).map(text => icons[text] ? place(iconField(text, text === '⚑' ? '綠旗' : '順時針')) : text).join(' ').trim();
         if (part.menu) {
           const order = [part.initial, ...Object.keys(vars).filter(name => name !== part.initial)];
           args.push({ type: 'field_dropdown', name: part.menu, options: order.map(name => [name, name]) });
-        } else args.push({ type: 'input_value', name: part.slot, check: 'num' });
+        } else args.push({ type: 'input_value', name: part.slot, check: part.bool ? 'Boolean' : 'num' });
         return `%${args.length}`;
-      }).filter(Boolean).join(' ');
+      })].filter(Boolean).join(' ');
       const hat = block.view[1] === 'hat';
       const json = { type: typeOf(id), message0, args0: args, inputsInline: true, style: `${block.view[0]}_blocks`,
         ...(hat ? {} : { previousStatement: 'stack' }), nextStatement: 'stack',
         tooltip: (task.procedures || []).find(item => item.id === id)?.purpose || '' };
-      if (block.control) Object.assign(json, { message1: '%1', args1: [{ type: 'input_statement', name: 'DO', check: 'stack' }] });
+      if (block.control) Object.assign(json, { message1: '%1', args1: [{ type: 'input_statement', name: 'DO', check: 'stack' }],
+        ...(/^(重複|逐對)/.test(block.view[2]) ? { message2: '%1', args2: [iconField('loop', '重複')], lastDummyAlign2: 'RIGHT' } : {}) });
       if (id === task.branch?.id) Object.assign(json, { message1: '%1', args1: [{ type: 'input_statement', name: 'THEN', check: 'outcome' }],
         message2: '否則', message3: '%1', args3: [{ type: 'input_statement', name: 'ELSE', check: 'outcome' }] });
       return json;
@@ -708,13 +854,30 @@
     Blockly.defineBlocksWithJsonArray(definitions);
     const limits = Object.fromEntries([...Object.keys(task.blocks).map(typeOf), ...Object.keys(outcomes).map(id => `${prefix}outcome:${id}`), 'studio_start'].map(type => [type, 1]));
 
-    const slotJson = value => ({ shadow: { type: 'studio_num', fields: { NUM: isNumber(value) ? value : '' } },
-      ...(value && !isNumber(value) && reporters.includes(value) ? { block: { type: reporterType(value) } } : {}) });
+    const slotJson = (value, bool = false) => {
+      const shadow = bool ? {} : { shadow: { type: 'studio_num', fields: { NUM: isNumber(value) ? value : '' } } };
+      if (isExpression(value)) return { ...shadow, block: expressionJson(value) };
+      return { ...shadow, ...(value && !isNumber(value) && reporters.includes(value) ? { block: { type: reporterType(value) } } : {}) };
+    };
+    const expressionJson = ({ op, A = '', B = '' }) => {
+      const kind = kindOf(op);
+      return { type: `studio_${kind}`, fields: { OP: op }, inputs: { A: slotJson(A, kind === 'logic'), B: slotJson(B, kind === 'logic') } };
+    };
+    const expressionOf = target => {
+      if (!target) return '';
+      if (target.type === 'studio_num') return target.getFieldValue('NUM');
+      if (/^studio_(calc|cmp|logic)$/.test(target.type)) return { op: target.getFieldValue('OP'), A: expressionOf(target.getInputTargetBlock('A')), B: expressionOf(target.getInputTargetBlock('B')) };
+      return target.type.slice(`${prefix}value:`.length);
+    };
+    // 這一課的正解用到哪幾種運算，工具箱就放哪幾種。
+    const usedKinds = new Set();
+    const collect = value => { if (isExpression(value)) { usedKinds.add(kindOf(value.op)); collect(value.A); collect(value.B); } };
+    for (const block of Object.values(task.blocks)) for (const part of block.parts) part.answers?.forEach(collect);
     const blockJson = (id, values = initial(task.blocks[id])) => {
       const { parts } = task.blocks[id];
       return { type: typeOf(id),
         fields: Object.fromEntries(parts.filter(part => part.menu).map(part => [part.menu, values[part.menu] || part.initial])),
-        inputs: Object.fromEntries(parts.filter(part => part.slot).map(part => [part.slot, slotJson(values[part.slot] ?? '')])) };
+        inputs: Object.fromEntries(parts.filter(part => part.slot).map(part => [part.slot, slotJson(values[part.slot] ?? '', part.bool)])) };
     };
 
     /* ----- 資料 → 畫布 ----- */
@@ -735,7 +898,7 @@
       const definitionsOnBoard = data.program.filter(id => task.blocks[id].define);
       definitionsOnBoard.forEach((id, index) => {
         const body = chain(data.program.filter(child => data.parents[child] === id));
-        blocks.push({ type: typeOf(id), x: 420 + (index % 2) * 420, y: 30 + Math.floor(index / 2) * 260, deletable: false, ...(body ? { next: { block: body } } : {}) });
+        blocks.push({ type: typeOf(id), x: defineAt + (index % 2) * 420, y: 30 + Math.floor(index / 2) * 260, deletable: false, ...(body ? { next: { block: body } } : {}) });
       });
       return { blocks: { languageVersion: 0, blocks } };
     }
@@ -772,8 +935,7 @@
       const id = idOf(block.type);
       return Object.fromEntries(task.blocks[id].parts.filter(part => !part.text).map(part => {
         if (part.menu) return [part.menu, block.getFieldValue(part.menu)];
-        const target = block.getInputTargetBlock(part.slot);
-        return [part.slot, !target ? '' : target.type === 'studio_num' ? target.getFieldValue('NUM') : target.type.slice(`${prefix}value:`.length)];
+        return [part.slot, expressionOf(block.getInputTargetBlock(part.slot))];
       }));
     }
 
@@ -785,6 +947,7 @@
       const contents = Object.keys(headings).flatMap(category => {
         const items = shuffled(usable.filter(id => task.blocks[id].view[0] === category)).map(id => ({ kind: 'block', ...blockJson(id) }));
         const inside = values(category);
+        if (category === 'operator') items.push(...['cmp', 'calc', 'logic'].filter(kind => usedKinds.has(kind)).map(kind => ({ kind: 'block', ...expressionJson(parseExpression(task.lesson.kits?.[kind] || { cmp: '□ ＞ □', calc: '□ ＋ □', logic: '□ 或 □' }[kind])) })));
         const results = category === 'variable' ? shuffled(Object.keys(outcomes)).map(id => ({ kind: 'block', type: `${prefix}outcome:${id}` })) : [];
         return items.length + inside.length + results.length ? [label(headings[category]), ...inside, ...items, ...results] : [];
       });
@@ -792,10 +955,32 @@
       return { kind: 'flyoutToolbox', contents: given.length ? [...contents, label('輸入值'), ...given] : contents };
     }
 
+    /* ----- 分類鈕：點一下就把工具箱捲到那一類 ----- */
+    function scrollToolbox(at) {
+      const flyout = workspace.getFlyout().getWorkspace();
+      if (narrow) flyout.scroll(-Math.max(0, at.x * flyout.scale - 14), flyout.scrollY);
+      else flyout.scroll(flyout.scrollX, -Math.max(0, at.y * flyout.scale - 12));
+    }
+    function renderCategories() {
+      const labels = workspace.getFlyout().getContents().map(item => item.getElement()).filter(item => item.isLabel?.());
+      nav.replaceChildren(...labels.map(label => {
+        const name = label.getButtonText();
+        const kind = Object.keys(headings).find(key => headings[key] === name) || 'input';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.category = kind;
+        button.innerHTML = `<i style="background:${colours[kind]}" aria-hidden="true"></i><span>${kind === 'custom' ? '函式' : name}</span>`;
+        button.setAttribute('aria-label', `工具箱：${name}`);
+        button.addEventListener('click', () => { workspace.hideChaff(); scrollToolbox(label.getPosition()); });
+        return button;
+      }));
+      nav.hidden = labels.length < 3;
+    }
+
     /* ----- 建立畫布 ----- */
     function inject(state) {
       workspace?.dispose();
-      workspace = Blockly.inject(host, {
+      workspace = Blockly.inject(board, {
         theme, renderer: 'zelos', toolbox: toolbox(), media: '',
         horizontalLayout: narrow, toolboxPosition: narrow ? 'end' : 'start',
         sounds: false, trashcan: false, comments: false, collapse: false, disable: false, modalInputs: false, maxInstances: limits,
@@ -803,6 +988,7 @@
         move: { scrollbars: true, drag: true, wheel: true },
         zoom: { controls: false, wheel: false, pinch: true, startScale: narrow ? .68 : .8, minScale: .45, maxScale: 1.4 }
       });
+      renderCategories();
       load(state);
       workspace.addChangeListener(event => {
         if (quiet || event.isUiEvent || event.type === Blockly.Events.FINISHED_LOADING) return;
@@ -832,9 +1018,9 @@
     const usableState = state => state?.blocks?.blocks?.every?.(block => typeof block?.type === 'string');
 
     function resize() {
-      const { clientWidth, clientHeight } = host;
+      const { clientWidth, clientHeight } = board;
       if (clientWidth < 40 || clientHeight < 40) return;
-      const next = clientWidth < 640;
+      const next = host.clientWidth < 640;
       if (!workspace) {
         narrow = next;
         inject(usableState(saved) ? saved : toState(current));
@@ -846,7 +1032,7 @@
       } else Blockly.svgResize(workspace);
     }
     const observer = new ResizeObserver(resize);
-    observer.observe(host);
+    observer.observe(board);
 
     /* ----- 點選加入 ----- */
     const selected = () => { const item = Blockly.getSelected?.(); return item?.workspace === workspace && item.type ? item : null; };
@@ -863,12 +1049,17 @@
         let joined = false;
         if (block.outputConnection) {
           // 先填選取積木的空格；學生自己選的積木只有一格時，直接換掉裡面的數字；最後才找其他空格。
-          const cells = owner => owner && owner !== block ? owner.inputList.map(item => item.connection)
-            .filter(item => item?.type === Blockly.ConnectionType.INPUT_VALUE && item.targetBlock()?.type === 'studio_num') : [];
-          const isBlank = cell => cell.targetBlock().getFieldValue('NUM') === '';
+          const bool = block.outputConnection.getCheck()?.includes('Boolean');
+          const cells = owner => !owner || owner === block ? [] : owner.inputList.map(item => item.connection)
+            .filter(item => item?.type === Blockly.ConnectionType.INPUT_VALUE).flatMap(item => {
+              const held = item.targetBlock();
+              if (held && held.type !== 'studio_num') return cells(held);
+              return Boolean(item.getCheck()?.includes('Boolean')) === bool ? [item] : [];
+            });
+          const isBlank = item => !item.targetBlock() || item.targetBlock().getFieldValue('NUM') === '';
           const own = cells(anchor);
           const cell = own.find(isBlank) || (own.length === 1 && anchor.id !== added ? own[0] : null) ||
-            workspace.getAllBlocks(true).flatMap(cells).find(isBlank);
+            workspace.getAllBlocks(true).filter(item => !item.outputConnection).flatMap(cells).find(isBlank);
           if (cell) { cell.connect(block.outputConnection); joined = true; }
         } else if (block.type.startsWith(`${prefix}outcome:`)) {
           const owner = workspace.getBlocksByType(typeOf(task.branch.id))[0];
@@ -903,7 +1094,7 @@
     function reveal(block) {
       if (block.isInFlyout) return;
       const box = block.getSvgRoot().querySelector('.blocklyPath').getBoundingClientRect();
-      const area = host.getBoundingClientRect();
+      const area = board.getBoundingClientRect();
       const flyout = host.querySelector('.blocklyFlyout')?.getBoundingClientRect();
       const [left, bottom] = narrow ? [area.left, flyout?.top || area.bottom] : [flyout?.right || area.left, area.bottom];
       if (box.top < area.top + 8 || Math.min(box.bottom, box.top + 60) > bottom - 8 || box.left < left || box.left > area.right - 60) workspace.centerOnBlock(block.id, true);
@@ -927,14 +1118,8 @@
       block.getSvgRoot().classList.add(name);
       if (quietly) return;
       if (fromToolbox) {
-        const flyout = workspace.getFlyout().getWorkspace();
-        const at = block.getRelativeToSurfaceXY();
-        if (narrow) flyout.scrollbar?.setX?.(Math.max(0, at.x * flyout.scale - 20) * (flyout.scrollbar.hScroll?.ratio ?? 1));
-        else flyout.scrollbar?.setY?.(Math.max(0, at.y * flyout.scale - 60) * (flyout.scrollbar.vScroll?.ratio ?? flyout.scrollbar.ratio ?? 1));
-        const element = block.getSvgRoot().getBoundingClientRect(), box = host.querySelector('.blocklyFlyout').getBoundingClientRect();
-        if (element.bottom > box.bottom || element.right > box.right + 200 || element.top < box.top) {
-          flyout.scroll?.(narrow ? -Math.max(0, at.x * flyout.scale - 20) : flyout.scrollX, narrow ? flyout.scrollY : -Math.max(0, at.y * flyout.scale - 60));
-        }
+        const { x, y } = block.getRelativeToSurfaceXY();
+        scrollToolbox({ x: x - 20, y: y - 40 });
       } else reveal(block);
     }
 
@@ -945,6 +1130,16 @@
       text: id => fill(task.blocks[id].parts, part => current.slots[id]?.[nameOf(part)]),
       initialText: id => fill(task.blocks[id].parts, part => part.initial),
       save: () => workspace ? Blockly.serialization.workspaces.save(workspace) : saved,
+      // 手機逐步執行時收起工具箱，把空間留給正在跑的積木。
+      setWatching(on) {
+        if (!workspace) return;
+        const hide = on && narrow;
+        host.toggleAttribute('data-watching', hide);
+        workspace.getFlyout().setVisible(!hide);
+        Blockly.svgResize(workspace);
+        workspace.resize();
+      },
+      zoom(step) { workspace?.zoomCenter(step); },
       canUndo: () => Boolean(workspace?.getUndoStack().length),
       canRedo: () => Boolean(workspace?.getRedoStack().length),
       undo() { workspace?.undo(false); onHistory?.(); },
@@ -967,7 +1162,7 @@
         quiet = true;
         try {
           const index = current.program.filter(item => task.blocks[item].define).length - 1;
-          Blockly.serialization.blocks.append({ type: typeOf(id), x: 420 + (index % 2) * 420, y: 30 + Math.floor(index / 2) * 260, deletable: false }, workspace);
+          Blockly.serialization.blocks.append({ type: typeOf(id), x: defineAt + (index % 2) * 420, y: 30 + Math.floor(index / 2) * 260, deletable: false }, workspace);
         } finally { quiet = false; }
         workspace.clearUndo();
       },
@@ -987,13 +1182,15 @@
       },
       setChallenge(on) {
         challenge = on;
-        workspace?.updateToolbox(toolbox());
+        if (!workspace) return;
+        workspace.updateToolbox(toolbox());
+        renderCategories();
       }
     };
   }
 
   window.BlockStudio = {
-    lessons, prepare, solution, initial, readSlots, checkSlots, create,
+    lessons, prepare, solution, initial, readSlots, checkSlots, branchAnswer, outdated, sameMeaning, create,
     ready: () => Boolean(window.Blockly?.inject && typeof ResizeObserver === 'function')
   };
   for (const [key, config] of Object.entries({ ...window.BlockProgramTasks, ...window.BlockProgramPractice })) {
