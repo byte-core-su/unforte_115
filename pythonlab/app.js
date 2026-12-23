@@ -6,25 +6,31 @@ import { characterInfo, parseCodePoint } from './encoding.js';
 import { createLearningClock, formatDuration, normalizeStudent, validStudent, certificateRecord } from './learning-record.js';
 import { operationStep } from './operation-guide.js';
 import { mountChromeSync } from './chrome-sync-client.js';
-import { positionOf } from './chrome-sync-extension/progress-core.js';
+import { applySummary, positionOf, summaryOf } from './chrome-sync-extension/progress-core.js';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 const localStorageKey = 'pythonlab-v1';
 const syncStorageKey = 'pythonlab-chrome-v1';
 let storageKey = localStorageKey;
-const emptyState = () => ({ drafts: {}, completed: {}, reflections: {}, timings: {}, certificates: {}, student: {}, recent: null });
+const emptyState = () => ({ drafts: {}, completed: {}, reflections: {}, timings: {}, certificates: {}, student: {}, recent: null, localImported: false });
+function readStoredState(key) {
+  const state = emptyState();
+  const saved = JSON.parse(localStorage.getItem(key) || 'null');
+  for (const key of ['drafts', 'completed', 'reflections', 'timings', 'certificates', 'student', 'recent']) {
+    if (saved?.[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) state[key] = saved[key];
+  }
+  state.localImported = saved?.localImported === true;
+  state.completed = migrateCompletion(state.completed);
+  return state;
+}
 let state = emptyState();
 let canSave = true;
 let chromeSync = null;
 try {
   if (localStorage.getItem('pythonlab-storage-mode') === 'chrome') storageKey = syncStorageKey;
-  const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-  if (saved && typeof saved === 'object') {
-    for (const key of Object.keys(state)) if (saved[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) state[key] = saved[key];
-  }
+  state = readStoredState(storageKey);
 } catch { canSave = false; }
-state.completed = migrateCompletion(state.completed);
 let learningClock = createLearningClock(state.timings);
 let certificateLesson = null;
 let certificateReturnFocus;
@@ -605,22 +611,43 @@ function showSyncedState(next) {
   }
   chromeSync?.refresh();
 }
+function localProgressAvailable() {
+  try {
+    const local = readStoredState(localStorageKey);
+    return Boolean(positionOf(local.recent)) || ['drafts', 'completed', 'reflections', 'timings', 'certificates', 'student']
+      .some(key => Object.keys(local[key]).length > 0);
+  } catch { return false; }
+}
 chromeSync = mountChromeSync({ readState: snapshotState, replaceState: showSyncedState,
   isSyncStorage: () => storageKey === syncStorageKey,
-  switchStorage(importLocal) {
-    const original = snapshotState();
-    let cached = emptyState();
-    try { cached = { ...cached, ...JSON.parse(localStorage.getItem(syncStorageKey) || '{}') }; } catch { /* Retain the separate local record. */ }
-    cached.completed = migrateCompletion(cached.completed);
+  localProgressAvailable,
+  localAlreadyImported: () => state.localImported,
+  switchStorage() {
+    snapshotState();
+    const cached = readStoredState(syncStorageKey);
     if (currentLesson) cached.recent = { unit: currentLesson.id, stage: currentStage, updatedAt: Date.now() };
-    if (importLocal) {
-      for (const key of ['drafts', 'reflections', 'certificates', 'student']) cached[key] = { ...original[key], ...cached[key] };
-      for (const [unit, record] of Object.entries(original.completed)) {
-        cached.completed[unit] = { levels: { ...record.levels, ...cached.completed[unit]?.levels } };
+    localStorage.setItem('pythonlab-storage-mode', 'chrome');
+    storageKey = syncStorageKey;
+    showSyncedState(cached);
+  },
+  importLocalProgress() {
+    const current = snapshotState();
+    if (current.localImported) return;
+    const original = readStoredState(localStorageKey);
+    const next = applySummary(current, summaryOf(original), summaryOf());
+    for (const key of ['drafts', 'reflections', 'certificates', 'student']) next[key] = { ...original[key], ...current[key] };
+    for (const [unit, record] of Object.entries(original.completed)) {
+      for (const [tier, evidence] of Object.entries(record.levels)) {
+        const merged = next.completed[unit]?.levels[tier];
+        if (merged && typeof merged.code !== 'string' && typeof evidence.code === 'string') merged.code = evidence.code;
       }
     }
-    storageKey = syncStorageKey;
-    localStorage.setItem('pythonlab-storage-mode', 'chrome');
-    showSyncedState(cached);
+    for (const [unit, timing] of Object.entries(original.timings)) {
+      if (next.timings[unit] && current.timings[unit]?.paused === undefined && timing.paused !== undefined) {
+        next.timings[unit].paused = timing.paused;
+      }
+    }
+    next.localImported = true;
+    showSyncedState(next);
   }
 });

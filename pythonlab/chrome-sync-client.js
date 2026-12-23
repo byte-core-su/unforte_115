@@ -1,6 +1,6 @@
 import { summaryOf, applySummary, same } from './chrome-sync-extension/progress-core.js';
 
-export function mountChromeSync({ readState, replaceState, switchStorage, isSyncStorage }) {
+export function mountChromeSync({ readState, replaceState, switchStorage, isSyncStorage, localProgressAvailable, localAlreadyImported, importLocalProgress }) {
   const $ = selector => document.querySelector(selector);
   const metaKey = 'pythonlab-chrome-meta-v1';
   const client = crypto.randomUUID();
@@ -16,6 +16,11 @@ export function mountChromeSync({ readState, replaceState, switchStorage, isSync
   let latest = null;
   const requests = new Map();
   const persist = () => localStorage.setItem(metaKey, JSON.stringify(meta));
+  const canImportLocal = () => !meta.imported && !localAlreadyImported() && localProgressAvailable();
+  function refreshButtons() {
+    $('#chrome-progress-recover').hidden = !active || !canImportLocal();
+    if ($('#reset-progress') && isSyncStorage()) $('#reset-progress').textContent = '重新讀取 Chrome 同步進度';
+  }
   function report(kind, text) {
     $('#chrome-progress').dataset.state = kind;
     $('#chrome-progress-status').textContent = text;
@@ -25,7 +30,7 @@ export function mountChromeSync({ readState, replaceState, switchStorage, isSync
     $('#chrome-progress-note').textContent = isSyncStorage()
       ? '星級、位置與時間使用此 Chrome 個人資料的同步區。程式草稿保存在這台電腦。'
       : '目前保存在這台電腦。啟用後可合併既有進度。';
-    if ($('#reset-progress') && isSyncStorage()) $('#reset-progress').textContent = '重新讀取 Chrome 同步進度';
+    refreshButtons();
   }
   window.addEventListener('message', event => {
     if (event.source !== window || event.origin !== location.origin || event.data?.channel !== 'pythonlab-extension-v1') return;
@@ -67,9 +72,14 @@ export function mountChromeSync({ readState, replaceState, switchStorage, isSync
         const status = await request('status');
         connected = true;
         if (!status.enabled) { active = false; report('ready', '已連接擴充功能，請先啟用此個人資料的進度同步。'); return; }
+        if (!isSyncStorage() && localProgressAvailable()) {
+          active = false;
+          report('ready', '已找到這台電腦的舊進度。選擇「啟用進度同步」後，可決定是否合併。');
+          return;
+        }
         active = true;
         if (!isSyncStorage()) {
-          switchStorage(false);
+          switchStorage();
           if (!meta.pending && same(summaryOf(readState()), summaryOf())) {
             accept(status, summaryOf()); return;
           }
@@ -99,27 +109,34 @@ export function mountChromeSync({ readState, replaceState, switchStorage, isSync
     if (flight) return;
     flight = (async () => {
       try {
-        const original = summaryOf(readState());
-        const reply = await request('activate');
-        connected = true; active = true;
-        switchStorage(importLocal);
-        let current = readState();
-        current = applySummary(current, reply.progress, meta.base);
-        if (importLocal && !meta.imported) {
-          current = applySummary(current, original, summaryOf());
-          meta.imported = true;
+        if (!active) {
+          const reply = await request('activate');
+          connected = true;
+          if (!isSyncStorage()) switchStorage();
+          const current = readState();
+          // A previous operation may have reached the extension before the browser closed.
+          // Replay it against the saved baseline instead of counting its time twice.
+          if (!meta.pending) {
+            const merged = applySummary(current, reply.progress, meta.base);
+            meta.base = summaryOf(reply.progress);
+            replaceState(merged);
+            persist();
+          }
+          active = true;
         }
-        meta.base = summaryOf(reply.progress);
-        replaceState(current); persist();
+        if (importLocal && canImportLocal()) importLocalProgress();
       } catch (error) { report('error', error.message); }
     })().finally(() => { flight = null; });
     await flight;
     if (active) await syncNow();
   }
-  $('#chrome-progress-enable').addEventListener('click', () => {
-    $('#chrome-import-local').disabled = meta.imported;
+  function openProgressDialog() {
+    $('#chrome-load-progress').hidden = active;
+    $('#chrome-import-local').disabled = !canImportLocal();
     $('#chrome-activate-dialog').showModal();
-  });
+  }
+  $('#chrome-progress-enable').addEventListener('click', openProgressDialog);
+  $('#chrome-progress-recover').addEventListener('click', openProgressDialog);
   $('#chrome-load-progress').addEventListener('click', () => { $('#chrome-activate-dialog').close(); void activate(false); });
   $('#chrome-import-local').addEventListener('click', () => { $('#chrome-activate-dialog').close(); void activate(true); });
   $('#chrome-activate-cancel').addEventListener('click', () => $('#chrome-activate-dialog').close());
@@ -133,5 +150,5 @@ export function mountChromeSync({ readState, replaceState, switchStorage, isSync
   void syncNow();
   return { schedule, syncNow, refresh() { $('#chrome-progress-note').textContent = isSyncStorage()
     ? '星級、位置與時間使用此 Chrome 個人資料的同步區。程式草稿保存在這台電腦。' : '目前保存在這台電腦。啟用後可合併既有進度。';
-    if ($('#reset-progress') && isSyncStorage()) $('#reset-progress').textContent = '重新讀取 Chrome 同步進度'; } };
+    refreshButtons(); } };
 }
