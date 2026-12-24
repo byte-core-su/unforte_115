@@ -1077,3 +1077,17 @@ test('no student-facing text leaks undefined or NaN when setup blocks are missin
     }
   }
 });
+
+test('the two-way stop condition gives a different hint once the 或 block is in place', () => {
+  const task = studioTask('1150801.html'), { values } = task.cases[0];
+  const ask = condition => {
+    const slots = window.BlockStudio.solution(task, values);
+    const id = task.goal.find(item => task.blocks[item].parts.some(part => part.bool));
+    slots[id].COND = condition;
+    return window.BlockStudio.checkSlots(task, task.goal, slots, values).question;
+  };
+  assert.match(ask(''), /把它拖進來/);
+  const started = ask({ op: '或', A: '', B: { op: '＞', A: '位置', B: '清單的長度' } });
+  assert.doesNotMatch(started, /拖進來/);
+  assert.match(started, /還少哪一種/);
+});

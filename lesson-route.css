@@ -1059,8 +1059,10 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   overflow: hidden;
   color: #334e6c;
   font-size: .83rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .lesson-book__footer:has(.lesson-book__assistant[open]) .lesson-book__glance { visibility: hidden; }
 .lesson-book__task {
@@ -1413,6 +1415,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .block-program__canvas .is-running > .blocklyPath { stroke: #16a34a !important; stroke-width: 5px !important; }
 .block-program__canvas .is-error > .blocklyPath { stroke: #dc2626 !important; stroke-width: 5px !important; }
 .block-program__canvas .is-hinted > .blocklyPath { stroke: #7c3aed !important; stroke-width: 5px !important; }
+.block-program__canvas .is-target > .blocklyPath { stroke: #16a34a !important; stroke-width: 5px !important; stroke-dasharray: 9 5; }
 .block-program__canvas .blocklyFlyoutBackground { fill-opacity: 1 !important; }
 .block-program__canvas .blocklyFlyoutLabelText { fill: #334155 !important; font-weight: 700 !important; }
 .block-program__canvas .blocklyFlyout :is(.blocklyDisabled, .blocklyDisabledPattern) > .blocklyPath { fill: #cfd6e0; stroke: #b9c2cf; }

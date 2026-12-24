@@ -336,7 +336,8 @@
         start: setTo('位置', '1', '0', '要從清單的第幾項開始找？'),
         compare: {
           label: '重複直到 <COND||找到的位置 ＞ 0 或 位置 ＞ 清單的長度>',
-          ask: { COND: '有兩種情況要停。工具箱的「或」已經寫好「整份比完」，把它拖進來，再補上「已經找到」。還沒找到時，「找到的位置」是 0。' },
+          ask: { COND: '有兩種情況要停。工具箱的「或」已經寫好「整份比完」，把它拖進來，再補上「已經找到」。還沒找到時，「找到的位置」是 0。',
+            'COND+': '「或」的兩邊各放一種要停的情況：「整份比完」和「已經找到」。看看還少哪一種。還沒找到時，「找到的位置」是 0。' },
           control(state, body, io) {
             for (let round = 0; !state.stopped && !io.test('COND'); round++) {
               if (round >= 30) throw new Error('條件一直沒有成立，程式停不下來。檢查「重複直到」的條件，還有位置有沒有往後移。');
@@ -745,7 +746,7 @@
         const free = block.free.includes(name) && isNumber(value) && Number(value) > 0;
         const blank = hasBlank(value);
         if (blank || (!blankOnly && !free && (!right || (paired && chosen.includes(value))))) {
-          return { id, name, blank, expression: part.bool || isExpression(part.answers[0]), menu: Boolean(part.menu), question: block.ask[name] || '這裡該放哪個變數，或是哪個數字？' };
+          return { id, name, blank, expression: part.bool || isExpression(part.answers[0]), menu: Boolean(part.menu), question: ('或且'.includes(value.op || ' ') && block.ask[`${name}+`]) || block.ask[name] || '這裡該放哪個變數，或是哪個數字？' };
         }
         if (paired) chosen.push(value);
       }
@@ -767,6 +768,7 @@
     motion: '#4c97ff', looks: '#9966ff', event: '#ffbf00', control: '#ffab19', variable: '#ff8c1a', list: '#ff661a',
     operator: '#59c059', custom: '#ff6680', pen: '#0fbd8c', music: '#cf63cf', input: '#5cb1d6'
   };
+  const steering = new WeakMap(); // 畫布 → 提示正要搬的積木
   const headings = { event: '事件', motion: '動作', looks: '外觀', music: '音樂', pen: '畫筆', control: '控制', operator: '運算', variable: '變數', list: '清單', custom: '函式積木' };
   const svgIcon = (body, width = 24) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 24">${body}</svg>`)}`;
   const line = 'fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
@@ -826,6 +828,27 @@
         return endDrag.apply(this, rest);
       };
     }
+    // 拖到還有空格的算式上時，先填空格，不要把整個算式換掉（例如把「＞」放進「或」）。
+    if (strategy?.getConnectionCandidate && strategy.currCandidateIsBetter) {
+      const { getConnectionCandidate, currCandidateIsBetter } = strategy;
+      strategy.currCandidateIsBetter = function (current, delta, next) {
+        const inside = next.neighbour.getSourceBlock();
+        for (let item = inside; item; item = item.outputConnection ? item.getParent() : null) if (item === current.neighbour.targetBlock()) return false;
+        return currCandidateIsBetter.call(this, current, delta, next);
+      };
+      strategy.getConnectionCandidate = function (delta, ...rest) {
+        const found = getConnectionCandidate.call(this, delta, ...rest);
+        const holder = found?.local.type === Blockly.ConnectionType.OUTPUT_VALUE ? found.neighbour.targetBlock() : null;
+        if (!holder || holder.isInsertionMarker() || !/^studio_(calc|cmp|logic)$/.test(holder.type)) return found;
+        const from = Blockly.utils.Coordinate.sum(new Blockly.utils.Coordinate(found.local.x, found.local.y), delta);
+        const cells = holder.getDescendants(false).filter(item => !item.isInsertionMarker()).flatMap(item => item.inputList.map(input => input.connection))
+          .filter(cell => cell?.type === Blockly.ConnectionType.INPUT_VALUE && (!cell.targetBlock() || cell.targetBlock().isInsertionMarker() || cell.targetBlock().getFieldValue('NUM') === '') &&
+            holder.workspace.connectionChecker.canConnect(found.local, cell, false))
+          .map(cell => ({ local: found.local, neighbour: cell, distance: Blockly.utils.Coordinate.distance(from, new Blockly.utils.Coordinate(cell.x, cell.y)) }))
+          .sort((a, b) => a.distance - b.distance);
+        return cells[0]?.distance <= Blockly.config.snapRadius ? cells[0] : found;
+      };
+    }
     // 觸控時，手指順著工具箱滑是捲動，往畫布方向拉才是拿積木。
     const gesture = Blockly.Gesture?.prototype;
     if (gesture?.updateIsDragging && gesture.updateIsDraggingWorkspace) {
@@ -841,6 +864,18 @@
           }
         }
         updateIsDragging.call(this, event);
+      };
+    }
+    // 提示把畫面縮小後，積木只剩十幾像素高。手指碰到紫框積木或它的邊緣，就當作要搬紫框那一塊。
+    if (gesture?.handleBlockStart) {
+      const { handleBlockStart } = gesture;
+      gesture.handleBlockStart = function (event, block) {
+        const wanted = steering.get(block.workspace)?.();
+        const near = () => {
+          const box = wanted.getSvgRoot().querySelector('.blocklyPath').getBoundingClientRect();
+          return event.clientX > box.left - 10 && event.clientX < box.right + 10 && event.clientY > box.top - 10 && event.clientY < box.bottom + 10;
+        };
+        return handleBlockStart.call(this, event, wanted && event.pointerType === 'touch' && near() ? wanted : block);
       };
     }
     // 算式一層套一層時，內外兩格靠得很近。降低「先碰到的優先」，放進真正最近的那一格。
@@ -868,6 +903,8 @@
     const outcomes = task.branch?.outcomes || {};
     const ownHat = Object.keys(task.blocks).find(id => task.blocks[id].view[1] === 'hat' && !task.blocks[id].define);
     const defineAt = task.lesson.defineAt || 420; // 函式定義放在主程式右側的位置。
+    // 電腦排兩欄；手機排一欄，提示才能把兩邊放進同一個畫面。
+    const definePlace = index => narrow ? { x: defineAt, y: 30 + index * 165 } : { x: defineAt + (index % 2) * 420, y: 30 + Math.floor(index / 2) * 260 };
     const isHat = type => type === 'studio_start' || (type.startsWith(prefix) && task.blocks[idOf(type)]?.view[1] === 'hat');
     // 左側（手機在下方）是分類鈕，其餘是 Blockly 畫布。
     const nav = document.createElement('div');
@@ -958,7 +995,7 @@
       const definitionsOnBoard = data.program.filter(id => task.blocks[id].define);
       definitionsOnBoard.forEach((id, index) => {
         const body = chain(data.program.filter(child => data.parents[child] === id));
-        blocks.push({ type: typeOf(id), x: defineAt + (index % 2) * 420, y: 30 + Math.floor(index / 2) * 260, deletable: false, ...(body ? { next: { block: body } } : {}) });
+        blocks.push({ type: typeOf(id), ...definePlace(index), deletable: false, ...(body ? { next: { block: body } } : {}) });
       });
       return { blocks: { languageVersion: 0, blocks } };
     }
@@ -1031,7 +1068,7 @@
         button.dataset.category = kind;
         button.innerHTML = `<i style="background:${colours[kind]}" aria-hidden="true"></i><span>${kind === 'custom' ? '函式' : name}</span>`;
         button.setAttribute('aria-label', `工具箱：${name}`);
-        button.addEventListener('click', () => { workspace.hideChaff(); scrollToolbox(label.getPosition()); });
+        button.addEventListener('click', () => { workspace.hideChaff(); restoreView(); scrollToolbox(label.getPosition()); });
         return button;
       }));
       nav.hidden = labels.length < 3;
@@ -1046,8 +1083,12 @@
         sounds: false, trashcan: false, comments: false, collapse: false, disable: false, modalInputs: false, maxInstances: limits,
         grid: { spacing: 28, length: 2, colour: '#d5dfec', snap: false },
         move: { scrollbars: true, drag: true, wheel: true },
-        zoom: { controls: false, wheel: false, pinch: true, startScale: narrow ? .68 : .8, minScale: .45, maxScale: 1.4 }
+        zoom: { controls: false, wheel: false, pinch: true, startScale: narrow ? .68 : .8, minScale: .34, maxScale: 1.4 }
       });
+      // 收起工具箱後不能再算它的高度，否則捲軸會停在畫布中間，擋住積木。
+      steering.set(workspace, () => guided?.scale && guided.id ? onBoard(guided.id) : null);
+      const flyout = workspace.getFlyout(), fullHeight = flyout.getHeight.bind(flyout);
+      flyout.getHeight = () => flyout.isVisible() ? fullHeight() : 0;
       renderCategories();
       load(state);
       workspace.addChangeListener(event => {
@@ -1174,9 +1215,8 @@
     let lastStop = 'studio_start';
     function show(block) {
       const at = block.getRelativeToSurfaceXY();
-      const flyout = workspace.getFlyout();
-      const left = narrow ? 0 : flyout.getWidth();
-      workspace.scroll(left + 24 - at.x * workspace.scale, 24 - at.y * workspace.scale);
+      // 捲動的原點就在工具箱右邊，不用再加工具箱的寬度。
+      workspace.scroll(24 - at.x * workspace.scale, 24 - at.y * workspace.scale);
     }
     const onBoard = id => workspace?.getBlocksByType(typeOf(id))[0];
     const inToolbox = id => workspace?.getFlyout().getWorkspace().getTopBlocks(false).find(block => block.type === typeOf(id));
@@ -1194,10 +1234,115 @@
       } else reveal(block);
     }
 
+    /* ----- 提示：同時看到「搬哪一塊」和「放到哪裡」 ----- */
+    let guided = null;
+    const boardArea = () => {
+      const area = board.getBoundingClientRect();
+      const box = workspace.getFlyout().isVisible() ? host.querySelector('.blocklyFlyout').getBoundingClientRect() : null;
+      const left = !narrow && box ? box.right - area.left : 0, bottom = narrow && box ? box.top - area.top : area.height;
+      return { width: area.width - left, height: bottom };
+    };
+    const headOf = block => {
+      const { x, y } = block.getRelativeToSurfaceXY(), box = block.getSvgRoot().querySelector('.blocklyPath').getBBox();
+      return { left: x, top: y, right: x + box.width, bottom: y + box.height };
+    };
+    const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const union = (a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
+    // 積木要放下去的那個接口，連同它所屬積木的開頭。
+    const landing = (target, input) => {
+      const { x, y } = target.getInput(input)?.connection || target.nextConnection;
+      const head = headOf(target);
+      return union({ ...head, right: Math.min(head.right, head.left + 150), bottom: Math.min(head.bottom, head.top + 40) }, { left: x, top: y - 8, right: x + 90, bottom: y + 36 });
+    };
+    function frame(box) {
+      const pad = 16;
+      const visible = () => {
+        const area = boardArea(), s = workspace.scale, x = workspace.scrollX, y = workspace.scrollY;
+        return box.left * s + x >= 0 && box.right * s + x <= area.width && box.top * s + y >= 0 && box.bottom * s + y <= area.height;
+      };
+      if (visible()) return;
+      // 工具箱會跟著畫布縮放，所以縮放後要重新量一次。
+      for (let turn = 0; turn < 3; turn++) {
+        const area = boardArea();
+        const fit = Math.min((area.width - pad * 2) / (box.right - box.left), (area.height - pad * 2) / (box.bottom - box.top));
+        if (fit >= workspace.scale) break;
+        guided.scale ??= workspace.scale;
+        workspace.setScale(fit);
+      }
+      const area = boardArea(), s = workspace.scale;
+      const spare = (size, length) => Math.max(pad, (size - length * s) / 2);
+      workspace.scroll(spare(area.width, box.right - box.left) - box.left * s, spare(area.height, box.bottom - box.top) - box.top * s);
+    }
+    function guide(id, { toolbox: fromToolbox = false, to, input } = {}) {
+      unguide();
+      resize();
+      mark('is-hinted', id, { toolbox: fromToolbox, quietly: to !== undefined && !fromToolbox });
+      if (!workspace || to === undefined) return;
+      const target = to === null ? workspace.getTopBlocks(false).find(item => item.type === 'studio_start' || (ownHat && item.type === typeOf(ownHat))) : onBoard(to);
+      if (!target) return;
+      guided = {};
+      target.getSvgRoot().classList.add('is-target');
+      const block = fromToolbox ? null : onBoard(id);
+      if (!block) { frame(landing(target, input)); return; }
+      guided.id = id;
+      // 手機的畫布很矮：搬移畫布上的積木時，先把工具箱收起來。點分類鈕或放好積木就會回來。
+      if (narrow) {
+        guided.folded = true;
+        workspace.getFlyout().setVisible(false);
+        workspace.resize();
+      }
+      const root = block.getRootBlock();
+      if (!isHat(root.type) && root !== target.getRootBlock()) {
+        // 還沒接上的積木若壓在別的積木上，或離目的地太遠，就挪到目的地旁邊的空位。
+        const others = workspace.getTopBlocks(false).filter(item => item !== root).flatMap(item => item.getDescendants(false)).filter(item => !item.outputConnection || !item.getParent()).map(headOf);
+        const size = root.getHeightWidth(), at = root.getRelativeToSurfaceXY();
+        const place = (x, y) => ({ left: x, top: y, right: x + size.width, bottom: y + size.height });
+        const near = landing(target, input), area = boardArea();
+        const both = union(near, headOf(block));
+        const apart = (both.right - both.left) * workspace.scale > area.width - 32 || (both.bottom - both.top) * workspace.scale > area.height - 32;
+        if (apart || others.some(item => hits(item, place(at.x, at.y)))) {
+          // 從目的地附近往右找空位，挑離目的地最近的一個。
+          const spots = [0, 48, 96, 144, -60].map(shift => {
+            const y = near.top + shift;
+            let x = near.right + 24;
+            for (let turn = 0; turn < 40; turn++) {
+              const wall = others.find(item => hits(item, place(x, y)));
+              if (!wall) break;
+              x = wall.right + 24;
+            }
+            return { x, y };
+          });
+          const { x, y } = spots.reduce((best, spot) => spot.x < best.x - 40 ? spot : best);
+          Blockly.Events.disable();
+          try { root.moveBy(x - at.x, y - at.y); } finally { Blockly.Events.enable(); }
+        }
+      }
+      root.bringToFront();
+      frame(union(landing(target, input), headOf(block)));
+    }
+    function unguide() {
+      clearMark('is-hinted');
+      clearMark('is-target');
+      restoreView();
+    }
+    // 還原提示前的大小與工具箱；紫框和綠框留到提示結束。
+    function restoreView() {
+      const before = guided;
+      guided = null;
+      if (!before || !workspace || workspace.isDragging()) return;
+      if (before.folded && !host.hasAttribute('data-watching')) {
+        workspace.getFlyout().setVisible(true);
+        workspace.resize();
+      }
+      const block = before.id && onBoard(before.id);
+      if (before.scale) workspace.setScale(before.scale);
+      if (block && (before.scale || before.folded)) reveal(block);
+    }
+
     return {
       get workspace() { return workspace; },
       get model() { return current; },
-      resize, mark, clearMark, toState,
+      resize, mark, clearMark, guide, unguide, toState,
       text: id => fill(task.blocks[id].parts, part => current.slots[id]?.[nameOf(part)]),
       initialText: id => fill(task.blocks[id].parts, part => part.initial),
       save: () => workspace ? Blockly.serialization.workspaces.save(workspace) : saved,
@@ -1205,6 +1350,7 @@
       setWatching(on) {
         if (!workspace) return;
         const hide = on && narrow;
+        if (on) unguide();
         host.toggleAttribute('data-watching', hide);
         workspace.getFlyout().setVisible(!hide);
         Blockly.svgResize(workspace);
@@ -1235,7 +1381,7 @@
         quiet = true;
         try {
           const index = current.program.filter(item => task.blocks[item].define).length - 1;
-          Blockly.serialization.blocks.append({ type: typeOf(id), x: defineAt + (index % 2) * 420, y: 30 + Math.floor(index / 2) * 260, deletable: false }, workspace);
+          Blockly.serialization.blocks.append({ type: typeOf(id), ...definePlace(index), deletable: false }, workspace);
         } finally { quiet = false; }
         workspace.clearUndo();
         known = '';
