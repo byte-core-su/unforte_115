@@ -1086,8 +1086,29 @@ test('the two-way stop condition gives a different hint once the 或 block is in
     slots[id].COND = condition;
     return window.BlockStudio.checkSlots(task, task.goal, slots, values).question;
   };
-  assert.match(ask(''), /把它拖進來/);
+  assert.match(ask(''), /把「或」拖進來/);
   const started = ask({ op: '或', A: '', B: { op: '＞', A: '位置', B: '清單的長度' } });
   assert.doesNotMatch(started, /拖進來/);
-  assert.match(started, /還少哪一種/);
+  assert.match(started, /已經找到/);
+});
+
+test('every slot hint highlights exactly one short key phrase and stays readable on a phone', () => {
+  let count = 0;
+  for (const key of studioKeys) {
+    const task = studioTask(key);
+    const { ask } = Object.fromEntries([['ask', Object.entries(task.blocks).flatMap(([id, block]) => Object.entries(block.ask).map(([name, text]) => [`${key} ${id}.${name}`, text]))]]);
+    for (const [where, text] of ask) {
+      count++;
+      const marks = text.match(/\[\[[^\]]+\]\]/g) || [];
+      assert.equal(marks.length, 1, `${where} 要剛好標一個重點`);
+      assert.ok(marks[0].length - 4 <= 16, `${where} 標示太長`);
+      assert.ok(text.replace(/\[\[|\]\]/g, '').length <= 56, `${where} 提示太長`);
+    }
+    // 要用算式回答的格子，都要說從哪裡拿積木。
+    for (const id of task.goal) for (const part of task.blocks[id].parts.filter(item => item.slot)) {
+      const { answers } = part;
+      if (answers.length && answers.every(answer => typeof answer === 'object')) assert.match(task.blocks[id].ask[part.slot] || '', /從「運算」/, `${key} ${id}.${part.slot}`);
+    }
+  }
+  assert.ok(count > 80);
 });

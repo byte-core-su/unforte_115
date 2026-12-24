@@ -427,7 +427,10 @@
       setHelp(message, hints, hasFlow, instructions) {
         if (helpMessage !== message) {
           helpMessage = message;
-          const prompt = formatInstruction(message);
+          // 積木提示自己標好了重點，照它的標示，不另外標數字和名稱。
+          const focus = document.querySelector('[data-program-next][data-focus]')?.getAttribute('data-focus');
+          const plain = focus?.replace(/\[\[|\]\]/g, '');
+          const prompt = plain && message.endsWith(plain) ? formatPrompt(message.slice(0, -plain.length) + focus) : formatInstruction(message);
           help.innerHTML = prompt;
           glance.innerHTML = prompt;
         }

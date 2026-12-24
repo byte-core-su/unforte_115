@@ -854,7 +854,8 @@
       if (extra) return { text: `「[[${blockName(extra)}]]」用不到。把它拖回工具箱就會刪除。`, block: extra };
       const misplaced = ids.find(id => parentOf(id) !== goalParent(id));
       if (misplaced) return point(misplaced, way => `「[[${blockName(misplaced)}]]」的位置不對，請${way}。`);
-      const showSlot = problem => ({ text: problem.menu ? `看「[[${blockName(problem.id)}]]」的變數選單：${problem.question}` : `看「[[${blockName(problem.id)}]]」的${problem.blank ? '空格' : '格子'}：${problem.question}`, block: problem.id });
+      const showSlot = problem => ({ text: `看紫框的${problem.menu ? '選單' : problem.blank ? '空格' : '格子'}：${problem.question}`, block: problem.id, cell: problem.menu ? undefined : problem.name,
+        shelf: /「運算」|角形積木|圓形積木/.test(problem.question) ? 'operator' : undefined, focus: true });
       const blank = Studio.checkSlots(task, program, slots, currentInput(), true);
       if (blank) return showSlot(blank);
       if (branch) {
@@ -884,12 +885,12 @@
       if (text.textContent) text.textContent = '';
       for (const element of root.querySelectorAll('[data-hint-target]')) element.removeAttribute('data-hint-target');
       studio?.unguide();
-      if (guiding) { guiding = false; updateGuide(); }
+      if (guiding) { guiding = false; nextHint.removeAttribute('data-focus'); updateGuide(); }
     }
     function showHint() {
       studio?.flush();
       clearHint();
-      const { text, selector, zone, block, toolbox, to, input } = nextRepair();
+      const { text, selector, zone, block, toolbox, to, input, cell, shelf, focus } = nextRepair();
       if (studio && block && narrowBench()) setView('build');
       // 先切到這塊積木該去的區域，學生直接點選就會放對地方。
       if (zone !== undefined && zone !== insertionTarget) {
@@ -897,15 +898,18 @@
         render();
       }
       const message = root.querySelector('[data-program-hint-text]');
-      message.innerHTML = instruction(text);
+      // 填空格的提示只標真正要想的那一句，不另外標數字和名稱。
+      const markup = focus ? window.CourseScenarios?.formatPrompt?.(text) ?? instruction(text) : instruction(text);
+      message.innerHTML = markup;
       // 底部的小助手跟著說同一件事，不讓兩邊的指示互相矛盾。
       if (studio && (block || selector)) {
         guiding = true;
-        nextHint.innerHTML = instruction(text);
+        nextHint.innerHTML = markup;
+        if (focus) nextHint.setAttribute('data-focus', text);
         root.setAttribute?.('data-program-guide', toolbox ? 'palette' : to !== undefined ? 'edit' : block ? 'values' : 'run');
       }
       // 文字先寫好，畫布的高度定了才取景。
-      if (studio && block) studio.guide(block, { toolbox, to, input });
+      if (studio && block) studio.guide(block, { toolbox, to, input, cell, shelf });
       const target = selector && root.querySelector(selector);
       target?.setAttribute('data-hint-target', '');
       if (target && (wideBench() || narrowBench())) target.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });

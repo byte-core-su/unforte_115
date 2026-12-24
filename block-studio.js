@@ -40,7 +40,7 @@
 
   // 常用積木
   const read = (key, label, name, target = name) => ({
-    label: `${label}，存入 [V|${target}]`, ask: { V: '讀到的數要存進哪個變數？' },
+    label: `${label}，存入 [V|${target}]`, ask: { V: '讀到的數[[要存進哪個變數]]？' },
     run(state, io) {
       const value = state.input[key];
       if (!Number.isFinite(value)) throw new Error(`請輸入「${name}」的數值。`);
@@ -48,12 +48,12 @@
       (state.inputReads ??= []).push({ label: name, value });
     }
   });
-  const setTo = (name, answer = '0', initial = '0', ask = '還沒開始之前，應該是多少？') => ({
-    label: `變數 [V|${name}] 設為 (VALUE|${initial}|${answer})`, ask: { V: '要設定的是哪個變數？', VALUE: ask },
+  const setTo = (name, answer = '0', initial = '0', ask = '還沒開始之前，[[應該是多少]]？') => ({
+    label: `變數 [V|${name}] 設為 (VALUE|${initial}|${answer})`, ask: { V: '[[要設定的是哪個變數]]？', VALUE: ask },
     run(state, io) { io.set('V', io.get('VALUE')); }
   });
-  const changeBy = (name, answer = '1', ask = '每一輪要多多少？', prefix = '變數 ') => ({
-    label: `${prefix}[V|${name}] 改變 (VALUE|1|${answer})`, ask: { V: '每一輪要更新的是哪個變數？', VALUE: ask },
+  const changeBy = (name, answer = '1', ask = '[[每一輪要多多少]]？', prefix = '變數 ') => ({
+    label: `${prefix}[V|${name}] 改變 (VALUE|1|${answer})`, ask: { V: '[[每一輪要更新哪個變數]]？', VALUE: ask },
     run(state, io) { io.set('V', io.current('V') + io.get('VALUE')); }
   });
   const loop = (answer, ask, end) => ({
@@ -62,7 +62,7 @@
   });
   // 只看形狀不看大小：移動點數改成別的正數，一樣算對。
   const side = () => ({
-    label: '移動 (STEP|35|35) 點', ask: { STEP: '每一邊要走多長？' }, free: ['STEP'],
+    label: '移動 (STEP|35|35) 點', ask: { STEP: '每一邊要走多長？[[填大於 0 的數就可以]]，畫大畫小都算對。' }, free: ['STEP'],
     run(state, io) {
       const step = io.get('STEP');
       if (step === 0) throw new Error('移動 0 點畫不出線。換一個大於 0 的數。');
@@ -74,7 +74,7 @@
     label: `右轉 ↻ (DEG|15|${answer}) 度`, ask: { DEG: ask }, run(state, io) { spin(state, io.get('DEG')); }
   });
   const turnShare = (answer, ask) => ({
-    label: `右轉 ↻ (A|360|360) ÷ (B||${answer}) 度`, ask: { A: '轉一整圈是幾度？', B: ask },
+    label: `右轉 ↻ (A|360|360) ÷ (B||${answer}) 度`, ask: { A: '[[轉一整圈是幾度]]？', B: ask },
     run(state, io) { spin(state, divide(io.get('A'), io.get('B'))); }
   });
   const drawnText = state => {
@@ -82,7 +82,7 @@
   };
   const sumOf = (name, item, record) => ({
     label: `變數 [V|${name}] 設為 (A||${name}/${item}) ＋ (B||${name}/${item})`,
-    ask: { V: '加起來的結果要存回哪個變數？', A: '每一輪要把哪兩個值加起來？', B: '每一輪要把哪兩個值加起來？' },
+    ask: { V: '加起來的結果[[要存回哪個變數]]？', A: '每一輪[[要把哪兩個值加起來]]？', B: '每一輪[[要把哪兩個值加起來]]？' },
     pair: ['A', 'B'],
     run(state, io) {
       const before = io.peek('V') ?? 0;
@@ -94,7 +94,7 @@
   // 上一版把條件和算式寫死在積木裡；舊草稿用 upgrade 轉成現在的算式。
   const joined = (name, sign) => old => ({ [name]: old.A === undefined ? undefined : { op: sign, A: old.A, B: old.B } });
   const resultBranch = (name, limit, key) => ({
-    label: `如果 <COND||${name} ≥ ${limit}> 那麼`, ask: { COND: `用「運算」的六角形積木，組出「${name}」和 ${limit} 的比較。剛好等於 ${limit} 時，該算哪一邊？` },
+    label: `如果 <COND||${name} ≥ ${limit}> 那麼`, ask: { COND: `從「運算」拖六角形積木進來，比較「${name}」和 ${limit}。[[剛好等於 ${limit} 時，算哪一邊]]？`, 'COND+': `比較「${name}」和 ${limit}。[[剛好等於 ${limit} 時，算哪一邊]]？` },
     upgrade: joined('COND', '≥'),
     run(state, io, choices, task) {
       const [then, otherwise] = choices || [];
@@ -112,7 +112,7 @@
   const drawing = (from, to, key, target) => ({
     pick: {
       label: `變數 [V|項次] 設為 隨機取數 (A|1|1) 到 (B|10|${from}的長度)`,
-      ask: { V: '抽到第幾項，要存進哪個變數？', A: '清單從第幾項開始？', B: `「${from}」會愈來愈短，最後一項是第幾項？` },
+      ask: { V: '抽到第幾項，[[要存進哪個變數]]？', A: '[[清單從第幾項開始]]？', B: `「${from}」會愈來愈短，[[最後一項是第幾項]]？` },
       run(state, io) {
         if (!state[key]) throw new Error(`還沒有「${from}」。請先放「建立」的積木。`);
         if (!state[key].length) throw new Error(`「${from}」已經空了。`);
@@ -124,7 +124,7 @@
       }
     },
     add: {
-      label: `添加 ${from} 的第 (I||項次) 項 到 ${to}`, ask: { I: '剛才抽到第幾項？那個數存在哪個變數？' },
+      label: `添加 ${from} 的第 (I||項次) 項 到 ${to}`, ask: { I: '剛才抽到第幾項？那個數[[存在哪個變數裡]]？' },
       run(state, io) {
         const position = io.get('I'), item = itemAt(state[key], position, from);
         state[target].push(item);
@@ -132,7 +132,7 @@
       }
     },
     remove: {
-      label: `刪除 ${from} 的第 (I||項次) 項`, ask: { I: '要刪掉的是剛才抽到的那一項。它存在哪個變數？' }
+      label: `刪除 ${from} 的第 (I||項次) 項`, ask: { I: '要刪掉剛才抽到的那一項。那個數[[存在哪個變數裡]]？' }
     }
   });
   const fairDraw = state => {
@@ -152,10 +152,10 @@
         readA: read('a', '讀取第一個數', 'A'), readB: read('b', '讀取第二個數', 'B'),
         calculate: {
           label: '變數 [V|平均數] 設為（ (A||A/B) ＋ (B||A/B) ）÷ (C|2|2)', pair: ['A', 'B'],
-          ask: { V: '算出的答案要存進哪個變數？', A: '要把哪兩個數加起來？', B: '要把哪兩個數加起來？', C: '共有幾個數？' },
+          ask: { V: '算出的答案[[要存進哪個變數]]？', A: '[[要把哪兩個數加起來]]？', B: '[[要把哪兩個數加起來]]？', C: '[[一共有幾個數]]？' },
           run(state, io) { io.set('V', divide(io.get('A') + io.get('B'), io.get('C'))); }
         },
-        report: { label: '說出 (T||平均數)', ask: { T: '要說出哪個變數？' }, run(state, io) { state.text = `平均數是 ${io.get('T')}`; } }
+        report: { label: '說出 (T||平均數)', ask: { T: '[[要說出哪個變數]]？' }, run(state, io) { state.text = `平均數是 ${io.get('T')}`; } }
       }
     },
     'sel-block-program': {
@@ -165,7 +165,7 @@
         readHomework: read('hw', '讀取作業成績', '作業'), readTest: read('test', '讀取測驗成績', '測驗'), readDaily: read('daily', '讀取平時成績', '平時'),
         calculate: {
           label: '變數 [V|總分] 設為 (A||作業/測驗) × 0.4 ＋ (B||作業/測驗) × 0.4 ＋ (C||平時) × 0.2', pair: ['A', 'B'],
-          ask: { V: '算出的分數要存進哪個變數？', A: '哪兩項成績各占 0.4？', B: '哪兩項成績各占 0.4？', C: '哪一項成績占 0.2？' },
+          ask: { V: '算出的分數[[要存進哪個變數]]？', A: '[[哪兩項成績各占 0.4]]？', B: '[[哪兩項成績各占 0.4]]？', C: '[[哪一項成績占 0.2]]？' },
           run(state, io) { io.set('V', (io.get('A') * 2 + io.get('B') * 2 + io.get('C')) / 5); }
         },
         choose: resultBranch('總分', 60, 'outcome'),
@@ -183,11 +183,11 @@
       blocks: {
         readN: read('n', '讀取輸入值', 'N'),
         resetNumber: setTo('數字'), resetTotal: setTo('總和'),
-        addNumbers: loop('N', '要從 1 加到輸入的數，該重複幾次？那個數存在哪個變數裡？'),
-        increment: changeBy('數字', '1', '1、2、3……每次多多少？'),
+        addNumbers: loop('N', '要從 1 加到輸入的數，每次加一個。輸入的數[[存在哪個變數裡]]？'),
+        increment: changeBy('數字', '1', '1、2、3……[[每次多多少]]？'),
         accumulate: sumOf('總和', '數字', state => state.rows.push([state.number ?? '—', state.total ?? '—'])),
         report: {
-          label: '說出 (T||總和)', ask: { T: '要說出哪個變數？' },
+          label: '說出 (T||總和)', ask: { T: '[[要說出哪個變數]]？' },
           run(state, io) {
             state.text = `1 加到 ${requireState(state.n, '還不知道要加到多少。請先放「讀取輸入值，存入 N」。')} 的總和是 ${io.get('T')}`;
           }
@@ -198,7 +198,7 @@
       vars: { 項次: slotIndex }, reads: { 原牌堆的長度: length('source', '原牌堆') }, pass: fairDraw,
       blocks: {
         setup: { label: '建立 原牌堆，清空 新牌堆' },
-        repeatBlock: loop('原牌堆的長度/4', '每張牌都要移一次。原牌堆有幾張？'),
+        repeatBlock: loop('原牌堆的長度/4', '每張牌都要移一次。[[原牌堆有幾張]]？'),
         ...drawing('原牌堆', '新牌堆', 'source', 'shuffled')
       }
     },
@@ -206,12 +206,12 @@
       blocks: {
         pen: penDown('筆跡全部清除並下筆'),
         draw: {
-          label: '重複 (COUNT|10|=edges) 次', ask: { COUNT: '這個圖形有幾條邊？' },
+          label: '重複 (COUNT|10|=edges) 次', ask: { COUNT: '[[這個圖形有幾條邊]]？' },
           control(state, body, io) { repeat(state, times(io.get('COUNT')), body); drawnText(state); }
         },
         side: side(),
         corner: {
-          label: '右轉 ↻ (DEG|15|=angle) 度', ask: { DEG: '畫完一條邊，要轉幾度？總共要轉一圈 360 度。' },
+          label: '右轉 ↻ (DEG|15|=angle) 度', ask: { DEG: '整個圖形要轉一圈 360 度。[[畫完一條邊要轉幾度]]？' },
           run(state, io) { state.angle = io.get('DEG'); spin(state, state.angle); }
         }
       }
@@ -221,7 +221,7 @@
       blocks: {
         flag: { label: '當 ⚑ 被點擊' },
         move: {
-          label: '移動 (STEP|10|10) 點', ask: { STEP: '任務要角色移動幾點？' },
+          label: '移動 (STEP|10|10) 點', ask: { STEP: '任務要角色[[移動幾點]]？' },
           run(state, io) {
             if (!state.points) throw new Error('程式還不知道什麼時候開始。請先放黃色的「當綠旗被點擊」，再接「移動 10 點」。');
             walk(state, io.get('STEP'));
@@ -237,14 +237,14 @@
         readN: read('n', '讀取輸入值', 'N'),
         reset: {
           label: '變數 [V|數字/總和] 和 [W|數字/總和] 都設為 (VALUE|0|0)', pair: ['V', 'W'], first: { W: '總和' },
-          ask: { V: '哪兩個變數要從頭開始算？', W: '哪兩個變數要從頭開始算？', VALUE: '還沒開始加之前，應該是多少？' },
+          ask: { V: '[[哪兩個變數要從頭開始算]]？', W: '[[哪兩個變數要從頭開始算]]？', VALUE: '還沒開始加之前，[[應該是多少]]？' },
           run(state, io) { const value = io.get('VALUE'); io.set('V', value); io.set('W', value); }
         },
-        loop: loop('N', '要從 1 加到輸入的數，該重複幾次？那個數存在哪個變數裡？'),
-        increment: changeBy('數字', '1', '1、2、3……每次多多少？'),
+        loop: loop('N', '要從 1 加到輸入的數，每次加一個。輸入的數[[存在哪個變數裡]]？'),
+        increment: changeBy('數字', '1', '1、2、3……[[每次多多少]]？'),
         accumulate: sumOf('總和', '數字', state => state.rows.push([state.number ?? '—', state.total ?? '—'])),
         calculate: {
-          label: '變數 [V|平均] 設為 (A||總和) ÷ (B||N)', ask: { V: '除出來的答案要存進哪個變數？', A: '平均是什麼除以什麼？', B: '平均是什麼除以什麼？' },
+          label: '變數 [V|平均] 設為 (A||總和) ÷ (B||N)', ask: { V: '除出來的答案[[要存進哪個變數]]？', A: '[[平均是什麼除以什麼]]？', B: '[[平均是什麼除以什麼]]？' },
           run(state, io) { io.set('V', divide(io.get('A'), io.get('B'))); }
         },
         branch: resultBranch('平均', 3, 'branch'),
@@ -263,17 +263,17 @@
       blocks: {
         readEdges: read('edges', '讀取邊數', '邊數'),
         calculateAngle: {
-          label: '變數 [V|每次轉角] 設為 (A|360|360) ÷ (B||邊數)', ask: { V: '算出的角度要存進哪個變數？', A: '轉一整圈是幾度？', B: '一圈要平均分給幾個角？' },
+          label: '變數 [V|每次轉角] 設為 (A|360|360) ÷ (B||邊數)', ask: { V: '算出的角度[[要存進哪個變數]]？', A: '[[轉一整圈是幾度]]？', B: '一整圈[[要平均分給幾個角]]？' },
           run(state, io) { io.set('V', divide(io.get('A'), io.get('B'))); }
         },
         pen: penDown('筆跡全部清除並下筆'),
-        draw: loop('邊數', '有幾條邊就畫幾次。那個數存在哪個變數裡？', state => {
+        draw: loop('邊數', '有幾條邊就畫幾次。邊數[[存在哪個變數裡]]？', state => {
           if (!state.points) return;
           const angle = state.angle === undefined ? '尚未算出轉角' : `每次轉角 ${Number(state.angle.toFixed(3))}°`;
           state.text = `走了 ${state.points.length - 1} 條邊｜${angle}｜圖形${isClosed(state.points) ? '閉合' : '未閉合'}`;
         }),
         side: side(),
-        corner: turnBy('每次轉角', '每畫完一條邊要轉幾度？那個數存在哪個變數裡？')
+        corner: turnBy('每次轉角', '每畫完一條邊就轉一次。轉的角度[[存在哪個變數裡]]？')
       }
     },
     '1150704.html': {
@@ -281,14 +281,14 @@
       vars: { 長度: 'length' }, reads: { 初始長度: given('start'), 每次增加: given('growth') },
       blocks: {
         pen: penDown('清除筆跡並下筆'),
-        start: setTo('長度', '初始長度', '0', '第一段之前，長度從哪個輸入值開始？'),
-        repeatBlock: loop('8', '螺旋一共要畫幾段？'),
-        update: changeBy('長度', '每次增加', '每一段要比前一段多多少？用哪個輸入值？'),
+        start: setTo('長度', '初始長度', '0', '還沒畫第一段之前，長度[[從哪個輸入值開始]]？'),
+        repeatBlock: loop('8', '這個螺旋一共有 8 段，一次畫一段。[[要重複幾次]]？'),
+        update: changeBy('長度', '每次增加', '每一段都比前一段長一點。多的長度[[是哪個輸入值]]？'),
         draw: {
-          label: '移動 (STEP|10|長度) 點', ask: { STEP: '每一段的長度都不同。該放哪個變數？' },
+          label: '移動 (STEP|10|長度) 點', ask: { STEP: '每一段的長度都不同，不能只打數字。[[該放哪個變數]]？' },
           run(state, io) { const step = io.get('STEP'); walk(state, step); state.rows.push([state.rows.length + 1, step]); }
         },
-        corner: turnBy('90', '方形螺旋的每個角是幾度？')
+        corner: turnBy('90', '方形螺旋的[[每個角是幾度]]？')
       }
     },
     '1150705.html': {
@@ -296,12 +296,12 @@
       blocks: {
         readEdges: read('edges', '讀取邊數', '邊數', 'N'), readCopies: read('copies', '讀取圖形數', '圖形數', 'X'),
         pen: penDown('筆跡全部清除並下筆'),
-        draw: loop('X', '要畫幾個圖形？那個數存在哪個變數裡？', state => { if (state.points) state.text = `共畫出 ${state.points.length - 1} 段線。`; }),
-        single: call('呼叫 畫正多邊形 (edges||N)', { edges: '要把邊數傳進函式。邊數存在哪個變數裡？' }),
-        nextShape: turnShare('X', '一整圈要平均分給幾個圖形？'),
-        polygonRepeat: loop('參數 邊數', '函式要用傳進來的邊數。該放哪個參數？'),
+        draw: loop('X', '要畫幾個圖形就重複幾次。圖形數[[存在哪個變數裡]]？', state => { if (state.points) state.text = `共畫出 ${state.points.length - 1} 段線。`; }),
+        single: call('呼叫 畫正多邊形 (edges||N)', { edges: '要把邊數傳進函式。邊數[[存在哪個變數裡]]？' }),
+        nextShape: turnShare('X', '一整圈[[要平均分給幾個圖形]]？'),
+        polygonRepeat: loop('參數 邊數', '函式要用傳進來的邊數。[[該放哪個參數]]？'),
         polygonSide: side(),
-        polygonTurn: turnShare('參數 邊數', '一整圈要平均分給幾個角？用傳進來的參數。')
+        polygonTurn: turnShare('參數 邊數', '一整圈要平均分給幾個角？[[用傳進來的參數]]。')
       }
     },
     '1150706.html': {
@@ -310,7 +310,7 @@
       blocks: {
         readEdges: read('edges', '讀取邊數', '邊數'), readCopies: read('copies', '讀取圖形數', '圖形數'), readWidth: read('width', '讀取筆跡寬度', '筆跡寬度'),
         draw: call('呼叫 畫防禦網 邊數 (edges||邊數) 圖形數 (copies||圖形數) 寬度 (width||筆跡寬度)',
-          { edges: '這一格要傳入邊數。', copies: '這一格要傳入圖形數。', width: '這一格要傳入筆跡寬度。' }),
+          { edges: '這一格要傳入[[邊數]]。', copies: '這一格要傳入[[圖形數]]。', width: '這一格要傳入[[筆跡寬度]]。' }),
         report: {
           label: '說出 防禦結果與消耗量',
           run(state, io, choices, task, legacy) {
@@ -322,22 +322,23 @@
           }
         },
         preparePen: penDown('筆跡全部清除並下筆'),
-        setPenWidth: { label: '筆跡寬度設為 (W|1|參數 筆跡寬度)', ask: { W: '筆跡要多寬？用傳進來的參數。' }, run(state, io) { state.width = io.get('W'); } },
-        repeatShapes: loop('參數 圖形數', '外層要畫幾個圖形？用傳進來的參數。'),
-        repeatEdges: loop('參數 邊數', '內層要畫幾條邊？用傳進來的參數。'),
-        defenseSide: { label: '移動 (STEP|35|35) 點', ask: { STEP: '本題每邊固定走 35 點。' }, run(state, io) { walk(state, io.get('STEP')); } },
-        defenseTurn: turnShare('參數 邊數', '畫一個圖形時，一整圈要平均分給幾個角？'),
-        defenseRotate: turnShare('參數 圖形數', '換下一個圖形時，一整圈要平均分給幾個圖形？')
+        setPenWidth: { label: '筆跡寬度設為 (W|1|參數 筆跡寬度)', ask: { W: '筆跡要多寬？[[用傳進來的參數]]。' }, run(state, io) { state.width = io.get('W'); } },
+        repeatShapes: loop('參數 圖形數', '外層要畫幾個圖形？[[用傳進來的參數]]。'),
+        repeatEdges: loop('參數 邊數', '內層要畫幾條邊？[[用傳進來的參數]]。'),
+        defenseSide: { label: '移動 (STEP|35|35) 點', ask: { STEP: '本題每一邊[[固定走 35 點]]。' }, run(state, io) { walk(state, io.get('STEP')); } },
+        defenseTurn: turnShare('參數 邊數', '畫一個圖形時，一整圈[[要平均分給幾個角]]？'),
+        defenseRotate: turnShare('參數 圖形數', '換下一個圖形時，一整圈[[要平均分給幾個圖形]]？')
       }
     },
     '1150801.html': {
       vars: { 位置: 'index' }, reads: { 找到的位置: { kind: 'list', read: state => state.found || 0 }, 清單的長度: { kind: 'list', read: state => state.input.data.length } },
       blocks: {
-        start: setTo('位置', '1', '0', '要從清單的第幾項開始找？'),
+        start: setTo('位置', '1', '0', '要從清單的[[第幾項開始找]]？'),
         compare: {
           label: '重複直到 <COND||找到的位置 ＞ 0 或 位置 ＞ 清單的長度>',
-          ask: { COND: '有兩種情況要停。工具箱的「或」已經寫好「整份比完」，把它拖進來，再補上「已經找到」。還沒找到時，「找到的位置」是 0。',
-            'COND+': '「或」的兩邊各放一種要停的情況：「整份比完」和「已經找到」。看看還少哪一種。還沒找到時，「找到的位置」是 0。' },
+          ask: { COND: '有兩種情況要停。先從「運算」[[把「或」拖進來]]，它已經寫好「整份比完」。',
+            'COND+': '「或」還空一格，放六角形積木寫出[[「已經找到」的條件]]。沒找到時，「找到的位置」是 0。',
+            'COND!': '「或」的兩邊各寫一種要停的情況：[[整份比完、已經找到]]。還沒找到時，「找到的位置」是 0。' },
           control(state, body, io) {
             for (let round = 0; !state.stopped && !io.test('COND'); round++) {
               if (round >= 30) throw new Error('條件一直沒有成立，程式停不下來。檢查「重複直到」的條件，還有位置有沒有往後移。');
@@ -346,14 +347,14 @@
           }
         },
         inspect: {
-          label: '比對 清單 的第 (I||位置) 項', ask: { I: '現在要看第幾項？那個數存在哪個變數裡？' },
+          label: '比對 清單 的第 (I||位置) 項', ask: { I: '現在要看第幾項？那個數[[存在哪個變數裡]]？' },
           run(state, io) {
             const position = io.get('I'), value = state.input.data[position - 1];
             state.rows.push([position, value ?? '超出清單']);
             if (value === state.input.target) state.found = position;
           }
         },
-        forward: changeBy('位置', '1', '要看下一項，位置該多多少？'),
+        forward: changeBy('位置', '1', '要看下一項，[[位置該多多少]]？'),
         report: {
           label: '說出 找到的位置或找不到',
           run(state) {
@@ -368,15 +369,15 @@
       vars: { 索引: 'index' }, reads: { 音符清單的長度: length('melody', '音符清單') },
       blocks: {
         notes: {
-          label: '建立 音符清單，變數 [V|索引] 設為 (VALUE|0|1)', ask: { V: '要用哪個變數記住唱到第幾個音？', VALUE: '第一個音是第幾項？' },
+          label: '建立 音符清單，變數 [V|索引] 設為 (VALUE|0|1)', ask: { V: '[[要用哪個變數]]記住唱到第幾個音？', VALUE: '[[第一個音是第幾項]]？' },
           run(state, io) { state.melody = [60, 60, state.input.note, 67]; state.notes = []; io.set('V', io.get('VALUE')); }
         },
         play: {
-          label: '重複 (COUNT|10|音符清單的長度/4) 次', ask: { COUNT: '有幾個音就演奏幾次。清單有多長？' },
+          label: '重複 (COUNT|10|音符清單的長度/4) 次', ask: { COUNT: '有幾個音就演奏幾次。[[清單有多長]]？' },
           control(state, body, io) { repeat(state, times(io.get('COUNT')), body); state.text = `讀取了 ${state.notes?.length || 0} 個音符。`; }
         },
         sound: {
-          label: '演奏 音符清單 的第 (I||索引) 項', ask: { I: '現在要演奏第幾項？那個數存在哪個變數裡？' },
+          label: '演奏 音符清單 的第 (I||索引) 項', ask: { I: '現在要演奏第幾項？那個數[[存在哪個變數裡]]？' },
           run(state, io) {
             const position = io.get('I'), note = state.melody?.[position - 1];
             if (note === undefined) throw new Error(`音符清單沒有第 ${position} 項。清單從第 1 項開始，共 ${state.melody?.length ?? 0} 項。`);
@@ -384,7 +385,7 @@
             state.rows.push([position, note]);
           }
         },
-        nextNote: changeBy('索引', '1', '要換下一個音，索引該多多少？')
+        nextNote: changeBy('索引', '1', '要換下一個音，[[索引該多多少]]？')
       }
     },
     '1150803.html': {
@@ -394,25 +395,25 @@
       blocks: {
         reset: setTo('總和'),
         sum: {
-          label: '重複 (COUNT|10|清單的長度) 次', ask: { COUNT: '每一項都要加一次。清單有幾項？' },
+          label: '重複 (COUNT|10|清單的長度) 次', ask: { COUNT: '每一項都要加一次。[[清單有幾項]]？' },
           control(state, body, io) { repeat(state, times(io.get('COUNT')), index => { state.itemIndex = index; body(); }); delete state.itemIndex; }
         },
         addItem: {
           label: '變數 [V|總和] 設為 (VALUE||總和 ＋ 目前項目)', upgrade: joined('VALUE', '＋'),
-          ask: { V: '加起來的結果要存回哪個變數？', VALUE: '用「運算」的圓形積木，把哪兩個值加起來？' },
+          ask: { V: '加起來的結果[[要存回哪個變數]]？', VALUE: '從「運算」拖圓形積木進來。[[要把哪兩個值加起來]]？', 'VALUE+': '[[要把哪兩個值加起來]]？中間選「＋」。' },
           run(state, io) {
             io.set('V', io.get('VALUE'));
             state.rows.push([state.itemIndex === undefined ? '—' : state.itemIndex + 1, state.input.data[state.itemIndex] ?? '—', state.total ?? '—']);
           }
         },
         guard: {
-          label: '如果 <COND||清單的長度 ＝ 0> 那麼', ask: { COND: '怎樣知道清單是空的？比較清單的長度和一個數字。' }, upgrade: joined('COND', '＝'),
+          label: '如果 <COND||清單的長度 ＝ 0> 那麼', ask: { COND: '從「運算」拖六角形積木進來，比較清單的長度。[[清單是空的時候，長度是多少]]？', 'COND+': '比較清單的長度和一個數字。[[清單是空的時候，長度是多少]]？' }, upgrade: joined('COND', '＝'),
           control(state, body, io) { if (io.test('COND')) body(); }
         },
         emptyMessage: { label: '說出 沒有資料，無法計算平均' },
         stop: { label: '停止 這個程式' },
         average: {
-          label: '說出 總和，以及平均 (VALUE||總和 ÷ 清單的長度)', ask: { VALUE: '平均是什麼除以什麼？' }, upgrade: joined('VALUE', '÷'),
+          label: '說出 總和，以及平均 (VALUE||總和 ÷ 清單的長度)', ask: { VALUE: '從「運算」拖圓形積木進來，中間選「÷」。[[平均是什麼除以什麼]]？', 'VALUE+': '中間選「÷」。[[平均是什麼除以什麼]]？' }, upgrade: joined('VALUE', '÷'),
           run(state, io) {
             state.average = io.get('VALUE');
             state.text = `總和 ${state.total ?? '？'}｜平均 ${Number(state.average.toFixed(2))}`;
@@ -424,7 +425,7 @@
       vars: { 項次: slotIndex }, reads: { 候選清單的長度: length('pool', '候選清單') }, pass: fairDraw,
       blocks: {
         setup: { label: '建立 候選清單，清空 已選清單' },
-        repeatBlock: loop('4', '一共要抽幾個人？'),
+        repeatBlock: loop('4', '[[一共要抽幾個人]]？'),
         ...drawing('候選清單', '已選清單', 'pool', 'chosen')
       }
     },
@@ -437,7 +438,7 @@
       blocks: {
         copy: { label: '將輸入資料逐項添加到 待排序清單' },
         sort: {
-          label: '重複 (COUNT|10|待排序清單的長度 － 1) 次', ask: { COUNT: '每一輪排好一項。其他項都排好之後，最後一項還需要排嗎？用「運算」的減法算出來。' }, upgrade: joined('COUNT', '－'),
+          label: '重複 (COUNT|10|待排序清單的長度 － 1) 次', ask: { COUNT: '一輪排好一項，[[最後一項還要排嗎]]？從「運算」拖圓形積木進來，用「－」算出輪數。', 'COUNT+': '中間選「－」。[[清單有幾項，可以少排幾輪]]？' }, upgrade: joined('COUNT', '－'),
           control(state, body, io) {
             const rounds = times(io.get('COUNT'));
             state.rounds = rounds;
@@ -447,7 +448,7 @@
         },
         pairs: { label: '逐對處理 尚未排序的相鄰項' },
         ifSwap: {
-          label: '如果 <COND||左項 ＞ 右項> 那麼', ask: { COND: '從小排到大時，左項和右項怎樣才需要交換？' }, upgrade: joined('COND', '＞'),
+          label: '如果 <COND||左項 ＞ 右項> 那麼', ask: { COND: '從「運算」拖六角形積木進來。從小排到大，[[左項和右項怎樣才要交換]]？', 'COND+': '從小排到大，[[左項和右項怎樣才要交換]]？' }, upgrade: joined('COND', '＞'),
           control(state, body, io) {
             requireState(state.sortIndex, '還不知道要比較哪兩項。請放進「逐對處理」裡面。');
             if (io.test('COND')) body();
@@ -461,13 +462,13 @@
     '1150806.html': {
       reads: { 待分配清單的長度: length('deck', '待分配清單'), 庫存數: given('stock'), 每隊需求: given('count'), '參數 庫存數': parameter('stock', '庫存數'), '參數 每隊需求': parameter('count', '每隊需求') },
       blocks: {
-        inventory: call('呼叫 建立裝備庫 (stock||庫存數)', { stock: '要把哪個輸入值傳進去？' }),
+        inventory: call('呼叫 建立裝備庫 (stock||庫存數)', { stock: '要告訴函式[[一共有幾件裝備]]。是哪個輸入值？' }),
         shuffle: { label: '呼叫 洗牌' },
-        deal: call('呼叫 分配裝備 (count||每隊需求)', { count: '要把哪個輸入值傳進去？' }),
+        deal: call('呼叫 分配裝備 (count||每隊需求)', { count: '要告訴函式[[每一隊要分幾件]]。是哪個輸入值？' }),
         duel: { label: '呼叫 逐項對決' },
         clearInventory: { label: '清空 裝備庫' },
         fillInventory: {
-          label: '將 (A|1|1) 到 (B|10|參數 庫存數) 逐一加入 裝備庫', ask: { A: '裝備編號從幾號開始？', B: '最後一號是幾號？用傳進來的參數。' },
+          label: '將 (A|1|1) 到 (B|10|參數 庫存數) 逐一加入 裝備庫', ask: { A: '[[裝備編號從幾號開始]]？', B: '最後一號是幾號？[[用傳進來的參數]]。' },
           run(state, io) {
             const items = requireState(state.inventory, '請先放「清空 裝備庫」。');
             const [low, high] = [io.get('A'), io.get('B')];
@@ -478,7 +479,7 @@
         copyInventory: { label: '複製 裝備庫 到 待分配清單' },
         mixDeck: { label: '打亂 待分配清單 的順序' },
         checkStock: {
-          label: '如果 <COND||待分配清單的長度 ＜ 參數 每隊需求 × 2> 就停止程式', ask: { COND: '兩隊一共需要幾件？清單的長度比它少，就要停止。' },
+          label: '如果 <COND||待分配清單的長度 ＜ 參數 每隊需求 × 2> 就停止程式', ask: { COND: '從「運算」拖六角形積木進來，比較清單的長度和[[兩隊一共需要的件數]]。不夠就停止。', 'COND+': '清單的長度比需要的少，就停止。用「運算」的圓形積木算出[[兩隊一共需要幾件]]。' },
           upgrade: old => ({ COND: old.A === undefined ? undefined : { op: '＜', A: '待分配清單的長度', B: { op: '×', A: old.A, B: old.B } } }),
           run(state, io) {
             requireState(state.deck, '還沒有「待分配清單」。請先呼叫「洗牌」。');
@@ -489,7 +490,7 @@
           }
         },
         assignTeams: {
-          label: '兩隊各分到 (A||參數 每隊需求) 件不重複的裝備', ask: { A: '每隊分幾件？用傳進來的參數。' },
+          label: '兩隊各分到 (A||參數 每隊需求) 件不重複的裝備', ask: { A: '每隊分幾件？[[用傳進來的參數]]。' },
           run(state, io) {
             const count = io.get('A'), deck = requireState(state.deck, '還沒有「待分配清單」。請先呼叫「洗牌」。');
             state.team = deck.slice(0, count);
@@ -732,6 +733,11 @@
     task.blocks[id]?.parts.some(part => !part.text && !Object.hasOwn(saved || {}, nameOf(part))));
 
   // 第一個不合理的空格或選單。沒有問題時回傳 undefined。
+  // 算式的外框已經放對種類時，改說剩下要做的事：「+」是還沒寫完或寫錯，「!」是格子都滿了但不對。
+  function askFor(block, name, part, value, blank) {
+    const started = isExpression(value) && part.answers.some(answer => isExpression(answer) && kindOf(answer.op) === kindOf(value.op));
+    return (started && ((!blank && block.ask[`${name}!`]) || block.ask[`${name}+`])) || block.ask[name] || '這裡[[該放哪個變數，或是哪個數字]]？';
+  }
   function checkSlots(task, program, slots, input, blankOnly = false) {
     for (const id of program) {
       const block = task.blocks[id];
@@ -746,7 +752,7 @@
         const free = block.free.includes(name) && isNumber(value) && Number(value) > 0;
         const blank = hasBlank(value);
         if (blank || (!blankOnly && !free && (!right || (paired && chosen.includes(value))))) {
-          return { id, name, blank, expression: part.bool || isExpression(part.answers[0]), menu: Boolean(part.menu), question: ('或且'.includes(value.op || ' ') && block.ask[`${name}+`]) || block.ask[name] || '這裡該放哪個變數，或是哪個數字？' };
+          return { id, name, blank, expression: part.bool || isExpression(part.answers[0]), menu: Boolean(part.menu), question: askFor(block, name, part, value, blank) };
         }
         if (paired) chosen.push(value);
       }
@@ -1066,6 +1072,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.category = kind;
+        shelves[kind] = () => scrollToolbox(label.getPosition());
         button.innerHTML = `<i style="background:${colours[kind]}" aria-hidden="true"></i><span>${kind === 'custom' ? '函式' : name}</span>`;
         button.setAttribute('aria-label', `工具箱：${name}`);
         button.addEventListener('click', () => { workspace.hideChaff(); restoreView(); scrollToolbox(label.getPosition()); });
@@ -1074,6 +1081,7 @@
       nav.hidden = labels.length < 3;
     }
 
+    const shelves = {}; // 分類 → 把工具箱捲到那一區
     /* ----- 建立畫布 ----- */
     function inject(state) {
       workspace?.dispose();
@@ -1086,7 +1094,7 @@
         zoom: { controls: false, wheel: false, pinch: true, startScale: narrow ? .68 : .8, minScale: .34, maxScale: 1.4 }
       });
       // 收起工具箱後不能再算它的高度，否則捲軸會停在畫布中間，擋住積木。
-      steering.set(workspace, () => guided?.scale && guided.id ? onBoard(guided.id) : null);
+      steering.set(workspace, () => guided?.scale && guided.id && !guided.slot ? onBoard(guided.id) : null);
       const flyout = workspace.getFlyout(), fullHeight = flyout.getHeight.bind(flyout);
       flyout.getHeight = () => flyout.isVisible() ? fullHeight() : 0;
       renderCategories();
@@ -1273,10 +1281,20 @@
       const spare = (size, length) => Math.max(pad, (size - length * s) / 2);
       workspace.scroll(spare(area.width, box.right - box.left) - box.left * s, spare(area.height, box.bottom - box.top) - box.top * s);
     }
-    function guide(id, { toolbox: fromToolbox = false, to, input } = {}) {
+    function guide(id, { toolbox: fromToolbox = false, to, input, cell, shelf } = {}) {
       unguide();
       resize();
       mark('is-hinted', id, { toolbox: fromToolbox, quietly: to !== undefined && !fromToolbox });
+      // 填空格的提示：連要填的那一格也框起來。
+      if (cell && onBoard(id)) {
+        const block = onBoard(id), held = block.getInputTargetBlock(cell), at = block.getInput(cell).connection;
+        held?.getSvgRoot().classList.add('is-hinted');
+        const head = headOf(block), size = held?.getHeightWidth() || { width: 60, height: 40 };
+        guided = { id, slot: true };
+        frame({ left: head.left, top: head.top, right: Math.max(head.left + 90, at.x + size.width + 12), bottom: Math.max(head.top + 44, at.y + size.height) });
+        if (shelf) shelves[shelf]?.(); // 需要運算積木時，工具箱翻到那一區。
+        return;
+      }
       if (!workspace || to === undefined) return;
       const target = to === null ? workspace.getTopBlocks(false).find(item => item.type === 'studio_start' || (ownHat && item.type === typeOf(ownHat))) : onBoard(to);
       if (!target) return;
