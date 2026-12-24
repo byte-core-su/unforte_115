@@ -4,6 +4,9 @@
 [data-retired-assembly],
 .lesson-route[hidden] { display: none !important; }
 
+/* 手機在頁面上左右滑時，不要觸發瀏覽器的「上一頁」而離開課程。 */
+html:has(.lesson-book) { overscroll-behavior-x: none; touch-action: pan-y pinch-zoom; }
+.lesson-book :is(.lesson-book__viewport, .lesson-book__surface, [data-program-panel]) { touch-action: pan-y pinch-zoom; }
 html:not([data-teacher-route]) :is([data-route-tab-picker], [data-route-teacher-reference], [data-course-direction]:not(.lesson-route__primary)) {
   display: none !important;
 }

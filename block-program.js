@@ -50,15 +50,15 @@
       return value;
     };
     // 逐步執行紀錄：每執行一塊就記下當時的變數、筆跡與輸出，供畫面重播。
-    let current;
+    let current, steps = 0;
     const traceLimit = 1500;
     const show = value => Array.isArray(value) ? (value.join('、') || '空清單')
       : typeof value === 'number' ? String(Number(value.toFixed(2))) : value;
     const listsOf = state => task.scene(state).filter(([, items]) => Array.isArray(items))
       .map(([name, items, focus = [], tone = '']) => ({ name, items: [...items], focus: focus.filter(index => index >= 0 && index < items.length), tone }));
     const note = (id, phase, round) => {
-      if (!trace) return;
-      if (trace.length >= traceLimit) { trace.cut = true; return; }
+      if (!trace || !id) return;
+      if (trace.length >= traceLimit && phase !== 'final') { trace.cut = true; return; }
       trace.push({ id, phase, round, points: state.points?.length || 0, track: state.points, at: state.points?.at(-1) || state.pos, heading: state.heading,
         ...(task.picture ? { picture: task.picture(state) } : {}), ...(task.scene ? { lists: listsOf(state) } : {}), rows: state.rows.length, text: state.text,
         watch: (task.watch || []).map(([, source]) => show(typeof source === 'function' ? source(state) : state[source])) });
@@ -67,6 +67,7 @@
       for (const id of ids) {
         if (state.stopped) break;
         current = id;
+        if (task.lesson && ++steps > 20000) throw new Error('執行太多步了，程式先停下來。把重複次數改小一點。');
         if (id === addition?.id) {
           if (!Array.isArray(operands) || operands.length !== addition.solution.length ||
               !addition.solution.every((_, index) => Object.hasOwn(addition.choices, operands[index]))) {
@@ -102,7 +103,11 @@
       if (!program.length) throw new Error('先加入積木，再執行。');
       const missing = missingVariables(task, program, declared);
       if (missing.length) throw new Error(declarationMessage(missing));
-      validateDefinitions(task, program, parents);
+      // 新畫布：函式還沒排完也先演出已經放好的部分，只是不算通過。
+      try { validateDefinitions(task, program, parents); } catch (error) {
+        if (!task.lesson) throw error;
+        state.structure = error.message;
+      }
       if (task.loop) {
         const { before, times } = task.loop;
         const first = program.slice(0, before.length);
@@ -110,13 +115,21 @@
         run(first);
         for (let index = 0; index < times; index++) run(program.slice(first.length));
       } else run(program.filter(id => !parents[id]));
-      state.passed = state.additionCorrect !== false && !state.extra && task.pass(state);
+      if (trace?.cut) note(current, 'final');
+      state.passed = !state.structure && state.additionCorrect !== false && !state.extra && task.pass(state);
     } catch (error) {
       state.errorBlock = current;
-      note(current, 'error');
+      note(current, trace?.cut ? 'final' : 'error');
       // 自己寫的提示用 Error；其他型別代表缺少前置資料，不把英文訊息丟給學生。
       state.error = error.name === 'Error' ? error.message
         : '有一塊積木還拿不到需要的資料。請檢查前面是不是少了「建立」或「設定」的積木。';
+    }
+    // 判定完才整理顯示用的小數，例如 3.3333333333333335 顯示成 3.33。
+    if (task.lesson) {
+      const tidy = value => String(value).replace(/-?\d+\.\d{3,}(?:e-?\d+)?|-?\d+(?:\.\d+)?e-\d+/g, number => String(Number(Number(number).toFixed(2))));
+      state.text = tidy(state.text);
+      state.rows = state.rows.map(row => row.map(cell => typeof cell === 'number' || typeof cell === 'string' ? tidy(cell) : cell));
+      trace?.forEach(frame => { frame.text = tidy(frame.text); });
     }
     return state;
   }
@@ -610,7 +623,8 @@
     }
     function describeFrame({ id, phase, round }) {
       const name = textLabel(valueLabel(id, operands));
-      if (phase === 'error') return `停在「[[${name}]]」。${result.error}`;
+      if (phase === 'error' || phase === 'final' && result.error) return `停在「[[${name}]]」。${result.error}`;
+      if (phase === 'final') return '中間的步驟太多，直接跳到執行完的結果。';
       if (phase === 'call') return `呼叫「[[${name.replace(/^呼叫 /, '')}]]」，接著執行它的定義。`;
       if (phase === 'extra') return `「[[${name}]]」對結果沒有幫助。`;
       const repeats = /重複|逐對/.test(name);
@@ -866,6 +880,7 @@
       studio?.clearMark('is-hinted');
     }
     function showHint() {
+      studio?.flush();
       clearHint();
       const { text, selector, zone, block, toolbox } = nextRepair();
       if (studio && block) {
@@ -1157,6 +1172,7 @@
     }
 
     function checkVariables() {
+      studio?.flush();
       const missing = missingVariables(task, program.length ? program : task.goal, declared);
       if (!missing.length) return true;
       feedback.textContent = declarationMessage(missing);
@@ -1511,10 +1527,13 @@
       const looseNote = studio?.model.looseCount ? `有 ${studio.model.looseCount} 塊沒接到綠旗下面，不會執行。` : '';
       const extraOnly = result.extra && !result.error;
       // 只放了幾塊也照樣演出來，再說明缺了什麼。
-      const tips = studio && !result.error ? [...(result.tips || []), ...(result.pos ? ['角色動了，但還沒有「下筆」，所以沒有留下線。'] : [])].join('') : '';
+      const tips = studio && !result.error ? [...(result.tips || []), ...(result.pos && !result.points ? ['角色動了，但還沒有「下筆」，所以沒有留下線。'] : []), ...(result.structure ? [result.structure] : [])].join('') : '';
+      // 結果對了，但函式裡直接用外面的變數：提醒改用參數，不影響通過。
+      const outside = studio && result.passed && (task.procedures || []).length ? Studio.checkSlots(task, program.filter(id => definitionOwner(task, id, parents)), slots, input) : undefined;
+      const better = outside ? `還可以更好：「${studio.text(outside.id)}」改用傳進來的參數，函式才能重複使用。` : '';
       const unfinished = studio && !result.error && !result.extra && task.goal.some(id => !program.includes(id));
       const feedbackMessage = result.error && looseNote && !program.some(id => !task.blocks[id].define) ? '綠旗下面還沒有積木。' + looseNote : result.error || (extraOnly && '程式裡有用不到的積木。想想拿掉哪一塊，結果也不會變？') || (result.additionCorrect === false ? additionTip :
-        result.passed ? '這組測試通過。' + tips : unfinished ? `程式跑完了，看看畫面上的結果。${tips}${looseNote}任務還沒完成，可以繼續加積木。` : `結果還未達標。${tips}${looseNote || unusedNote()}${task.debugHint || '請檢查積木與順序。'}`);
+        result.passed ? '這組測試通過。' + tips + better : unfinished ? `程式跑完了，看看畫面上的結果。${tips}${looseNote}任務還沒完成，可以繼續加積木。` : `結果還未達標。${tips}${looseNote || unusedNote()}${task.debugHint || '請檢查積木與順序。'}`);
       feedback.textContent = plainInstruction(feedbackMessage);
       if (window.CourseScenarios?.formatInstruction) feedback.innerHTML = instruction(feedbackMessage);
       const readSummary = result.inputReads?.length
@@ -1930,6 +1949,7 @@
         key: root.id || 'block-program', saved: draft?.slots && !Studio.outdated(task, draft) ? draft.workspace : null, challenge,
         model: { program, parents, branchChoices, slots },
         onChange() { syncStudio(); saveEdit(''); },
+        onMove() { saveDraft(); },
         onHistory: updateHistoryButtons,
         onReady: updateCoach
       });

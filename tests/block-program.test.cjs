@@ -1007,3 +1007,73 @@ test('drawings keep their real size while any size of the right shape passes', (
   assert.equal(picture.bars.map(({ value }) => value).join(), '1,2,3');
   assert.equal(picture.mean, 2);
 });
+
+test('function lessons run a partial program instead of refusing, but do not pass it', () => {
+  for (const key of ['1150705.html', '1150706.html', '1150806.html']) {
+    const task = studioTask(key), { values } = task.cases[0];
+    const attempt = program => window.BlockProgram.execute(task, program, values, task.variables, undefined, undefined, task.goalParents, [], window.BlockStudio.solution(task, values));
+    assert.equal(attempt(task.goal).passed, true, key);
+    const definitions = task.goal.filter(id => task.blocks[id].define);
+    const first = task.goal.find(id => !task.goalParents[id] && !task.blocks[id].define);
+    const partial = attempt([first, ...definitions]);
+    assert.equal(partial.passed, false, key);
+    assert.ok(partial.structure, `${key} 沒有說明函式還缺什麼`);
+  }
+});
+
+test('running a board without connected blocks leaves no empty step to replay', () => {
+  for (const key of studioKeys) {
+    const task = studioTask(key), trace = [];
+    const result = window.BlockProgram.execute(task, [], task.cases[0].values, task.variables, undefined, undefined, {}, trace, window.BlockStudio.solution(task));
+    assert.match(result.error, /先加入積木/);
+    assert.equal(trace.length, 0, key);
+  }
+});
+
+test('long runs still end on the real result and endless ones stop in Chinese', () => {
+  const task = studioTask('1150705.html'), { values } = task.cases[0];
+  const attempt = count => {
+    const slots = window.BlockStudio.solution(task, values), trace = [];
+    for (const slot of Object.values(slots)) if (Object.hasOwn(slot, 'COUNT')) slot.COUNT = count;
+    return { trace, result: window.BlockProgram.execute(task, task.goal, values, task.variables, undefined, undefined, task.goalParents, trace, slots) };
+  };
+  const long = attempt('40');
+  assert.equal(long.trace.cut, true);
+  assert.equal(long.trace.at(-1).phase, 'final');
+  assert.equal(long.trace.at(-1).points, long.result.points.length);
+  assert.match(attempt('200').result.error, /執行太多步/);
+});
+
+test('programs that only match one set of data by luck do not pass every case', () => {
+  const lucky = (key, block, name, value) => {
+    const task = studioTask(key);
+    assert.ok(task.cases.some(({ values }) => {
+      const slots = window.BlockStudio.solution(task, values);
+      assert.ok(Object.hasOwn(slots[block], name), `${key} ${block}.${name}`);
+      slots[block][name] = value;
+      return !runStudio(task, slots, values).passed;
+    }), `${key} ${block}.${name}=${value}`);
+  };
+  lucky('shuffle-block-program', 'add', 'I', '原牌堆的長度');
+  for (const value of ['1', '清單的長度']) {
+    const task = studioTask('1150803.html');
+    const [id, part] = Object.entries(task.blocks).flatMap(([id, block]) => block.parts.filter(part => part.bool).map(part => [id, part]))[0];
+    assert.ok(task.cases.some(({ values }) => {
+      const slots = window.BlockStudio.solution(task, values);
+      slots[id][part.slot] = { op: '＝', A: '總和', B: value };
+      return !runStudio(task, slots, values).passed;
+    }), `總和＝${value}`);
+  }
+});
+
+test('no student-facing text leaks undefined or NaN when setup blocks are missing', () => {
+  for (const key of studioKeys) {
+    const task = studioTask(key), { values } = task.cases[0];
+    for (const missing of task.goal) {
+      if (task.blocks[missing].define) continue;
+      const result = window.BlockProgram.execute(task, task.goal.filter(id => id !== missing && task.goalParents?.[id] !== missing), values,
+        task.variables, task.branch?.solution, undefined, task.goalParents || {}, [], window.BlockStudio.solution(task, values));
+      assert.doesNotMatch(JSON.stringify([result.text, result.rows, result.error, result.tips, result.structure]) || '', /undefined|NaN|Infinity/, `${key} 少了 ${missing}`);
+    }
+  }
+});
