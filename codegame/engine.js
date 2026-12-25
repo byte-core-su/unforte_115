@@ -36,6 +36,7 @@
             this.goals = new Set(level.goals.map(([row, col]) => key(row, col)));
             this.stack = [{ section: 'main', index: 0 }];
             this.steps = 0;
+            this.usedCondition = false; // 有沒有真的靠「如果」決定過一次
             this.calls = new Map(); // 還沒做完的程序：開始時的狀態 → 當時的堆疊深度
             this.limit = options.limit || 10000;
             this.status = 'ready';
@@ -102,7 +103,8 @@
             } else if (CONDITIONS[command]) {
                 const program = this.programs[frame.section];
                 last.met = Boolean(this.level.marks?.[CONDITIONS[command]]?.some(([row, col]) => row === robot.row && col === robot.col));
-                if (!last.met) {
+                if (last.met) this.usedCondition = true;
+                else {
                     // 連著放兩張「如果」時，後面那張和它管的圖卡要一起跳過。
                     while (CONDITIONS[program[frame.index]]) frame.index++;
                     frame.index = Math.min(frame.index + 1, program.length);
@@ -118,7 +120,11 @@
             this.last = last;
             if ((command === 'p1' || command === 'p2') && this.repeats(command)) this.status = 'limit';
             // Stop immediately at the final light, even within a recursive loop.
-            if (this.goals.size > 0 && this.lit.size === this.goals.size) this.status = 'won';
+            // 條件關一定要用到「如果」：碰巧繞完也亮燈時停下來，但不算過關。
+            if (this.goals.size > 0 && this.lit.size === this.goals.size) {
+                this.status = this.level.marks && !this.usedCondition ? 'ended' : 'won';
+                last.needsCondition = this.status === 'ended';
+            }
             return this.snapshot();
         }
 

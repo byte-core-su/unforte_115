@@ -288,6 +288,7 @@
         suspect = null;
         const point = slot => { suspect = { section: slot.section, index: slot.index }; return slotName(slot); };
         if (level.fixes) return ''; // 除錯關要自己找，不直接指出是哪一格
+        if (machine.last?.needsCondition) return '但是這一關要練習「如果」圖卡。把它放進程式裡，再試一次。';
         if (loopedAt && loopedAt.index === 0 && loopedAt.command === loopedAt.section) return `${point(loopedAt)}就又叫 ${loopedAt.command.toUpperCase()}，後面的圖卡都輪不到。`;
         if (skippedCall) return `${point(skippedCall)}「${actions[skippedCall.command][1]}」不成立，把後面那張 ${skippedCall.skipped.toUpperCase()} 跳過了，程式就停下來了。`;
         // 同一張圖卡前面都走得過去，錯的就不是它，而是走到這裡時少做了一件事。
@@ -326,9 +327,9 @@
             const fixed = changes(); if (level.fixes) item.bestChanges = Math.min(item.bestChanges || fixed, fixed);
             if (item.bestCommands === null || count < item.bestCommands) { item.bestCommands = count; item.bestProgram = copyPrograms(item.programs); } item.lastRun = { status: 'won', steps: snapshot.steps }; collectTime(); save(); renderNav(); updateRecord(); status(`過關！${level.fixes ? `改了 ${fixed} 處就修好了` : `用了 ${count} 張圖卡`}${(level.fixes ? fixed : count) <= bonusGoal(level) ? '，拿到加分星 ⭐' : ''}。`, 'won');
         } else if (snapshot.status === 'ended' || snapshot.status === 'limit') {
-            const looping = snapshot.status === 'limit', reason = unfinishedHint(looping ? snapshot.last : null);
-            const dark = `還有 ${level.goals.length - snapshot.lit.length} 個目標沒亮。`;
-            whyFailed = looping ? `程式會一直重複，已經停下來了。${reason}` : level.fixes ? dark : reason;
+            const looping = snapshot.status === 'limit', unused = Boolean(snapshot.last?.needsCondition), reason = unfinishedHint(looping ? snapshot.last : null);
+            const dark = unused ? '燈都亮了，' : `還有 ${level.goals.length - snapshot.lit.length} 個目標沒亮。`;
+            whyFailed = looping ? `程式會一直重複，已經停下來了。${reason}` : level.fixes ? dark : unused ? `${dark}${reason}` : reason;
             entry().lastRun = { status: snapshot.status, steps: snapshot.steps }; if (!entry().completed) entry().fails = (entry().fails || 0) + 1; stop(); save(); updateRecord(); status(looping ? whyFailed : `${dark}${reason}`, 'warning');
         } else {
             const turn = ['left', 'right'].includes(snapshot.last.command) ? `（朝${['東', '南', '西', '北'][before]} → 朝${['東', '南', '西', '北'][snapshot.robot.direction]}）` : '';

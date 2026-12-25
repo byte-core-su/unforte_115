@@ -178,8 +178,16 @@ test('a condition card guards only the next card; stacked conditions are skipped
     assert.deepEqual(steps(['ifgreen']), ['ifgreen'], '後面沒有圖卡也不會出錯');
 });
 
-test('condition levels cannot be solved by repetition alone', () => {
-    for (const [id, longest] of [['5-1', 6], ['5-2', 5], ['5-3', 6], ['5-4', 5]]) {
+test('condition levels are only won when a condition card really decided something', () => {
+    // 這兩組不用「如果」也能碰巧亮完所有燈，不能算過關。
+    for (const [id, programs] of [['5-4', { main: ['p1'], p1: ['forward', 'forward', 'p2', 'p2', 'left', 'p1'], p2: ['forward', 'forward', 'left', 'forward', 'light'] }], ['5-5', { main: ['p1'], p1: ['forward', 'forward', 'light', 'p2', 'p2', 'left', 'p1'], p2: ['right', 'forward', 'right', 'forward', 'left', 'forward', 'forward'] }]]) {
+        const level = levels.find(item => item.id === id), result = run(level, programs);
+        assert.equal(result.lit.length, level.goals.length, id); assert.equal(result.status, 'ended', id); assert.equal(result.last.needsCondition, true);
+        // 放了「如果」但從來沒成立過，也不算用到。
+        const idle = { ...programs, main: ['p1'], p1: ['ifgreen', 'forward', ...programs.p1.slice(1)] };
+        if (idle.p1.length <= level.capacity.p1) assert.notEqual(run(level, idle).status, 'won');
+    }
+    for (const [id, longest] of [['5-1', 6], ['5-2', 5], ['5-3', 6]]) {
         const level = levels.find(item => item.id === id), moves = level.commands.filter(command => !command.startsWith('if') && command !== 'p1'), p2 = solutions[id].p2;
         for (let length = 1; length <= longest; length++) for (let code = 0; code < moves.length ** length; code++) {
             const p1 = Array.from({ length }, (_, index) => moves[Math.floor(code / moves.length ** index) % moves.length]);
