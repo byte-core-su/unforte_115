@@ -4,7 +4,7 @@
  * 這個網址可以公開。API 金鑰只能放在後端，絕對不要寫在這裡。
  */
 (() => {
-  const endpoint = '';
+  const endpoint = 'https://script.google.com/macros/s/AKfycbx7ccrcxgr_tU9Kz9DNy-WeBYVWlGYiWOJNcJz2l5ySyvLiSR7XU2RaeqDLa07vaPBm8g/exec';
 
   const maxLength = 200;
   const triesBeforeLater = 3;
@@ -59,13 +59,40 @@
     ];
   }
   const careWords = /不想活|想死|自殺|自殘|割腕|傷害自己|活不下去/; // 求助訊息一律送出，由後端回覆，不花費額度。
-  const conditions = (page, text) => precheck(text, lessons[page].q, lessons[page].words);
-  const canSend = (page, text) => careWords.test(text) || conditions(page, text).every(Boolean);
+  const letters = text => String(text).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  // 照抄畫面：和本頁文字連續 14 個字相同，或去掉相同的片段後，自己寫的不到 8 個字。
+  // 先重述題目再說明原因是正常寫法，所以題目本身不算在 14 個字內。
+  function copied(text, source, question) {
+    const answer = letters(text), screen = letters(source), asked = letters(question);
+    let own = 0;
+    for (let at = 0; at < answer.length;) {
+      let size = 0;
+      while (at + size < answer.length && (screen.includes(answer.slice(at, at + size + 1)) || asked.includes(answer.slice(at, at + size + 1)))) size++;
+      if (size >= 14 && !asked.includes(answer.slice(at, at + size))) return true;
+      if (size >= 7) at += size;
+      else { own++; at++; }
+    }
+    return own < 8;
+  }
+  // 整課的文字，包含目前收起來的步驟；不含作答區自己。
+  function screenText(sentence) {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const parts = [sentence];
+    while (walker.nextNode()) if (!walker.currentNode.parentElement?.closest('script, style, textarea, [data-lesson-ai]')) parts.push(walker.currentNode.data);
+    return parts.join('');
+  }
+  function conditions(page, text, source = '') {
+    const { q, words } = lessons[page];
+    const done = precheck(text, q, words);
+    done[1] = done[1] && !(source && copied(text, source, q));
+    return done;
+  }
+  const canSend = (page, text, source) => careWords.test(text) || conditions(page, text, source).every(Boolean);
 
   // 告訴學生下一步補什麼。只談寫法和題目裡已有的詞，不透露答案。
-  function advice(page, text) {
-    const { words } = lessons[page];
-    const done = conditions(page, text);
+  function advice(page, text, source = '') {
+    const { q, words } = lessons[page];
+    const done = conditions(page, text, source);
     const typed = text.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '');
     const count = typed.replace(/我?(不知道|不清楚|不曉得|看不懂|隨便寫?|亂寫)/g, '').length; // 和 precheck 算法相同。
     if (!typed) return '先寫下你的想法，有錯字沒關係。';
@@ -73,6 +100,7 @@
     if (/(.)\1{3}/u.test(text)) return '有個字連續重複了，先把它刪掉。';
     if (!done[0]) return typed.length > count && count < 4 ? '「不知道」不算字數。先寫你剛才操作時看到什麼。' : `再寫 ${10 - count} 個字。可以用「因為……所以……」把原因說完整。`;
     if (!done[1]) {
+      if (precheck(text, q, words)[1]) return '這段和畫面上的文字太像了。看懂以後，換成自己的話寫。';
       if (new Set(text.match(/\p{Script=Han}/gu) || []).size < 6) return '用中文寫一句完整的話。';
       return precheck(text, '', words)[1] ? '和題目太像了。不用重抄題目，直接寫你的理由。' : '重複的字太多了，換個說法再寫一次。';
     }
@@ -81,7 +109,9 @@
   const examples = page => lessons[page].words.slice(0, 2).map(word => `「${word}」`).join('或');
 
   const escapeHtml = text => String(text ?? '').replace(/[&<>"']/g, mark => `&#${mark.charCodeAt(0)};`);
-  const blank = () => ({ text: '', status: '', message: '', tries: 0, lastTry: '' });
+  const blank = () => ({ text: '', status: '', message: '', tries: 0, failed: [], failedAt: 0 });
+  const remember = 6 * 60 * 60 * 1000; // 沒通過的句子記 6 小時，和後端相同；老師調整評分重點後才不會一直擋住。
+  const hasFailed = (state, text) => Boolean(letters(text)) && state.failed.includes(letters(text));
   function restore(saved) {
     if (!saved || typeof saved !== 'object') return blank();
     return {
@@ -89,7 +119,7 @@
       status: ['pass', 'retry', 'care', 'later'].includes(saved.status) ? saved.status : '',
       message: String(saved.message ?? '').slice(0, 200),
       tries: Math.max(0, Math.min(99, Number(saved.tries) || 0)),
-      lastTry: String(saved.lastTry ?? '').slice(0, maxLength)
+      ...(Array.isArray(saved.failed) && Date.now() - saved.failedAt < remember ? { failed: saved.failed.map(String).slice(-10), failedAt: Number(saved.failedAt) } : { failed: [], failedAt: 0 })
     };
   }
   const settled = state => ['pass', 'care', 'later'].includes(state?.status);
@@ -128,8 +158,12 @@
   function apply(state, answer, result) {
     const next = { ...state, text: answer };
     if (result.ok) {
-      if (result.verdict === 'retry' && state.lastTry !== answer) next.tries += 1;
-      return { ...next, status: result.verdict, message: result.message, lastTry: answer };
+      if (result.verdict === 'retry' && !hasFailed(state, answer)) {
+        next.tries += 1;
+        next.failed = [...state.failed, letters(answer)].slice(-10);
+        next.failedAt = Date.now();
+      }
+      return { ...next, status: result.verdict, message: result.message };
     }
     // 服務忙碌或次數用完不是學生的問題，馬上讓他先往下做；通行碼錯則要試過幾次。
     if (['busy', 'limit', 'off'].includes(result.reason)) next.tries = Math.max(next.tries, triesBeforeLater);
@@ -140,7 +174,7 @@
   function mount(root, { page, state, sentence, change }) {
     let current = state;
     const find = selector => root.querySelector(selector);
-    const labels = ['寫滿 10 個字', '用自己的話，沒有亂打或重抄題目', `提到這題的詞，例如${examples(page)}`];
+    const labels = ['寫滿 10 個字', '用自己的話，沒有亂打或照抄畫面', `提到這題的詞，例如${examples(page)}`];
     const field = find('[data-ai-answer]'), codeField = find('[data-ai-code]');
     const button = find('[data-action="ai-review"]'), later = find('[data-action="ai-later"]'), feedback = find('[data-ai-feedback]');
     function update(next, message) {
@@ -150,17 +184,22 @@
       later.hidden = settled(next) || next.tries < triesBeforeLater;
       change(next);
     }
+    let source = screenText(sentence());
+    field.addEventListener('focus', () => { source = screenText(sentence()); showChecks(); });
     function showChecks() {
-      const done = conditions(page, field.value);
+      const done = conditions(page, field.value, source);
       find('[data-ai-checks]').innerHTML = labels.map((label, index) => `<li${done[index] ? ' data-done' : ''}><span aria-hidden="true">${done[index] ? '✓' : '○'}</span>${label}<span class="lesson-ai__sr">${done[index] ? '（已符合）' : '（還沒符合）'}</span></li>`).join('');
-      button.disabled = !canSend(page, field.value);
+      // 同一句已經沒通過，就不用再連線等一次。
+      const again = hasFailed(current, field.value);
+      button.disabled = again || !canSend(page, field.value, source);
+      button.textContent = again ? '改寫後再送' : '請 AI 看看';
     }
     showChecks();
-    if (!state.status && !state.message) feedback.textContent = advice(page, field.value);
+    if (!state.status && !state.message) feedback.textContent = advice(page, field.value, source);
     field.addEventListener('input', event => {
       event.stopPropagation();
       showChecks();
-      update({ ...current, text: field.value, status: '', message: '' }, advice(page, field.value));
+      update({ ...current, text: field.value, status: '', message: '' }, hasFailed(current, field.value) ? '這句剛才沒有通過，改寫後再送出。' : advice(page, field.value, source));
     });
     root.addEventListener('click', async event => {
       const action = event.target.closest('[data-action]')?.dataset.action;
@@ -173,17 +212,16 @@
       feedback.textContent = '正在看你的說明，大約要幾秒鐘。';
       const result = await send({ page, sentence: sentence(), answer, code });
       field.readOnly = false;
-      showChecks();
-      button.textContent = '請 AI 看看';
       if (result.ok) store({ code });
       if (result.reason === 'code') store({ code: '' });
       find('[data-ai-code-row]').hidden = Boolean(store().code);
       update(apply(current, answer, result));
+      showChecks();
       if (result.reason === 'code') codeField.focus();
     });
   }
 
   const describe = state => `我的說明：${state.text.trim()}（${state.status === 'pass' ? 'AI 已看過' : '待老師確認'}，匿名代號 ${client().slice(0, 6)}）`;
 
-  window.AiReview = { enabled, lessons, precheck, canSend, advice, active: page => enabled && Boolean(lessons[page]), restore, settled, markup, mount, describe, apply };
+  window.AiReview = { enabled, lessons, precheck, copied, screenText, canSend, advice, active: page => enabled && Boolean(lessons[page]), restore, settled, markup, mount, describe, apply };
 })();

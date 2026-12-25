@@ -929,7 +929,7 @@
         </div>
         <p class="lesson-fill__feedback" data-fill-feedback role="status" ${passed ? 'data-ready' : ''}>${passed ? '答對了。' : '每一格都填好，再按「檢查答案」。'}</p>`;
     }
-    const fillSentence = () => steps[current].fill.parts.map(part => typeof part === 'string' ? part : fills[current].values[part.id]).join('');
+    const fillSentence = () => steps[current].fill.parts.map(part => typeof part === 'string' ? part : fills[current]?.values?.[part.id] ?? '').join('');
     // 複製與回看用的完整答案：填好的句子，加上學生自己的說明。
     function recordFill() {
       const review = fills[current]?.review;

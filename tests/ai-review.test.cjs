@@ -14,7 +14,7 @@ function backend({ properties = {}, claude } = {}) {
   const store = { CLAUDE_API_KEY: 'test-key', CLASS_CODE: 'Blue Whale', ...properties };
   const cache = new Map(), calls = [], rows = [], waits = [];
   const reply = (status, body) => ({ getResponseCode: () => status, getContentText: () => typeof body === 'string' ? body : JSON.stringify(body) });
-  const sheet = { appendRow: row => rows.push(row), setFrozenRows() {} };
+  const sheet = { appendRow: row => rows.push(row), setFrozenRows() {}, getRange: () => ({ getValue: () => '沒通過的原因' }) };
   const context = {
     console: { error() {}, warn() {}, log() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: name => store[name] ?? null, setProperty: (name, value) => { store[name] = value; } }) },
@@ -26,7 +26,7 @@ function backend({ properties = {}, claude } = {}) {
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => sheet }) },
     UrlFetchApp: { fetch(url, options) {
       calls.push({ url, options, body: JSON.parse(options.payload) });
-      return reply(...(claude ? claude(calls.length) : [200, { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '{"verdict":"pass","message":"你說到一圈固定 360 度了。"}' }] }]));
+      return reply(...(claude ? claude(calls.length) : [200, { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '{"verdict":"pass","reason":"ok","message":"你說到一圈固定 360 度了。"}' }] }]));
     } }
   };
   vm.createContext(context);
@@ -42,12 +42,12 @@ function client(endpoint, reply) {
   const context = { crypto: crypto.webcrypto, AbortSignal, window: {},
     localStorage: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) },
     fetch: async (url, options) => { sent.push({ url, options }); return reply(); } };
-  vm.runInNewContext(read('ai-review.js').replace("const endpoint = '';", `const endpoint = ${JSON.stringify(endpoint)};`), context);
+  vm.runInNewContext(read('ai-review.js').replace(/const endpoint = '[^']*';/, `const endpoint = ${JSON.stringify(endpoint)};`), context);
   return { review: context.window.AiReview, sent };
 }
 const live = 'https://script.google.com/macros/s/AKfy-test_1/exec';
 
-test('the site ships with AI review switched off and without any key', () => {
+test('AI review needs a real Apps Script address and the site never holds a key', () => {
   assert.match(read('ai-review.js'), /const endpoint = '(https:\/\/script\.google\.com\/[^']+\/exec)?';/);
   assert.equal(client('').review.active('1150703.html'), false);
   assert.equal(client('https://example.com/exec').review.enabled, false);
@@ -85,6 +85,10 @@ test('the backend asks Claude with the fixed question and records an anonymous r
   assert.equal(server.rows[0][5], '通過');
   server.post();
   assert.equal(server.calls.length, 1, '同一句話不重複計費');
+  assert.match(server.rows[1][9], /完全相同/, '老師看得到有人交一樣的句子');
+  server.context.QUESTIONS['1150703.html'].must += '（老師修改）';
+  server.post();
+  assert.equal(server.calls.length, 2, '評分重點改過就重新判讀');
 });
 
 test('the backend refuses wrong codes, unknown pages, personal data and unusable input before spending', () => {
@@ -174,6 +178,18 @@ test('the advice says what to add and never goes beyond the words in the questio
   assert.match(review.advice('1150703.html', '今天天氣很好我想要去打籃球'), /「邊數」或「角度」/);
 });
 
+test('text copied from the lesson page or the filled sentence cannot be sent', () => {
+  const { review } = client(live), page = '1150803.html';
+  const screen = '讀完所有資料後，才用總和除以筆數並輸出平均。空清單有 0 筆，不能用總和除以 0。空清單的長度是0，所以不能直接算平均。';
+  for (const answer of ['空清單有 0 筆，不能用總和除以 0。', '我覺得空清單有0筆不能用總和除以0這樣啦', '空清單的長度是0，所以不能直接算平均', '讀完所有資料後，才用總和除以筆數喔']) {
+    assert.equal(review.canSend(page, answer, screen), false, answer);
+    assert.match(review.advice(page, answer, screen), /畫面上的文字太像/);
+    assert.equal(review.canSend(page, answer), true, '沒有比對畫面時才會放行');
+  }
+  for (const answer of [...good[page], '要先檢查清單是不是空的再算平均，因為沒東西就沒辦法除']) assert.equal(review.canSend(page, answer, screen), true, answer);
+  assert.equal(review.canSend(page, '我不想活了', '我不想活了'), true);
+});
+
 test('a cry for help is never blocked by the conditions and costs nothing', () => {
   const server = backend();
   assert.equal(client(live).review.canSend('1150703.html', '我不想活了'), true);
@@ -181,6 +197,23 @@ test('a cry for help is never blocked by the conditions and costs nothing', () =
   assert.match(server.rows[0][5], /請老師關心/);
   assert.equal(server.calls.length, 0);
   assert.match(client(live).review.describe({ text: '說明', status: 'care' }), /待老師確認/);
+});
+
+test('students who miss the point get our fixed hint, never the wording of the AI', () => {
+  const leak = '因為一圈固定 360 度，要分給更多個角';
+  for (const [reason, lead] of [['off', '還沒有回答到題目'], ['wrong', '和實際結果不一樣'], ['vague', '還沒說清楚原因'], ['other', '還沒說清楚原因']]) {
+    const server = backend({ claude: () => [200, { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ verdict: 'retry', reason, message: leak }) }] }] });
+    const { message } = server.post();
+    assert.ok(message.includes(lead) && message.endsWith(server.context.QUESTIONS['1150703.html'].hint), message);
+    assert.equal(JSON.stringify(server.post()).includes(leak), false);
+    assert.equal(server.rows[0][9], leak, '原因只留給老師看');
+  }
+  const { QUESTIONS } = backend().context;
+  for (const page of pages) {
+    const { hint, q } = QUESTIONS[page];
+    assert.ok(hint.length > 15 && hint.length <= 45, `${page} ${hint}`);
+    for (const word of ['360', '平均分', '只要寫一次', '重複使用', '消耗', '整份', '同一個音', '除以 0', '重複被抽', '排好', '分工', '找錯']) assert.ok(q.includes(word) || !hint.includes(word), `${page} 提示透露「${word}」`);
+  }
 });
 
 test('worrying answers get fixed care wording and formulas cannot run in the sheet', () => {
@@ -209,7 +242,12 @@ test('three different failed tries, or a service problem, let the student move o
   let state = review.restore();
   state = review.apply(state, '第一次', retry);
   state = review.apply(state, '第一次', retry);
+  state = review.apply(state, ' 第一次。', retry);
   assert.equal(state.tries, 1);
+  assert.deepEqual([...review.restore(JSON.parse(JSON.stringify(state))).failed], ['第一次'], '重新整理後仍記得');
+  assert.equal(review.restore({ ...state, failedAt: Date.now() - 7 * 3600e3 }).failed.length, 0, '6 小時後可以重送');
+  assert.equal(review.apply(review.restore(), '說明', { ok: true, verdict: 'pass', message: '好' }).failed.length, 0);
+  assert.equal(review.apply(review.restore(), '說明', { ok: false, reason: 'busy', message: '忙' }).failed.length, 0, '連線失敗不算沒通過');
   state = review.apply(review.apply(state, '第二次', retry), '第三次', retry);
   assert.equal(state.tries, 3);
   assert.equal(review.settled(state), false);
