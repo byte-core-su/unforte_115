@@ -50,6 +50,10 @@
         svg.setAttribute('viewBox', '0 0 32 34'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('card-icon');
         if (command === 'p1' || command === 'p2') {
             const text = document.createElementNS(svg.namespaceURI, 'text'); text.setAttribute('x', '16'); text.setAttribute('y', '24'); text.setAttribute('text-anchor', 'middle'); text.textContent = command.toUpperCase(); svg.append(text);
+        } else if (command.startsWith('if')) {
+            // 條件圖卡：畫出要看的那種格子，記號和地圖上的相同。
+            const tile = document.createElementNS(svg.namespaceURI, 'path'); tile.setAttribute('d', 'M16 4L30 17L16 30L2 17Z'); tile.classList.add('condition-tile'); svg.append(tile);
+            const text = document.createElementNS(svg.namespaceURI, 'text'); text.setAttribute('x', '16'); text.setAttribute('y', '23'); text.setAttribute('text-anchor', 'middle'); text.textContent = command === 'ifgreen' ? '◆' : '●'; svg.append(text);
         } else for (const d of paths[command] || []) {
             const path = document.createElementNS(svg.namespaceURI, 'path'); path.setAttribute('d', d); svg.append(path);
         }

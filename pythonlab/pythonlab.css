@@ -55,6 +55,12 @@ dialog#dictionary-dialog[open]{display:flex;flex-direction:column;overflow:hidde
 .section-heading h2 { margin: 0; }
 .settings-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
 .settings-row p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.settings-row > div:first-child { flex: 1 1 280px; min-width: 0; }
+.progress-file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.progress-file-actions label { position: relative; cursor: pointer; }
+.progress-file-actions input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
+.progress-file-actions label:focus-within { outline: 3px solid var(--blue, #2563eb); outline-offset: 2px; }
+#progress-file-status:not(:empty) { margin-top: 8px; color: inherit; font-weight: 700; }
 #settings-dialog { width: min(680px, calc(100vw - 24px)); max-height: 88vh; padding: 22px; border: 1px solid var(--line); border-radius: 16px; color: #203849; }
 #settings-dialog .chrome-progress { margin: 0; padding: 14px 0; border-block: 1px solid var(--line); border-bottom: 0; background: none; }
 #settings-dialog .chrome-progress strong { font-size: 16px; }

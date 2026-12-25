@@ -1,7 +1,10 @@
 (function (root) {
     'use strict';
     const WIDTH = 900;
+    const MIN_HEIGHT = 360;
     const HEIGHT = 560;
+    // 條件關的格子：顏色加上記號，不只靠顏色分辨。
+    const MARKS = { green: { fill: '#a6e3b8', ink: '#1f7a42', sign: '◆' }, purple: { fill: '#d9c3f7', ink: '#6b3fb0', sign: '●' } };
     const polygon = (ctx, points, fill, stroke = '#93aac0') => {
         ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
         ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1.4; ctx.stroke();
@@ -49,8 +52,10 @@
             if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
             const ctx = canvas.getContext('2d');
             // Fit the board to its available height without stretching tiles or the robot.
-            ctx.setTransform(w / WIDTH, 0, 0, w / WIDTH, 0, 0);
-            this.paint(ctx, WIDTH, h * WIDTH / w);
+            // 又寬又矮的畫布（筆電）改以高度為準，文字縮小一點，把空間留給地圖。
+            const width = Math.max(WIDTH, MIN_HEIGHT * w / h), scale = w / width;
+            ctx.setTransform(scale, 0, 0, scale, 0, 0);
+            this.paint(ctx, width, h / scale);
         }
         paint(ctx, width, height, animate = true) {
             const gradient = ctx.createLinearGradient(0, 0, 0, height);
@@ -68,6 +73,7 @@
             ctx.save(); ctx.translate(width / 2, height / 2 + 18); ctx.scale(scale, scale); ctx.translate(-(minX + maxX) / 2, -(minY + maxY) / 2);
             const goals = new Set(this.level.goals.map(([r, c]) => `${r},${c}`));
             const lit = new Set(this.snapshot.lit);
+            const marks = new Map(Object.entries(this.level.marks || {}).flatMap(([color, cells]) => cells.map(([r, c]) => [`${r},${c}`, MARKS[color]])));
             let moving = false;
             let robot = { ...this.snapshot.robot };
             let lift = 0;
@@ -94,7 +100,9 @@
                 const id = `${tile.row},${tile.col}`;
                 const goal = goals.has(id);
                 const active = lit.has(id);
-                polygon(ctx, [[x, y - 26], [x + 48, y], [x, y + 26], [x - 48, y]], active ? '#ffdc62' : goal ? '#459be8' : '#eff5fc', active ? '#d5a731' : goal ? '#2071bd' : '#b1c3d8');
+                const mark = marks.get(id);
+                polygon(ctx, [[x, y - 26], [x + 48, y], [x, y + 26], [x - 48, y]], active ? '#ffdc62' : goal ? '#459be8' : mark?.fill || '#eff5fc', active ? '#d5a731' : goal ? '#2071bd' : mark?.ink || '#b1c3d8');
+                if (mark) { ctx.fillStyle = mark.ink; ctx.font = 'bold 24px system-ui'; ctx.textAlign = 'center'; ctx.fillText(mark.sign, x, y + 8); }
                 if (goal) {
                     ctx.fillStyle = active ? '#ad7414' : '#fff'; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.fillText(active ? '✓' : '·', x, y + 6);
                 }

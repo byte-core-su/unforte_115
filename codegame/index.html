@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="自行開發的 Code Hour 程式解謎遊戲：20 關、排列指令、程序與迴圈，依學生保存草稿與通關紀錄。">
+    <meta name="description" content="自行開發的 Code Hour 程式解謎遊戲：33 關、排列指令、程序、迴圈、除錯與條件，依學生保存草稿與通關紀錄。">
     <title>CodeGame 點亮任務</title>
     <link rel="stylesheet" href="lightbot.css">
     <script src="levels.js" defer></script>
@@ -23,12 +23,12 @@
                 <h1 id="student-name">CodeGame 點亮任務</h1>
                 <div id="student-tags" class="student-tags" hidden><span>學號 <span id="student-id"></span></span><span>班級 <span id="student-class"></span></span></div>
             </div>
-            <div class="header-progress"><span id="total-complete">0 / 20</span><small>已完成關卡</small></div>
+            <div class="header-progress"><span id="total-complete">0 / 33</span><small>已完成關卡</small></div>
             <div class="student-actions"><button id="back-to-levels" class="level-menu-button" type="button">回關卡列表</button><button id="edit-student" type="button">學生資料</button><button id="show-records" type="button">學習紀錄</button></div>
         </header>
         <div class="game-workspace">
             <nav class="level-panel card" aria-label="選擇關卡" hidden>
-                <div class="section-heading"><h2 id="level-list-title" tabindex="-1">挑戰關卡</h2><span class="muted">20 關</span><button id="resume-level" class="primary-button" type="button" hidden>繼續目前關卡</button></div>
+                <div class="section-heading"><h2 id="level-list-title" tabindex="-1">挑戰關卡</h2><span class="muted">33 關</span><button id="resume-level" class="primary-button" type="button" hidden>繼續目前關卡</button></div>
                 <div id="level-list"></div>
                 <a class="reference-link" data-teacher-link href="lightbot.html" target="_blank" rel="noopener">對照原版遊戲</a>
             </nav>
@@ -43,7 +43,7 @@
                 <div class="level-hints"><p id="level-tip"></p><div id="hint-list"></div><span id="robot-position" class="visually-hidden"></span></div>
             </section>
             <section class="program-panel" aria-label="排列程式指令">
-                <div class="section-heading"><h2>排列指令</h2><span id="command-count" class="visually-hidden">0 個</span><label class="speed-label" for="run-speed">速度 <select id="run-speed" aria-label="執行速度"><option value="1600">慢速</option><option value="1000" selected>一般</option><option value="500">快速</option></select></label></div>
+                <div class="section-heading"><h2 id="program-title">排列指令</h2><span id="command-count" class="visually-hidden">0 個</span><label class="speed-label" for="run-speed">速度 <select id="run-speed" aria-label="執行速度"><option value="1600">慢速</option><option value="1000" selected>一般</option><option value="500">快速</option></select></label></div>
                 <div class="run-controls" aria-label="執行控制"><button id="run-program" class="primary-button" type="button">執行程式</button><button id="step-program" type="button" title="只執行一個指令" aria-label="單步執行">單步</button><button id="reset-board" type="button" title="機器人回到起點，保留指令" aria-label="回到起點">重設</button></div>
                 <div id="program-sections"></div>
                 <div class="editor-tools">
@@ -56,11 +56,11 @@
             </section>
             </div>
         </div>
-        <details class="learning-help"><summary>玩法、紀錄與關卡來源</summary><p>前進只能到相同高度；跳躍只能向上一層或向下。遇到邊界、空洞或不符合高度的動作時，機器人會留在原位並繼續下一個指令。點燈會切換目標的亮／暗；所有目標都亮起時立即過關。</p><p>P1、P2 代表共用程序。在程序最後放入自己的呼叫指令，就能形成迴圈。程式最多執行 10,000 步，避免無法結束的迴圈持續執行。</p><p>草稿、通關、最佳指令數與每關累積學習時間只存在此瀏覽器。學生身分目前由手動設定，尚未登入或連接資料庫；清除網站資料會失去紀錄，可在「學習紀錄」下載備份。計時只累計頁面可見期間，並非有效操作時間。</p><p data-teacher-link>本遊戲獨立開發畫面與執行程式；20 關地圖、高度、起點、朝向與指令容量依 <a href="https://archive.org/details/lightbot-codehour" target="_blank" rel="noopener noreferrer">Lightbot Code Hour 保存版本</a>核對。另可參考 <a href="https://lightbot.com/resources.html" target="_blank" rel="noopener noreferrer">原作者的教師資源</a>。</p><details><summary>目前關卡的文字地圖</summary><p id="board-description"></p></details></details>
+        <details class="learning-help"><summary>玩法、紀錄與關卡來源</summary><p>前進只能到相同高度；跳躍只能向上一層或向下。遇到邊界、空洞或不符合高度的動作時，機器人會留在原位並繼續下一個指令。點燈會切換目標的亮／暗；所有目標都亮起時立即過關。</p><p>P1、P2 代表共用程序。在程序最後放入自己的呼叫指令，就能形成迴圈。「如果」只管後面那一張圖卡：站在那種顏色的格子上才做，不是就跳過。程式如果會永遠重複下去，就會自動停止。</p><p>草稿、通關、最佳指令數與每關累積學習時間只存在此瀏覽器。學生身分目前由手動設定，尚未登入或連接資料庫；清除網站資料會失去紀錄，可在「學習紀錄」下載備份。計時只累計頁面可見期間，並非有效操作時間。</p><p data-teacher-link>本遊戲獨立開發畫面與執行程式。暖身 A～D、除錯與條件關是自行設計的關卡；其他 20 關的地圖、高度、起點、朝向與指令容量依 <a href="https://archive.org/details/lightbot-codehour" target="_blank" rel="noopener noreferrer">Lightbot Code Hour 保存版本</a>核對（1-5～1-8 與 3-3 多給兩格）。另可參考 <a href="https://lightbot.com/resources.html" target="_blank" rel="noopener noreferrer">原作者的教師資源</a>。</p><details><summary>目前關卡的文字地圖</summary><p id="board-description"></p></details></details>
     </main>
     <footer id="game-foot" class="game-foot"><p id="guide-text"></p><button id="main-action" type="button"></button></footer>
     <dialog id="demo-dialog" class="demo-dialog" aria-labelledby="demo-title"><h2 id="demo-title"></h2><p id="demo-lead"></p><div class="demo-stage"><canvas id="demo-board" role="img" aria-label="示範地圖"></canvas></div><div id="demo-programs" class="demo-programs"></div><p id="demo-say" class="demo-say" role="status"></p><div class="dialog-actions"><button id="demo-next" class="primary-button" type="button">下一步</button></div></dialog>
-    <dialog id="finish-dialog" aria-labelledby="finish-title"><h2 id="finish-title">20 關全部完成！</h2><div id="certificate"></div><p id="finish-bonus"></p><div class="dialog-actions"><button id="finish-close" type="button">回關卡列表</button><button id="download-certificate" class="primary-button" type="button">下載證書</button></div></dialog>
+    <dialog id="finish-dialog" aria-labelledby="finish-title"><h2 id="finish-title">33 關全部完成！</h2><div id="certificate"></div><p id="finish-bonus"></p><div class="dialog-actions"><button id="finish-close" type="button">回關卡列表</button><button id="download-certificate" class="primary-button" type="button">下載證書</button></div></dialog>
     <dialog id="student-dialog" aria-labelledby="student-dialog-title"><form id="student-form"><h2 id="student-dialog-title">先填自己的資料</h2><p>進度會記在你的班級和學號下。資料只保存在這個瀏覽器。</p><label for="name-input">姓名</label><input id="name-input" name="name" maxlength="80" required autocomplete="off"><label for="id-input">學號</label><input id="id-input" name="studentId" maxlength="40" required autocomplete="off"><label for="class-input">班級</label><input id="class-input" name="className" maxlength="40" required autocomplete="off"><div class="dialog-actions"><button id="cancel-student" type="button">取消</button><button class="primary-button" type="submit">開始</button></div></form></dialog>
     <dialog id="records-dialog" aria-labelledby="records-title"><div class="records-heading"><h2 id="records-title">學習紀錄</h2><button id="close-records" type="button">關閉</button></div><p id="records-student"></p><p class="muted"><span id="session-date"></span>・這次玩了 <span id="session-time" role="timer">00:00</span>・<span id="save-status">進度儲存於此瀏覽器</span></p><div class="table-scroll"><table><thead><tr><th>關卡</th><th>完成</th><th>嘗試</th><th>最少圖卡</th><th>加分星</th><th>學習時間</th></tr></thead><tbody id="records-body"></tbody></table></div><div class="dialog-actions"><button id="download-screen" type="button">下載學習畫面</button><button id="export-records" type="button">下載紀錄 JSON</button></div></dialog>
 </body>

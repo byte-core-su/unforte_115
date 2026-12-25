@@ -503,6 +503,23 @@ async function inspectLabs(browser, origin, size, fail, useAssets) {
         await page.close();
       }
     }
+    // 筆電的高度：有 P1、P2 的關卡，排程式時不必捲動就看得到全部動作圖卡。
+    if (size.width > 900) {
+      const page = await context.newPage();
+      try {
+        await page.setViewportSize({ width: 1366, height: 640 });
+        await page.goto(new URL('codegame/index.html?teacher=1', origin).href);
+        for (const id of ['2-4', '4-4', '5-5']) {
+            await page.locator(`.level-button[aria-label^="${id} "]`).click();
+            await page.evaluate(() => scrollTo(0, 0));
+            await frame(page);
+            const gap = await page.evaluate(() => document.querySelector('#game-foot').getBoundingClientRect().top - document.querySelector('#command-palette').getBoundingClientRect().bottom);
+            assert.ok(gap >= 0, `${id} 動作圖卡被頁尾蓋住 ${Math.round(-gap)}px`);
+        }
+      } catch (error) {
+        await fail(page, 'codegame-palette', size, '圖卡', error, []);
+      } finally { await page.close(); }
+    }
     console.log(`${size.width}×${size.height} 已檢查 CodeGame 與 Python Lab ${cases.length} 個畫面`);
   } finally {
     await context.close();

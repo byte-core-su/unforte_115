@@ -2,6 +2,19 @@
     'use strict';
     const DIRECTIONS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
     const key = (row, col) => `${row},${col}`;
+    // 條件圖卡：站在這種顏色的格子上，才做後面那一張圖卡。
+    const CONDITIONS = { ifgreen: 'green', ifpurple: 'purple' };
+    // 兩份程式差幾處：換掉、多放、少放一張，或相鄰兩張對調，都算一處。
+    function countChanges(before, after) {
+        return ['main', 'p1', 'p2'].reduce((sum, section) => {
+            const a = before[section] || [], b = after[section] || [], d = [];
+            for (let i = 0; i <= a.length; i++) for (let j = 0; j <= b.length; j++) {
+                (d[i] ||= [])[j] = !i ? j : !j ? i : Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+            }
+            return sum + d[a.length][b.length];
+        }, 0);
+    }
     const copyPrograms = programs => Object.fromEntries(['main', 'p1', 'p2'].map(section => [section, [...(programs[section] || [])]]));
 
     function validatePrograms(level, programs) {
@@ -23,9 +36,18 @@
             this.goals = new Set(level.goals.map(([row, col]) => key(row, col)));
             this.stack = [{ section: 'main', index: 0 }];
             this.steps = 0;
+            this.calls = new Map(); // 還沒做完的程序：開始時的狀態 → 當時的堆疊深度
             this.limit = options.limit || 10000;
             this.status = 'ready';
             this.last = null;
+        }
+
+        // 同一個程序還沒做完，又在一模一樣的狀態下從頭開始，就會永遠重複下去。
+        repeats(section) {
+            const { row, col, direction } = this.robot, state = `${section}|${row},${col},${direction}|${[...this.lit].sort().join(' ')}`;
+            if (this.calls.has(state)) return true;
+            this.calls.set(state, this.stack.length);
+            return false;
         }
 
         height(row, col) { return this.level.board[row]?.[col] ?? null; }
@@ -37,6 +59,7 @@
                 const frame = this.stack[this.stack.length - 1];
                 if (frame.index < this.programs[frame.section].length) break;
                 this.stack.pop();
+                for (const [state, depth] of this.calls) if (depth > this.stack.length) this.calls.delete(state);
             }
             if (!this.stack.length) {
                 this.status = 'ended';
@@ -76,6 +99,15 @@
                     if (this.lit.has(tile)) this.lit.delete(tile);
                     else this.lit.add(tile);
                 } else last.reason = '目前是一般方格，點燈沒有改變目標。';
+            } else if (CONDITIONS[command]) {
+                const program = this.programs[frame.section];
+                last.met = Boolean(this.level.marks?.[CONDITIONS[command]]?.some(([row, col]) => row === robot.row && col === robot.col));
+                if (!last.met) {
+                    // 連著放兩張「如果」時，後面那張和它管的圖卡要一起跳過。
+                    while (CONDITIONS[program[frame.index]]) frame.index++;
+                    frame.index = Math.min(frame.index + 1, program.length);
+                }
+                last.next = frame.index;
             } else if (command === 'p1' || command === 'p2') {
                 const current = this.stack[this.stack.length - 1];
                 // Tail calls can replace their frame, keeping unbounded loops memory bounded.
@@ -84,6 +116,7 @@
                 if (!this.programs[command].length) last.reason = `${command.toUpperCase()} 尚未放入指令，會直接返回。`;
             }
             this.last = last;
+            if ((command === 'p1' || command === 'p2') && this.repeats(command)) this.status = 'limit';
             // Stop immediately at the final light, even within a recursive loop.
             if (this.goals.size > 0 && this.lit.size === this.goals.size) this.status = 'won';
             return this.snapshot();
@@ -100,7 +133,7 @@
         return machine.snapshot();
     }
 
-    const api = { Machine, run, validatePrograms, copyPrograms, DIRECTIONS };
+    const api = { Machine, run, validatePrograms, copyPrograms, countChanges, CONDITIONS, DIRECTIONS };
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.CodeGameEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

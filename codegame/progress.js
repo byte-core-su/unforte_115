@@ -1,7 +1,7 @@
 (function (root) {
     'use strict';
     const PREFIX = 'codegame.codehour.v1:';
-    const emptyRecord = () => ({ version: 1, currentLevel: '1-1', levels: {}, demos: [] });
+    const emptyRecord = () => ({ version: 1, currentLevel: '1-1', levels: {}, demos: [], opened: [] });
     const clone = value => JSON.parse(JSON.stringify(value));
     const studentKey = student => PREFIX + JSON.stringify([student.className, student.studentId]);
 
@@ -17,7 +17,11 @@
                 const result = emptyRecord();
                 if (input.version !== 1 || !input.levels || typeof input.levels !== 'object') return result;
                 if (this.levels.some(level => level.id === input.currentLevel)) result.currentLevel = input.currentLevel;
-                if (Array.isArray(input.demos)) result.demos = input.demos.filter(id => this.levels.some(level => level.id === id));
+                // 迴圈示範原本放在 3-1，現在移到暖身B；看過的人不用再看一次。
+                if (Array.isArray(input.demos)) result.demos = [...new Set(input.demos.map(id => id === '3-1' ? '暖身B' : id))].filter(id => this.levels.some(level => level.id === id));
+                // 加入暖身關以前就開放的關卡要繼續開放，不能把學生鎖回去。
+                const already = Array.isArray(input.opened) ? input.opened : Object.entries({ '3-1': '2-6', '3-3': '3-2', '3-5': '3-4' }).filter(([, previous]) => input.levels[previous]?.completed === true).map(([id]) => id);
+                result.opened = already.filter(id => this.levels.some(level => level.id === id));
                 for (const level of this.levels) {
                     const entry = input.levels[level.id];
                     if (!entry || typeof entry !== 'object') continue;
@@ -31,6 +35,7 @@
                         programs, attempts: number(entry.attempts), fails: number(entry.fails), elapsedMs: number(entry.elapsedMs), completed: entry.completed === true,
                         bestCommands: Number.isSafeInteger(entry.bestCommands) && entry.bestCommands > 0 && entry.bestCommands <= 28 ? entry.bestCommands : null,
                         completedAt: typeof entry.completedAt === 'string' && !Number.isNaN(Date.parse(entry.completedAt)) ? entry.completedAt : null,
+                        ...(level.fixes ? { bestChanges: Number.isSafeInteger(entry.bestChanges) && entry.bestChanges > 0 && entry.bestChanges <= level.fixes.max ? entry.bestChanges : null } : {}),
                         bestProgram: this.validBest(level, entry.bestProgram),
                         lastRun: this.validRun(entry.lastRun)
                     };

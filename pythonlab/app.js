@@ -57,7 +57,9 @@ const teacher = window.TeacherDemo.isOn();
 const pad = id => String(id).padStart(2, '0');
 
 /* ----- 進度與草稿 ----- */
+let replaced = false; // 紀錄剛被進度檔取代：重新載入前不能再把舊的存回去
 function save() {
+  if (replaced) return;
   learningClock.checkpoint();
   try { localStorage.setItem(storageKey, JSON.stringify(state)); canSave = true; }
   catch { canSave = false; }
@@ -816,6 +818,25 @@ await new Promise(resolve => {
   script.onload = script.onerror = resolve;
   document.head.append(script);
 });
+// 進度檔和課程總覽共用；單獨部署時沒有這個檔案，設定裡就不顯示。
+{
+  const script = document.createElement('script');
+  script.src = new URL('../progress-file.js', import.meta.url).href;
+  script.onload = () => { $('#progress-file').hidden = !window.ProgressFile; };
+  document.head.append(script);
+}
+const reloadProgress = () => { replaced = true; location.reload(); };
+window.addEventListener('storage', event => { if (event.key === 'unforte-progress-restored') reloadProgress(); });
+$('#progress-download').addEventListener('click', () => { snapshotState(); $('#progress-file-status').textContent = window.ProgressFile.download(); });
+$('#progress-upload').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  snapshotState();
+  const { done, message } = await window.ProgressFile.restore(file);
+  event.target.value = '';
+  $('#progress-file-status').textContent = done ? `${message}正在重新載入…` : message;
+  if (done) { replaced = true; setTimeout(reloadProgress, 1500); }
+});
 route();
 
 function rememberPosition() {
@@ -833,7 +854,7 @@ function showSyncedState(next) {
   learningClock = createLearningClock(state.timings);
   learningClock.select(currentLesson?.id ?? null);
   syncLearningClock();
-  try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { canSave = false; }
+  if (!replaced) try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { canSave = false; }
   if (!currentLesson) renderHome();
   else if (!busy && !trace && before !== JSON.stringify([state.drafts[draftKey()], state.steps[currentLesson.id], state.completed[currentLesson.id]])) renderLesson();
   else { renderSteps(); updateGuide(); }

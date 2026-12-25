@@ -21,11 +21,12 @@
       document.getElementById('main').innerHTML = '<p class="notice">請從教材網站網址開啟 Python 課程。本機預覽可在專案執行 npm run preview，再開啟 http://127.0.0.1:4173/pythonlab/index.html。</p>';
     }
   </script>
-  <footer class="lab-footer"><span>Python Lab · 115 學年度資訊科技</span><span>進度保存在這個瀏覽器。</span></footer>
+  <footer class="lab-footer"><span>Python Lab · 115 學年度資訊科技</span><span>進度保存在這個瀏覽器。電腦重開機會清除紀錄時，下課前到「設定」下載進度檔。</span></footer>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <div class="dialog-heading"><h2 id="settings-title">設定</h2><button type="button" id="close-settings" class="button">關閉 ✕</button></div>
     <section class="settings-row"><div><strong>操作說明</strong><p>每一步要做什麼、星星怎麼拿。</p></div><button type="button" class="button" data-operation-help>打開說明</button></section>
     <section class="settings-row"><div><strong>學習計時</strong><p id="timer-state">計時中</p></div><button type="button" id="timer-toggle" class="button">暫停計時</button></section>
+    <section class="settings-row" id="progress-file" hidden><div><strong>電腦重開機會清除紀錄？</strong><p>下課前先下載進度檔，下次上課再讀回。檔案包含你的程式、星星和離堂說明，也包含七、八年級各課與 CodeGame 的紀錄。</p><p id="progress-file-status" role="status"></p></div><div class="progress-file-actions"><button type="button" class="button blue" id="progress-download">下載進度檔</button><label class="button">讀回進度檔<input type="file" accept=".json,application/json" id="progress-upload"></label></div></section>
   <section id="chrome-progress" class="chrome-progress" aria-label="Chrome 個人資料進度同步">
     <div><strong>換電腦也接得上（Chrome 進度同步）</strong><p id="chrome-progress-status" role="status" aria-live="polite">正在連接同步擴充功能…</p><p id="chrome-progress-note">目前保存在這台電腦。</p></div>
     <div class="chrome-progress-actions"><button type="button" class="button blue" id="chrome-progress-enable" disabled>啟用進度同步</button><button type="button" class="button blue" id="chrome-progress-now" hidden>立即寫入同步區</button><button type="button" class="button" id="chrome-progress-recover" hidden>找回這台電腦的舊進度</button><button type="button" class="button" id="chrome-progress-help">安裝與同步說明</button></div>
@@ -63,7 +64,7 @@
       <li><strong>卡住時，先看紅色說明</strong><p>會告訴你第幾行、哪裡不一樣。提示會一層一層開放；看過初階的參考解答，要再完成一題換過條件的題目才有星星。</p></li>
       <li><strong>離堂題完成後領證書</strong><p>12 個單元都完成後，會開放三星的進階挑戰。</p></li>
     </ol>
-    <p class="operation-note">程式會自動儲存在這個瀏覽器。換電腦要接著做，請到「設定」查看進度同步。</p>
+    <p class="operation-note">程式會自動儲存在這個瀏覽器。換電腦或電腦會還原時，請到「設定」下載進度檔，下次再讀回。</p>
   </dialog>
   <dialog id="certificate-dialog" aria-labelledby="certificate-dialog-title">
     <div class="dialog-heading"><div><p class="eyebrow">留住你的學習成果</p><h2 id="certificate-dialog-title">通關證書</h2></div><button type="button" id="close-certificate" class="button" aria-label="關閉證書，回到練習">回到練習 ✕</button></div>
