@@ -88,7 +88,7 @@ for (const grade of [7, 8]) for (let lesson = 1; lesson <= 6; lesson++) {
   const page = `1150${grade}0${lesson}.html`;
   test(`${page}: focus mode clears only unsubmitted choices, keeping level and streak`, () => {
     const ui = mount(page), el = ui.element;
-    assert.match(ui.section.innerHTML, /本課自適應練習/);
+    assert.match(ui.section.innerHTML, /進階挑戰/);
     assert.equal(el('.adaptive-practice__focus-enabled').checked, false);
     let before = el('.adaptive-practice__prompt').innerHTML;
     ui.blur(); ui.advance(4000); ui.focus();

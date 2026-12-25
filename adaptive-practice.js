@@ -241,8 +241,8 @@
   section.className = 'adaptive-practice';
   section.setAttribute('aria-label', '本課自適應練習');
   section.innerHTML = `<div class="adaptive-practice__card">
-    <p class="adaptive-practice__tag">本課自適應練習・不計分</p>
-    <h2>換一題，練習同一個規則</h2>
+    <p class="adaptive-practice__tag">進階挑戰・必做（不計分）</p>
+    <h2>連續答對兩題，通過挑戰</h2>
     <div class="adaptive-practice__toolbar">
       <p class="adaptive-practice__status" aria-live="polite"></p>
       <div class="adaptive-practice__levels" role="group" aria-label="手動選擇練習難度">
@@ -261,7 +261,7 @@
       </fieldset>
       <div class="adaptive-practice__actions">
         <button type="button" class="adaptive-practice__check">${window.LessonLabels.checkPrediction}</button>
-        <button type="button" class="adaptive-practice__next">換一題（跳過不升級）</button>
+        <button type="button" class="adaptive-practice__next">換一題（重新累計）</button>
       </div>
       <p class="adaptive-practice__feedback" role="status" aria-live="polite"></p>
     </div>
@@ -310,7 +310,7 @@
     </label>`).join('');
     feedback.textContent = `選一個答案，再按「${window.LessonLabels.checkPrediction}」。`;
     check.disabled = false;
-    next.textContent = '換一題（跳過不升級）';
+    next.textContent = '換一題（重新累計）';
     updateStatus();
   };
   const focusMode = createFocusMode({
@@ -347,9 +347,11 @@
     const selected = choices.querySelector('input:checked');
     if (!selected) { feedback.textContent = '請先選一個答案，再說出理由。'; return; }
     const correct = current.matchesChoice(Number(selected.value));
-    if (correct) section.setAttribute('data-lesson-activity', '');
     const nextState = gradeAttempt(state, correct);
-    if (correct) feedback.textContent = `${state.attempts ? '修正後答對。' : '首次答對。'}${current.feedback()} ${nextState.level > state.level ? '已提高難度。' : '換一題，用同樣的規則再試一次。'}`;
+    // 連續兩道新題第一次就答對才算通過，猜對一題不算。
+    const cleared = correct && !state.attempts && state.streak >= 1;
+    if (cleared) section.setAttribute('data-lesson-activity', '');
+    if (correct) feedback.textContent = `${state.attempts ? '修正後答對。' : '首次答對。'}${current.feedback()} ${cleared ? `連續兩題答對，挑戰通過！${nextState.level > state.level ? '已提高難度，想再試可以繼續。' : ''}` : '再換一題，連續兩題第一次就答對，才算通過。'}`;
     else if (nextState.resolved) feedback.textContent = `先看這一題怎麼做。${current.hints[1]} ${current.feedback(true)}下一題改用較基礎的資料；請重新預測。`;
     else feedback.innerHTML = formatPrompt(`[[提示]]　${current.hints[0]}可修改選擇後再檢查一次。`);
     state = nextState;

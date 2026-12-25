@@ -1,5 +1,5 @@
 // 12 個 積木程式單元的學習路線設定。每課固定為：
-// 認識任務 → 網頁活動與實作 → 換題練習 → 離堂任務
+// 認識任務 → 網頁活動與實作 → 進階挑戰 → 離堂任務
 // 活動以操作結果開啟下一步；閱讀、回顧與離堂任務要先留下作答。
 (() => {
   'use strict';
@@ -54,6 +54,137 @@
     '1150806.html': ['[[裝備不足]]時，你的[[哪個自訂積木]]要先做檢查？要[[檢查什麼]]？', '「＿＿」積木先檢查＿＿和＿＿。裝備不足時，它會＿＿。']
   };
 
+  // 作答填空：句子裡的空格由學生填，按「檢查答案」時真的驗算。數字可以用自己的實測，但前後必須說得通。
+  // check 回傳第一個要修改的空格與提醒；全部正確時不回傳。
+  const num = (id, label, min, max) => ({ id, label, number: true, min, max });
+  const pick = (id, label, ...options) => ({ id, label, options });
+  const no = (at, say) => ({ at, say });
+  const near = (value, answer) => Math.abs(value - answer) < 0.06;
+  const searchList = [12, 7, 30, 5, 18];
+  const melody = [60, 60, 64, 67, 65];
+  function defense(edges, copies, width) {
+    const entry = window.BlockProgramTasks['1150706.html'];
+    const task = window.BlockStudio.prepare(entry.assembly(entry).task, entry.studio);
+    const input = Object.fromEntries(Object.keys(task.cases[0].values).map((key, index) => [key, [edges, copies, width][index]]));
+    const result = window.BlockProgram.execute(task, task.goal, input, task.variables, undefined, undefined, task.goalParents, undefined, window.BlockStudio.solution(task, input));
+    return { cost: copies * width, blocked: /：擋住/.test(result.text) };
+  }
+  const exitFills = {
+    '1150701.html': {
+      parts: ['我選', pick('block', '積木', '移動 10 點', '右轉 15 度', '說出 你好！', '播放音效'), '積木。它在', pick('when', '何時執行', '網頁一打開', '事件發生後，輪到它', '程式結束以後'), '時執行，執行後', pick('what', '改變什麼', '角色的方向', '角色說的話', '角色的位置', '聽到的聲音'), '會改變。如果沒有按綠旗，這塊積木', pick('idle', '沒按綠旗時', '照樣會執行', '不會執行', '會執行一半'), '。'],
+      check: v => v.when !== '事件發生後，輪到它' ? no('when', '想想「當綠旗被點擊」：沒有按綠旗，下面的積木會自己動嗎？')
+        : v.what !== { '移動 10 點': '角色的位置', '右轉 15 度': '角色的方向', '說出 你好！': '角色說的話', '播放音效': '聽到的聲音' }[v.block] ? no('what', '再看一次你選的積木：它執行完，畫面或聲音哪裡不同？')
+          : v.idle !== '不會執行' ? no('idle', '起跑的槍聲還沒響，選手會先跑嗎？') : null
+    },
+    '1150702.html': {
+      parts: ['我把 N 從', num('from', '原本的 N', 1, 100), '改為', num('to', '改後的 N', 1, 100), '。從 1 加到 N 的總和，從', num('before', '原本的總和', 0, 9999), '變成', num('after', '改後的總和', 0, 9999), '。'],
+      check: v => v.from === v.to ? no('to', '改後的 N 要和原本不同，才看得出變化。')
+        : v.before !== v.from * (v.from + 1) / 2 ? no('before', '從 1 一直加到原本的 N，再算一次。也可以回積木實作跑跑看。')
+          : v.after !== v.to * (v.to + 1) / 2 ? no('after', '從 1 一直加到改後的 N，再算一次。') : null
+    },
+    '1150703.html': {
+      parts: ['兩種圖形的總轉角都是', num('total', '總轉角', 0, 9999), '度。每次轉角的算式是', pick('rule', '算式', '邊數 ÷ 360', '360 × 邊數', '360 ÷ 邊數', '180 ÷ 邊數'), '。例如正', num('sides', '自選邊數', 3, 36), '邊形，每次要轉', num('angle', '每次轉角', 0, 360), '度。'],
+      check: v => v.total !== 360 ? no('total', '畫完一圈會回到原來的方向。轉一整圈是幾度？')
+        : v.rule !== '360 ÷ 邊數' ? no('rule', '一整圈要平均分給每一個角，該用什麼除以什麼？')
+          : !near(v.angle, 360 / v.sides) ? no('angle', '把你選的邊數代進算式，再算一次。除不盡時取到小數第 1 位。') : null
+    },
+    '1150704.html': {
+      parts: ['起始長度', num('start', '起始長度', 1, 200), '點，每次增加', num('grow', '每次增加', 1, 100), '點。先增加再移動，第一輪走', num('first', '先增加再移動', 0, 999), '點；先移動再增加，第一輪走', num('second', '先移動再增加', 0, 999), '點。'],
+      check: v => v.first !== v.start + v.grow ? no('first', '移動之前，長度已經先加過一次了。')
+        : v.second !== v.start ? no('second', '第一次移動時，長度加過了嗎？') : null
+    },
+    '1150705.html': {
+      parts: ['原本邊數', num('sides', '原本邊數', 3, 12), '、圖形數', num('copies', '原本圖形數', 1, 36), '，一共畫', num('before', '原本總邊數', 0, 999), '條邊。我把', pick('which', '改哪個數值', '邊數', '圖形數'), '改成', num('to', '改後數值', 1, 36), '，變成一共畫', num('after', '改後總邊數', 0, 9999), '條邊。'],
+      check: v => {
+        if (v.before !== v.sides * v.copies) return no('before', '每個圖形有幾條邊？一共畫幾個圖形？');
+        if (v.to === (v.which === '邊數' ? v.sides : v.copies)) return no('to', '要改成和原本不同的數值，才看得出變化。');
+        if (v.which === '邊數' && v.to < 3) return no('to', '正多邊形至少要有 3 條邊。');
+        return v.after !== v.to * (v.which === '邊數' ? v.copies : v.sides) ? no('after', '只換掉你改的那個數值，另一個不變，再算一次總邊數。') : null;
+      }
+    },
+    '1150706.html': {
+      parts: ['擋得住的一組：邊數', num('sides', '邊數', 3, 12), '、圖形數', num('copies', '圖形數', 1, 36), '、筆跡寬度', num('width', '筆跡寬度', 1, 20), '，消耗量', num('cost', '消耗量', 0, 9999), '。我把', pick('which', '改哪個參數', '圖形數', '筆跡寬度'), '改成', num('to', '改後數值', 1, 36), '再測，消耗量變成', num('cost2', '改後消耗量', 0, 9999), '，測試點', pick('result', '重測結果', '沒有擋住', '擋住了'), '。'],
+      check: v => {
+        if (!defense(v.sides, v.copies, v.width).blocked) return no('copies', '這一組擋不住測試點。回到積木實作，找一組結果是「擋住」的數值。');
+        if (v.cost !== v.copies * v.width) return no('cost', '消耗量＝圖形數 × 筆跡寬度，再算一次。');
+        if (v.to === (v.which === '圖形數' ? v.copies : v.width)) return no('to', '要改成和原本不同的數值。');
+        if (v.which === '筆跡寬度' && v.to > 20) return no('to', '筆跡寬度請填 1 到 20。');
+        const next = v.which === '圖形數' ? defense(v.sides, v.to, v.width) : defense(v.sides, v.copies, v.to);
+        return v.cost2 !== next.cost ? no('cost2', '用改後的數值，再算一次圖形數 × 筆跡寬度。')
+          : (v.result === '擋住了') !== next.blocked ? no('result', '和實際執行的結果不同。把這組數值放進積木實作，再跑一次。') : null;
+      }
+    },
+    '1150801.html': {
+      lead: `清單依序是 ${searchList.join('、')}。任選一個數字，用循序搜尋找找看。`,
+      parts: ['我搜尋', num('target', '要找的數字', 0, 999), '，比到第', num('count', '比較次數', 0, 99), '次就停止，原因是', pick('why', '停止原因', '整份清單都比完了', '找到了', '數字太大'), '。'],
+      check: v => {
+        const index = searchList.indexOf(v.target);
+        return v.count !== (index < 0 ? searchList.length : index + 1) ? no('count', '從第 1 項開始，一項一項比，數一數比了幾次。')
+          : v.why !== (index < 0 ? '整份清單都比完了' : '找到了') ? no('why', '看看你選的數字，清單裡有沒有？') : null;
+      }
+    },
+    '1150802.html': {
+      lead: `音符清單依序是 ${melody.join('、')}。任選一項，改成別的音符值。`,
+      parts: ['我把第', num('item', '第幾項', 1, melody.length), '項的音符值從', num('from', '原本的值', 0, 127), '改成', num('to', '改後的值', 0, 127), '，播到第', num('heard', '第幾個音', 1, 99), '個音時聽出差異。'],
+      check: v => v.from !== melody[v.item - 1] ? no('from', '對照上面的清單，你選的那一項原本是多少？')
+        : v.to === v.from ? no('to', '改後的值要和原本不同，才聽得出差異。')
+          : v.heard !== v.item ? no('heard', '程式依序播放。改動的那一項，會是第幾個播出來的音？') : null
+    },
+    '1150803.html': {
+      parts: ['空清單的長度是', num('size', '清單長度', 0, 99), '，所以', pick('can', '能不能', '可以', '不能'), '直接算平均，原因是', pick('why', '原因', '總和會太大', '除數是 0，沒辦法除', '清單沒有名稱'), '。程式要先檢查', pick('first', '先檢查什麼', '總和', '平均', '清單的長度'), '。'],
+      check: v => v.size !== 0 ? no('size', '空清單裡有幾筆資料？')
+        : v.can !== '不能' ? no('can', '平均＝總和 ÷ 筆數。筆數是你剛填的數字時，除得出來嗎？')
+          : v.why !== '除數是 0，沒辦法除' ? no('why', '把你填的長度放進「總和 ÷ 筆數」看看。')
+            : v.first !== '清單的長度' ? no('first', '要先看哪一個數，才知道清單是不是空的？') : null
+    },
+    '1150804.html': {
+      parts: ['候選清單從', num('a', '原本候選人數', 1, 99), '人變成', num('b', '候選剩下', 0, 99), '人，已選清單從', num('c', '原本已選人數', 0, 99), '人變成', num('d', '已選變成', 0, 99), '人。下一輪抽不到同一個人，因為他', pick('why', '原因', '已經坐下了', '已從候選清單刪除', '座號比較大'), '。'],
+      check: v => v.b !== v.a - 1 ? no('b', '抽走一個人並刪除後，候選清單會差幾人？')
+        : v.d !== v.c + 1 ? no('d', '抽到的人會加進已選清單，人數會差幾人？')
+          : v.why !== '已從候選清單刪除' ? no('why', '下一輪是從哪一份清單抽的？他還在裡面嗎？') : null
+    },
+    '1150805.html': {
+      parts: ['從小排到大。我比較左邊的', num('left', '左邊的數', 0, 999), '和右邊的', num('right', '右邊的數', 0, 999), '。這次', pick('swap', '有沒有交換', '不用', '需要'), '交換，因為左邊', pick('why', '原因', '比較小', '比較大', '和右邊一樣大'), '。比完以後，左邊是', num('low', '比完後的左邊', 0, 999), '，右邊是', num('high', '比完後的右邊', 0, 999), '。'],
+      check: v => v.why !== (v.left > v.right ? '比較大' : v.left < v.right ? '比較小' : '和右邊一樣大') ? no('why', '再比一次你填的兩個數，左邊比較大還是比較小？')
+        : (v.swap === '需要') !== v.left > v.right ? no('swap', '從小排到大時，小的要在左邊。這兩個數的位置需要換嗎？')
+          : v.low !== Math.min(v.left, v.right) ? no('low', '照你判斷的「需要」或「不用」交換，左邊現在是哪個數？')
+            : v.high !== Math.max(v.left, v.right) ? no('high', '左邊放好了，右邊就是另一個數。') : null
+    },
+    '1150806.html': {
+      parts: [pick('block', '哪個自訂積木', '洗牌', '逐項對決', '分配裝備', '建立裝備庫'), '積木要先檢查裝備夠不夠。例如庫存', num('stock', '庫存數', 1, 24), '件，每隊需要', num('need', '每隊需求', 1, 12), '件，兩隊一共需要', num('total', '兩隊總需求', 0, 99), '件。這時裝備', pick('enough', '夠不夠', '足夠', '不足'), '，程式會', pick('then', '怎麼處理', '停止分配', '繼續分配'), '。'],
+      check: v => v.block !== '分配裝備' ? no('block', '要把裝備分給兩隊的，是哪一個積木？')
+        : v.total !== v.need * 2 ? no('total', '每隊的件數，乘上兩隊。')
+          : v.enough !== (v.stock >= v.total ? '足夠' : '不足') ? no('enough', '比較庫存和兩隊一共需要的件數。')
+            : v.stock >= v.total ? no('stock', '計算正確！題目問的是「裝備不足」，請改成一組不夠分的庫存。')
+              : v.then !== '停止分配' ? no('then', '不夠分還繼續，兩隊會拿到一樣多的裝備嗎？') : null
+    }
+  };
+  const mandalaFill = {
+    parts: ['要讓每個圖形換一次顏色，換色積木放在', pick('shape', '每個圖形換色', '畫邊的迴圈裡', '畫圖形的迴圈裡', '兩個迴圈的外面'), '。要讓每條邊都換顏色，就放在', pick('edge', '每條邊換色', '兩個迴圈的外面', '畫圖形的迴圈裡', '畫邊的迴圈裡'), '。畫 6 個圖形，每個圖形換一次，一共換', num('times', '換色次數', 0, 99), '次。'],
+    check: v => v.shape !== '畫圖形的迴圈裡' ? no('shape', '哪一個迴圈是每跑一圈，就畫好一個圖形？')
+      : v.edge !== '畫邊的迴圈裡' ? no('edge', '哪一個迴圈是每跑一圈，就畫好一條邊？')
+        : v.times !== 6 ? no('times', '一個圖形換一次，一共有幾個圖形？') : null
+  };
+  const songFill = {
+    parts: ['音符清單記錄', pick('what', '清單記了什麼', '歌曲的名稱', '每個音的高低', '唱歌的人'), '。「第幾個音」一開始是', num('start', '開始是多少', 0, 99), '，每播完一個音就', pick('step', '怎麼變', '減少 1', '變回 1', '增加 1'), '，所以播完第 4 個音後會變成', num('next', '播完第 4 個音後', 0, 99), '。'],
+    check: v => v.what !== '每個音的高低' ? no('what', '看看清單裡的數字，數字變大時，聲音有什麼不同？')
+      : v.start !== 1 ? no('start', '第一個播的是清單的第幾項？')
+        : v.step !== '增加 1' ? no('step', '要輪到下一個音，座號要怎麼變？')
+          : v.next !== 5 ? no('next', '播完第 4 個音，接下來要讀第幾項？') : null
+  };
+  const indexFill = {
+    parts: ['這一圈讀第', num('now', '這一圈第幾項', 1, 99), '項。編號', pick('step', '編號怎麼變', '不變', '增加 1', '變回 1'), '後，下一圈就讀第', num('next', '下一圈第幾項', 0, 100), '項。'],
+    check: v => v.step !== '增加 1' ? no('step', '要讀到後面一項，編號要怎麼變？')
+      : v.next !== v.now + 1 ? no('next', '用你填的這一圈，往後數一項。') : null
+  };
+  const listFill = {
+    parts: ['建立裝備庫時，裝備清單的項目會', pick('build', '建立時', '變少', '變多', '不變'), '。洗牌時，項目數量', pick('count', '洗牌時的數量', '變多', '變少', '不變'), '，', pick('order', '洗牌時的順序', '順序會打亂', '順序不變'), '。取出 6 件給小隊後，裝備清單會少', num('less', '少幾件', 0, 99), '件。'],
+    check: v => v.build !== '變多' ? no('build', '建立裝備庫，是把編號一個一個加進清單。')
+      : v.count !== '不變' ? no('count', '洗牌會丟掉牌，或多出牌嗎？')
+        : v.order !== '順序會打亂' ? no('order', '洗牌前後，同一張牌還在原來的位置嗎？')
+          : v.less !== 6 ? no('less', '每取出一件，清單就會少一項。') : null
+  };
+
   const intro = (extra, warmup) => ({
     title: '認識任務',
     anchors: ['#learning-guide', ...extra],
@@ -75,28 +206,30 @@
     ...step,
     hints: [...(step.hints || []), '做到一半卡住，可以按下方工具列的「[[流程圖]]」，確認程式的步驟。']
   });
-  const practice = (optional = true) => ({
-    title: '換題練習',
+  const practice = () => ({
+    title: '進階挑戰',
+    replaces: '換題練習',
     anchors: ['#adaptive-practice'],
-    taskActions: [go('前往本題', '#adaptive-practice .lesson-question')],
-    optional,
-    activity: achieved('#adaptive-practice', optional ? '請先答對一題，或按「略過選做」。' : '答對一題後，就能前往離堂任務。'),
-    todo: `先選「標準」（沒把握就選「基礎」）。每題先預測答案，再按「${labels.checkPrediction}」。`,
-    checks: ['至少答對一題，並讀完回饋'],
-    hints: ['答錯會先給提示，可以[[同一題再試一次]]。', '覺得太難就[[改選「基礎」]]，選級不影響成績。']
+    taskActions: [press('#adaptive-practice .adaptive-practice__next', { when: '#adaptive-practice .adaptive-practice__check:disabled' }),
+      go('前往本題', '#adaptive-practice .lesson-question')],
+    activity: achieved('#adaptive-practice', '連續兩題都「第一次就答對」。答錯會重新計算，看完說明再換一題。'),
+    todo: `連續兩題第一次就答對，就通過挑戰。沒把握就從「基礎」開始，先預測答案，再按「${labels.checkPrediction}」。`,
+    checks: ['連續兩題第一次就答對'],
+    hints: ['答錯會先給提示，可以[[同一題再試一次]]，再換新題重新累計。', '覺得太難就[[改選「基礎」]]，選級不影響通過。']
   });
   const exit = () => ({
     title: '離堂任務',
-    todo: '先回答本頁的離堂題，再把答案與必交成果繳交到老師指定的班級平台。繳交後回到本頁勾選確認。',
+    todo: '先把離堂題的空格填好，按「檢查答案」。通過後，到老師指定的班級平台繳交答案與必交成果，再回來勾選確認。',
     submission: true,
     evidence: guide.evidence,
     checks: [guide.successCriteria || '已依老師說明檢查成果'],
     hints: ['有積木程式時，可回到實作步驟[[複製程式與試跑紀錄]]，再貼到作業。']
   });
-  const route = (introExtra, middle, { warmup, requirePractice = false } = {}) => {
+  // 進階挑戰排在必做活動後面；只有需要自備錄音的活動維持選做。
+  const route = (introExtra, middle, { warmup } = {}) => {
     const steps = [
-      intro(introExtra, warmup), ...middle.filter(step => !step.optional),
-      ...middle.filter(step => step.optional), practice(!requirePractice), exit()
+      intro(introExtra, warmup), ...middle.filter(step => !step.optional && !step.challenge),
+      ...middle.filter(step => step.challenge), practice(), ...middle.filter(step => step.optional), exit()
     ];
     const plannedStart = steps.findIndex(step => step.secondPeriod);
     const secondPeriod = plannedStart >= 0 ? plannedStart : steps.findIndex(step => step.anchors?.includes('#block-program'));
@@ -284,14 +417,15 @@
         todo: '先用一組[[邊數 N]] 和 [[圖形數 X]] 畫一次。再按畫布下方的「3. 再產生一題」，預測總邊數並按「執行繪圖」核對。',
         checks: ['畫了兩組不同設定的圖形', '答對新題的總邊數'],
         hints: ['N 決定[[每個小圖形的邊數]]，X 決定[[一圈畫幾個]]。'] },
-      { title: '曼陀羅延伸', anchors: [{ up: '#route-rainbow-mandala' }], optional: true,
+      { title: '進階挑戰｜曼陀羅換色', replaces: '曼陀羅延伸', anchors: [{ up: '#route-rainbow-mandala' }], challenge: true,
         parts: [
           { title: '彩虹曼陀羅', todo: '播放換色示範，找出每次換色應放在哪一個迴圈裡。' }
         ],
-        response: '記下你選的一項：自訂積木的[[參數控制什麼]]，或[[顏色積木該放在哪裡]]？',
-        answerFormat: '選一題回答。可以寫「參數＿＿控制＿＿」，也可以寫「換色積木放在＿＿，因為＿＿」。',
+        response: '[[換色積木該放在哪個迴圈]]？放的位置不同，[[會換幾次顏色]]？',
+        answerFormat: '每個圖形換一次，放在＿＿；每條邊都換，放在＿＿。',
+        fill: mandalaFill,
         todo: '看換色示範，想想把換色放在不同迴圈時會得到什麼結果。',
-        checks: ['寫下一項做法與原因'],
+        checks: ['分得出兩個迴圈各控制什麼'],
         hints: ['N 控制邊數；要讓每個圖形換一次顏色，就把[[換色放在畫圖形的迴圈裡]]。'] },
       program({
         todo: '新增 [[N]] 和 [[X]]。先建立「畫正多邊形」函式與[[邊數參數]]，組好定義，再由主程式重複呼叫。執行兩組設定，觀察圖形怎麼變。',
@@ -347,7 +481,7 @@
         todo: '記下前面四種清單操作的結果，再在模擬器排好搜尋積木，分別測找到和找不到。',
         checks: ['有四種操作的前後對照', '搜尋程式能執行，兩筆紀錄都寫出在哪裡停和為什麼'],
         hints: ['從第 1 項開始比，[[找到或比完才停止]]。'] })
-    ], { warmup: page === '1150801.html' ? listWarmup() : undefined, requirePractice: true }),
+    ], { warmup: page === '1150801.html' ? listWarmup() : undefined }),
     '1150802.html': route([], [
       { title: '讀懂清單點播', anchors: ['#melody-index-check', { up: '#route-song-library' }, { up: '#song-title' }],
         parts: [
@@ -361,6 +495,7 @@
         activity: achieved('#song-title', '按「依序播放清單」，等一首曲目播完。'),
         response: '[[音符清單記了什麼]]？變數「第幾個音」[[開始是多少]]，[[每播完一個音又怎麼變]]？',
         answerFormat: '音符清單記錄＿＿。程式先讀第＿＿項；每播完一個音，讀取位置就＿＿。',
+        fill: songFill,
         todo: '播放一首曲目時，對照積木與清單亮起的位置。記下前四個音，再寫出「第幾個音」怎麼變。',
         checks: ['完整播放一首，按順序記下前四個音', '說得出「第幾個音」怎麼決定讀哪一項'],
         hints: ['「[[第幾個音 改變 1]]」讓下一圈讀下一項。'] },
@@ -413,6 +548,7 @@
         activity: achieved('#btn-reveal-pattern', '先按「找出重複的步驟」，看到索引的改寫。'),
         response: '要讓程式下一圈讀取下一項，[[「編號」該怎麼變]]？',
         answerFormat: '這一圈讀第＿＿項。編號＿＿後，下一圈就讀第＿＿項。',
+        fill: indexFill,
         todo: '按「找出重複的步驟」，看具體的計算怎麼改寫成用「編號」變數的迴圈。',
         checks: ['說得出「第 1 項、第 2 項…」怎麼改寫成「第 編號 項」'],
         hints: ['找出[[每一行哪個數字在變]]，那個數字就適合變成變數。'] },
@@ -483,11 +619,12 @@
         activity: achieved('#arena-status', '完成整備、遭遇敵軍與對決，看到戰鬥結算。'),
         response: '[[建立、洗牌與提取]]，這三段[[各對清單做了什麼]]？',
         answerFormat: '建立裝備庫時，＿＿清單會＿＿。洗牌時，＿＿清單會＿＿。分配裝備時，兩隊的清單會＿＿。',
+        fill: listFill,
         todo: '執行一次對決。看完後對照程式，找出建立、洗牌與分配各自改動了哪份清單。',
         checks: ['看到一次戰鬥結算', '說得出三段程式各自的工作'],
         hints: ['先找出[[每一段用到哪一個清單]]。'] },
-      { title: '避免抽到重複裝備', anchors: [{ up: '#route-unique-equipment' }], optional: true,
-        activity: achieved('#secret-content-screen', '答對練習題就能開啟防止重複抽取的程式。'),
+      { title: '進階挑戰｜避免抽到重複裝備', replaces: '避免抽到重複裝備', anchors: [{ up: '#route-unique-equipment' }], challenge: true,
+        activity: achieved('#secret-content-screen', '三題都選好答案，再按「檢查三題答案」。三題都答對就通過。'),
         todo: '做完練習題，看看程式怎麼避免抽到同一件裝備。',
         checks: ['答對練習題並看過程式範例'],
         hints: ['看完後，用自己的話說說程式[[怎麼避免抽到一樣的裝備]]。'] },
@@ -499,7 +636,7 @@
   };
   for (const [entry, steps] of Object.entries(routes)) {
     const [response, answerFormat] = exitAnswers[entry];
-    Object.assign(steps.at(-1), { response, answerFormat });
+    Object.assign(steps.at(-1), { response, answerFormat, fill: exitFills[entry], review: entry });
   }
 
   const next = guide.next ? { href: guide.next, label: '前往下一單元' } : null;

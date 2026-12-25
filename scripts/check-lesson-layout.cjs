@@ -56,6 +56,9 @@ async function place(page, selector) {
 // 逐頁翻過去：放得進一頁的方框不能被頁緣切開；還有下一頁時，頁底或頁尾要看得出來。
 async function wholeBoxes(page) {
   const next = page.locator('[data-book-next]');
+  // 內容剛改變時，分頁會在下一格畫面重新計算。
+  await frame(page);
+  await frame(page);
   for (let turn = 0; turn < 12; turn++) {
     const problems = await page.evaluate(() => {
       const viewport = document.querySelector('.lesson-book__viewport');
@@ -189,9 +192,18 @@ async function practice(page) {
 }
 
 async function submission(page) {
-  await place(page, '[data-response]');
-  await onPage(page, ['label[for="lesson-route-response"]', '#lesson-route-answer-format', '[data-response]']);
+  await place(page, '[data-action="check-fill"]');
+  await onPage(page, ['.lesson-fill', '[data-action="check-fill"]']);
   assert.ok(await page.locator(continueStep).isDisabled(), '空白離堂題可以直接繼續');
+  // 每一格都亂填：不能通過，也不能勾選已繳交。
+  for (const field of await page.locator('[data-fill]').all()) {
+    if (await field.evaluate(element => element.tagName === 'SELECT')) await field.selectOption({ index: 1 });
+    else await field.fill('1');
+  }
+  await page.locator('[data-action="check-fill"]').click();
+  assert.ok(await page.locator(continueStep).isDisabled(), '亂填離堂題可以直接繼續');
+  assert.ok(await page.locator('[data-check]').isDisabled(), '離堂題沒通過就能勾選已繳交');
+  assert.match(await page.locator('[data-fill-feedback]').textContent(), /第 \d+ 格/, '沒有指出要修改哪一格');
 }
 
 async function assembly(page) {
@@ -386,7 +398,7 @@ async function drawingQuestion(page, name) {
 
 const common = [
   { name: '開頭動畫與翻頁', check: opening },
-  { name: '換題練習', anchor: '#adaptive-practice', check: practice },
+  { name: '進階挑戰', anchor: '#adaptive-practice', check: practice },
   { name: '積木實作', anchor: '#block-program', check: assembly },
   { name: '離堂題', submission: true, check: submission }
 ];

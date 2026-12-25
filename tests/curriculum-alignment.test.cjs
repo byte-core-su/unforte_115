@@ -55,7 +55,7 @@ test('statistics requires program evidence and optional modules stay optional', 
   assert.match(matrix, /3 能源統計.*資 P-IV-3.*學生組裝的加總與平均程式/);
   const grade7 = read('LESSON_PLAN_GRADE_7.md');
   const extension = grade7.split('### 第 5 課')[1].split('### 第 6 課')[0];
-  assert.match(extension, /資 P-IV-4、資 P-IV-5 僅列選做延伸/);
+  assert.match(extension, /資 P-IV-4、資 P-IV-5 僅列進階挑戰/);
   assert.match(read('CURRICULUM_ALIGNMENT.md'), /資 H-IV-4 不列為已涵蓋項目/);
 });
 

@@ -41,6 +41,7 @@
 <script src="adaptive-practice.js" defer></script>
 <link rel="stylesheet" href="lesson-route.css">
 <script src="teacher-demo.js" defer></script>
+<script src="ai-review.js" defer></script>
 <script src="lesson-route.js" defer></script>
 <script src="lesson-routes.js" defer></script>
 <link rel="stylesheet" href="site-theme.css">
@@ -86,8 +87,10 @@
 ## 更新單元資料與學習導航
 
 - 在 `modules/` 的單元 JSON 設定正式課名 `title`、目標 `goal`、建議節數 `periods`、標籤 `tags`、必交項目 `evidence` 陣列及達標條件 `successCriteria`。每項必交成果各占一個陣列項目。故事標題由 `course-scenarios.js` 提供。
+- 要讓 AI 判讀新單元的離堂說明時，在 `ai-review.js` 的 `lessons` 和 `backend/Code.gs` 的 `QUESTIONS` 加入相同題目與 `words`（送出條件用的詞），並在後者寫評分重點 `must`；`tests/ai-review.test.cjs` 會核對兩邊一致。
 - 在 `learning-guides.js` 寫學生本課要做的事 `action` 和教師可指定的離堂提問 `exit`。在 `STUDENT_RECORDS.md` 維護表格，保留各課的 `<!-- assessment:單元 ID -->` 標記。
 - 在 `lesson-routes.js` 設定步驟名稱、操作、檢核與提示。區塊本身有 ID 時，可直接用 `'#energy-trace'`。若 ID 在標題上，用 `{ up: '#route-energy-total' }` 找到包含標題和活動的區塊。使用既有連結的 ID 時保留原名。
+- 進階挑戰（必做）在路線步驟設 `challenge: true`，會排在必做活動後面。寫字題用 `fill` 設定填空與 `check` 驗算；`check` 回傳要修改的空格與提醒，全部正確時不回傳。
 - 選做活動只在路線步驟設 `optional: true`。學生面板、頁面區塊標示和教案的選做清單會沿用這個設定。共用練習按鈕文字在 `lesson-labels.js` 維護。
 - 執行 `npm run build:lesson-plans`，同步課程地圖、學習導航資料、教案、紀錄頁、站內導覽和情境預設文字。執行 `npm test`，確認固定 ID 與產出檔已更新。
 - 目前支援七、八年級各六課。增加課號時須先擴充模組目錄、路線、情境與建置，細節見[課程模組維護指南](MODULES_GUIDE.md)。

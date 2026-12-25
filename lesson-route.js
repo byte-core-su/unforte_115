@@ -106,10 +106,13 @@
     const mapped = priorSteps.map(entry => {
       if (!Array.isArray(entry)) return -1;
       const [title, anchors, optional] = entry;
-      const replacement = steps.findIndex(step => step.replaces === title && Boolean(step.optional) === optional);
-      if (replacement >= 0) return replacement;
-      const direct = steps.findIndex(step => step.title === title && Boolean(step.optional) === optional);
-      if (direct >= 0) return direct;
+      // 活動改名，或從選做改成必做時，仍沿用同一步的進度。
+      for (const same of [step => Boolean(step.optional) === optional, () => true]) {
+        const replacement = steps.findIndex(step => step.replaces === title && same(step));
+        if (replacement >= 0) return replacement;
+        const direct = steps.findIndex(step => step.title === title && same(step));
+        if (direct >= 0) return direct;
+      }
       if (!Array.isArray(anchors)) return -1;
       if (anchors.some(anchor => anchor?.up === '#route-variable-spiral')) {
         return steps.findIndex(step => step.anchors?.includes('#route-spiral-prediction'));
@@ -120,10 +123,11 @@
     if (mapped[0] !== 0 || mapped.at(-1) !== steps.length - 1) return previous;
     const current = mapped.slice(previous.current).find(index => index >= 0);
     if (current === undefined) return previous;
-    const answers = Object.fromEntries(Object.entries(previous.answers || {}).flatMap(([key, answer]) =>
-      steps[mapped[key]]?.response ? [[mapped[key], answer]] : []));
+    const carry = record => Object.fromEntries(Object.entries(record || {}).flatMap(([key, value]) =>
+      steps[mapped[key]]?.response ? [[mapped[key], value]] : []));
+    const answers = carry(previous.answers), fills = carry(previous.fills);
     const skipped = Array.isArray(previous.skipped) ? previous.skipped.map(index => mapped[index]).filter(index => steps[index]?.optional) : [];
-    return { ...previous, version, current, answers, skipped, part: steps[current].parts ? previous.part : 0,
+    return { ...previous, version, current, answers, fills, skipped, part: steps[current].parts ? previous.part : 0,
       startAt: previous.startAt > 1 && current >= secondStart ? secondStart : 1 };
   }
 
@@ -518,6 +522,7 @@
     let hintsShown = 0;
     let ticked = [];
     let answer = '';
+    const fills = {}; // 填空題每一格的內容，和是否已檢查通過。
     // 已達標的活動，重新整理後仍算完成。
     let credit = validRoute && typeof route.credit === 'string' ? route.credit : '';
     const badges = new Set(Array.isArray(saved.badges) ? saved.badges.filter(id => BADGES[id]) : []);
@@ -703,7 +708,7 @@
     function saveRoute() {
       const part = steps[current].parts?.[currentPart]?.resume ? currentPart : undefined;
       storageAvailable = save({ energy: energyCount(), route: {
-        version, current, part, startAt, finished, ...(credit ? { credit } : {}), skipped: [...skipped], answers, submitted: Boolean(ticked[0]),
+        version, current, part, startAt, finished, ...(credit ? { credit } : {}), skipped: [...skipped], answers, fills, submitted: Boolean(ticked[0]),
         ...(makeupFirst ? { makeupFirst } : {})
       } });
     }
@@ -889,13 +894,113 @@
       }
       const checkpoint = (part?.activity || step.activity)?.selector;
       if (step.response && !completion.hidden && (!checkpoint || credit === creditKey() || document.querySelector(checkpoint))) {
-        const submission = new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4 &&
-          completion.querySelector('[data-check]:not(:checked)');
+        const submission = responded() && completion.querySelector('[data-check]:not(:checked)');
         book.setTask(submission ? '前往繳交確認' : '填寫本步紀錄',
-          () => showTask(submission || completion.querySelector('[data-response]')));
+          () => showTask(submission || emptyBlank() || (fillPassed() && completion.querySelector('[data-ai-answer]')) || completion.querySelector('[data-action="check-fill"], [data-response]')));
       } else {
         book.setTask('');
       }
+    }
+
+    // 填空題要按「檢查答案」通過；沒有填空設定的題目才看文字。
+    // 有開放 AI 判讀時，離堂題還要用自己的話說明，並由 AI 看過。
+    const reviewPage = () => window.AiReview?.active(steps[current].review) ? steps[current].review : '';
+    const reviewed = () => !reviewPage() || window.AiReview.settled(fills[current]?.review);
+    const fillPassed = () => Boolean(fills[current]?.passed);
+    const responded = () => steps[current].fill ? fillPassed() && reviewed()
+      : new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4;
+    const blanksOf = fill => fill.parts.filter(part => typeof part === 'object');
+    const emptyBlank = () => [...completion.querySelectorAll?.('[data-fill]') || []].find(field => !field.value.trim());
+    function fillMarkup(fill, { values = {}, passed } = {}) {
+      let count = 0;
+      const line = fill.parts.map(part => {
+        if (typeof part === 'string') return `<span>${escapeHtml(part)}</span>`;
+        count += 1;
+        const value = values[part.id] ?? '';
+        const shared = `data-fill="${part.id}" aria-label="第 ${count} 格，${escapeHtml(part.label)}"`;
+        return part.number ? `<input type="text" inputmode="decimal" autocomplete="off" maxlength="6" ${shared} value="${escapeHtml(value)}">`
+          : `<select ${shared}><option value="">請選擇</option>${part.options.map(option => `<option${option === value ? ' selected' : ''}>${escapeHtml(option)}</option>`).join('')}</select>`;
+      }).join('');
+      return `${fill.lead ? `<p class="lesson-fill__lead">${escapeHtml(fill.lead)}</p>` : ''}
+        <p class="lesson-fill">${line}</p>
+        <div class="lesson-fill__actions">
+          <button type="button" data-action="check-fill">檢查答案</button>
+          <button type="button" data-action="copy-fill" ${passed ? '' : 'hidden'}>複製這段答案</button>
+        </div>
+        <p class="lesson-fill__feedback" data-fill-feedback role="status" ${passed ? 'data-ready' : ''}>${passed ? '答對了。' : '每一格都填好，再按「檢查答案」。'}</p>`;
+    }
+    const fillSentence = () => steps[current].fill.parts.map(part => typeof part === 'string' ? part : fills[current].values[part.id]).join('');
+    // 複製與回看用的完整答案：填好的句子，加上學生自己的說明。
+    function recordFill() {
+      const review = fills[current]?.review;
+      answer = fillPassed() ? [fillSentence(), reviewPage() && window.AiReview.settled(review) ? window.AiReview.describe(review) : ''].filter(Boolean).join('\n') : '';
+      if (answer) answers[current] = answer; else delete answers[current];
+    }
+    function syncSubmission() {
+      const box = completion.querySelector('[data-check]');
+      if (!box) return;
+      const ready = responded();
+      box.disabled = !ready && !demo;
+      if (!ready) { box.checked = false; ticked[0] = false; }
+    }
+    function mountReview() {
+      const root = completion.querySelector('[data-lesson-ai]');
+      if (!root) return;
+      const index = current;
+      window.AiReview.mount(root, {
+        page: reviewPage(), state: window.AiReview.restore(fills[index]?.review), sentence: fillSentence,
+        change(review) {
+          // AI 回覆時學生可能已經換到別的步驟。
+          if (current !== index || !root.isConnected) return;
+          fills[index] = { ...fills[index], review };
+          recordFill();
+          syncSubmission();
+          saveRoute();
+          updateCompletion();
+        }
+      });
+    }
+    const fieldValue = field => field.value.trim().replace(/[０-９．]/g, mark => String.fromCharCode(mark.charCodeAt(0) - 65248));
+    const readFills = () => Object.fromEntries([...completion.querySelectorAll('[data-fill]')].map(field => [field.dataset.fill, fieldValue(field)]));
+    function checkFill() {
+      const { fill } = steps[current];
+      const values = readFills(), blanks = blanksOf(fill), typed = {};
+      let problem;
+      blanks.forEach((blank, index) => {
+        const value = values[blank.id];
+        typed[blank.id] = blank.number ? Number(value) : value;
+        if (problem) return;
+        if (!value) problem = { at: blank.id, say: `第 ${index + 1} 格還沒填。` };
+        else if (blank.number && !(typed[blank.id] >= blank.min && typed[blank.id] <= blank.max)) problem = { at: blank.id, say: `第 ${index + 1} 格請填 ${blank.min} 到 ${blank.max} 的數字。` };
+      });
+      if (!problem) {
+        problem = fill.check(typed) || undefined;
+        if (problem) problem = { ...problem, say: `第 ${blanks.findIndex(blank => blank.id === problem.at) + 1} 格再想想：${problem.say}` };
+      }
+      const passed = !problem;
+      fills[current] = { ...fills[current], values, passed };
+      recordFill();
+      showFill(passed, passed ? '答對了。' : problem.say, problem?.at);
+      if (problem) completion.querySelector(`[data-fill="${problem.at}"]`)?.focus();
+      saveRoute();
+      updateCompletion();
+    }
+    function showFill(passed, message, wrong) {
+      completion.querySelectorAll('[data-fill]').forEach(field => field.toggleAttribute('aria-invalid', field.dataset.fill === wrong));
+      const feedback = completion.querySelector('[data-fill-feedback]');
+      feedback.textContent = message;
+      feedback.toggleAttribute('data-ready', passed);
+      completion.querySelector('[data-action="copy-fill"]').hidden = !passed;
+      const review = completion.querySelector('[data-lesson-ai]');
+      if (review) review.hidden = !passed;
+      syncSubmission();
+    }
+    function editFill() {
+      fills[current] = { ...fills[current], values: readFills(), passed: false };
+      recordFill();
+      showFill(false, '每一格都填好，再按「檢查答案」。');
+      saveRoute();
+      updateCompletion();
     }
 
     function updateAssistant() {
@@ -1259,11 +1364,12 @@
             <div data-route-criteria></div>
           </div>
           ${step.response && !continuesPart ? `<div class="lesson-route__response" data-book-unit>
-            <label for="lesson-route-response" class="lesson-question" data-question-label="${step.submission ? '離堂題目' : '題目'}">${formatPrompt(step.response)}</label>
+            ${step.fill ? `<p class="lesson-question" data-question-label="${step.submission ? '離堂題目' : '題目'}">${formatPrompt(step.response)}</p>${fillMarkup(step.fill, fills[current])}` : `<label for="lesson-route-response" class="lesson-question" data-question-label="${step.submission ? '離堂題目' : '題目'}">${formatPrompt(step.response)}</label>
             ${step.answerFormat ? `<p id="lesson-route-answer-format"><strong>寫法提示</strong> ${escapeHtml(step.answerFormat)}</p>` : ''}
-            <textarea id="lesson-route-response" data-response rows="3" maxlength="300" ${step.answerFormat ? 'aria-describedby="lesson-route-answer-format" ' : ''}placeholder="在這裡回答上方題目">${escapeHtml(answer)}</textarea>
-          </div>` : ''}
-          ${step.submission ? `<label class="lesson-route__submit"><input type="checkbox" data-check="0" ${ticked[0] ? 'checked' : ''}> 已到班級平台繳交</label>` : ''}
+            <textarea id="lesson-route-response" data-response rows="3" maxlength="300" ${step.answerFormat ? 'aria-describedby="lesson-route-answer-format" ' : ''}placeholder="在這裡回答上方題目">${escapeHtml(answer)}</textarea>`}
+          </div>
+          ${reviewPage() ? `<section class="lesson-route__response lesson-ai" data-lesson-ai data-book-unit ${fillPassed() ? '' : 'hidden'}>${window.AiReview.markup(reviewPage(), window.AiReview.restore(fills[current]?.review))}</section>` : ''}` : ''}
+          ${step.submission ? `<label class="lesson-route__submit"><input type="checkbox" data-check="0" ${ticked[0] && responded() ? 'checked' : ''} ${step.fill && !responded() && !demo ? 'disabled' : ''}> 已到班級平台繳交</label>` : ''}
           <p class="lesson-route__msg" role="status"></p>
           ${checks.length ? `<details class="lesson-reference"><summary>成果檢查重點</summary>
             <ul class="evidence-list" role="list">${checks.map(check => `<li>${escapeHtml(check)}</li>`).join('')}</ul></details>` : ''}
@@ -1274,6 +1380,7 @@
             <button type="button" class="lesson-route__primary" data-action="done">${escapeHtml(action)}</button>
           </div>
         </div>`;
+      mountReview();
       updateCompletion();
     }
 
@@ -1357,7 +1464,7 @@
       const activity = continuesPart ? part.activity : step.activity;
       if (part?.earlyCompletion) placeControls();
       const boxes = [...completion.querySelectorAll('[data-check]')];
-      const hasResponse = new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4;
+      const hasResponse = responded();
       const wording = text => typeof text === 'function' ? text() : text;
       const criteria = [];
       if (activity) {
@@ -1373,8 +1480,11 @@
           criteria.push({ label: wording(activity.pending), done: false, hint: activity.pending });
         }
       }
-      if (!continuesPart && step.response) criteria.push({ label: '在題目下方填寫回答', done: hasResponse,
-        hint: '請先在本步的回答欄完成題目。' });
+      if (!continuesPart && step.response) criteria.push(steps[current].fill
+        ? { label: '填好每一格，按「檢查答案」並通過', done: fillPassed(), hint: '把句子的空格填好，再按「檢查答案」。' }
+        : { label: '在題目下方填寫回答', done: hasResponse, hint: '請先在本步的回答欄完成題目。' });
+      if (!continuesPart && step.response && reviewPage()) criteria.push({ label: '用自己的話說明，並請 AI 看過', done: reviewed(),
+        hint: '寫一句自己的說明，三項條件都打勾後按「請 AI 看看」。' });
       if (boxes.length) criteria.push({ label: '到班級平台繳交後，勾選繳交確認', done: boxes.every(box => box.checked),
         hint: '繳交後，請勾選「已到班級平台繳交」。' });
       const firstPending = criteria.findIndex(item => !item.done);
@@ -1450,6 +1560,12 @@
         reveal(panel.querySelector('.lesson-route__hints p:last-of-type'));
         return;
       }
+      if (action === 'check-fill') { checkFill(); return; }
+      if (action === 'copy-fill') {
+        navigator.clipboard.writeText(answer).then(() => '已複製，可以貼到班級平台。', () => '無法自動複製，請自行選取上面的句子。')
+          .then(message => { completion.querySelector('[data-fill-feedback]').textContent = message; });
+        return;
+      }
       if (action === 'skip' && viewing === null && steps[current].optional) { skipped.add(current); advance(); return; }
       if (action === 'done') {
         if (!updateCompletion()) return;
@@ -1483,6 +1599,7 @@
       }
     });
     completion.addEventListener('input', event => {
+      if (event.target.matches('[data-fill]')) { editFill(); return; }
       if (event.target.matches('[data-response]')) {
         answer = event.target.value;
         answers[current] = answer;
@@ -1527,7 +1644,12 @@
     if (resume) {
       for (const step of steps) {
         const value = route.answers?.[step.index];
-        if (step.response && typeof value === 'string') answers[step.index] = value.slice(0, 300);
+        if (step.response && typeof value === 'string') answers[step.index] = value.slice(0, 600);
+        const saved = route.fills?.[step.index];
+        if (step.fill && saved && typeof saved === 'object') {
+          const values = Object.fromEntries(blanksOf(step.fill).map(({ id }) => [id, String(saved.values?.[id] ?? '').slice(0, 20)]));
+          fills[step.index] = { values, passed: saved.passed === true, ...(saved.review ? { review: window.AiReview?.restore(saved.review) } : {}) };
+        }
       }
       if (Array.isArray(route.skipped)) {
         route.skipped.forEach(index => {

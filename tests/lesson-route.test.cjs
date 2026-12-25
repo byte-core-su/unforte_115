@@ -86,7 +86,7 @@ for (const page of pages) {
   } else {
     assert.equal(entry, undefined, `${page}: students can start directly`);
   }
-  assert.deepEqual(Array.from(steps.slice(-2), step => step.title), ['換題練習', '離堂任務'], `${page} should end with practice and the exit task`);
+  assert.deepEqual(Array.from(steps.slice(-2), step => step.title), page === '1150802.html' ? ['彈奏挑戰', '離堂任務'] : ['進階挑戰', '離堂任務'], `${page} should end with the challenge and the exit task`);
   assert.ok(steps.filter(step => step.response).every(step => step.answerFormat), `${page}: written responses state what belongs in the answer`);
   assert.ok(program?.cases.length && steps.some(step => step.anchors.includes('#block-program')), `${page} should include the simulator step`);
   assert.ok(program.flow?.length >= 3, `${page}: the simulator has a flowchart`);
@@ -189,8 +189,10 @@ for (const page of pages) {
   }
   assert.match(html, /src="block-program\.js"/);
   assert.doesNotMatch(html, /scratch\.mit\.edu|href="[^"]*\.sb3/i);
-  const practice = steps.at(-2);
-  assert.equal(practice.optional, page !== '1150801.html', `${page}: only grade 8 lesson 1 requires practice`);
+  const practice = steps.find(step => step.title === '進階挑戰');
+  assert.ok(!practice.optional, `${page}: the challenge is required`);
+  assert.deepEqual(Array.from(steps.filter(step => step.optional), step => step.title), page === '1150802.html' ? ['彈奏挑戰'] : [], `${page}: only the recording activity can be skipped`);
+  for (const step of steps.filter(step => step.response)) assert.ok(step.fill?.check && step.fill.parts.some(part => part.id), `${page} / ${step.title}: written answers are checked`);
   assert.equal(practice.activity.selector, '#adaptive-practice[data-lesson-activity]');
   assert.ok(!steps.at(-1).optional, `${page}: submission is the last required step`);
   assert.ok(steps.at(-1).submission && steps.at(-1).response, `${page}: exit requires an answer and submission confirmation`);

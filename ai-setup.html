@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="離堂題 AI 判讀的設定步驟：Claude API、Google Apps Script 後端、Gemini 免費版與付費版。">
+    <title>AI 判讀設定｜教師備課</title>
+    <link rel="stylesheet" href="site-theme.css">
+    <link rel="stylesheet" href="course-map.css">
+    <script src="ai-setup.js" defer></script>
+    <style>
+        .ai-guide h3 { margin: 1.4rem 0 .4rem; }
+        .ai-guide p, .ai-guide li { line-height: 1.8; }
+        .ai-guide p { margin: .5rem 0; }
+        .ai-guide ol, .ai-guide ul { margin: .5rem 0; padding-left: 1.5rem; }
+        .ai-guide ol { list-style: decimal; }
+        .ai-guide ul { list-style: disc; }
+        .ai-guide li + li { margin-top: .35rem; }
+        .ai-guide section { min-width: 0; scroll-margin-top: 1rem; }
+        .ai-guide code { padding: .1rem .35rem; border-radius: .3rem; background: #eef2f7; font-family: Consolas, "Courier New", monospace; font-size: .95em; overflow-wrap: anywhere; }
+        .ai-guide a { overflow-wrap: anywhere; }
+        .ai-guide__scroll { margin: .75rem 0; overflow-x: auto; }
+        .ai-guide table { width: 100%; min-width: 34rem; border-collapse: collapse; }
+        .ai-guide th, .ai-guide td { padding: .55rem .7rem; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; line-height: 1.6; }
+        .ai-guide thead th { background: #eef2ff; }
+        .ai-guide__warn { padding: .65rem .9rem; border-left: 4px solid #b45309; border-radius: .4rem; background: #fff8e1; color: #7c2d12; }
+        .ai-guide__tool { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .6rem 0; }
+        .ai-guide__tool input { flex: 1 1 18rem; min-width: 0; min-height: 2.6rem; padding: .4rem .7rem; border: 2px solid #64748b; border-radius: .5rem; font: inherit; }
+        .ai-guide__tool button { min-height: 2.6rem; padding: .4rem 1.1rem; border: 0; border-radius: .5rem; background: #4338ca; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        .ai-guide__result { overflow-wrap: anywhere; min-height: 1.8rem; font-weight: 700; }
+    </style>
+</head>
+<body class="site-home">
+    <header class="home-header">
+        <div class="home-wrap home-header-inner">
+            <h1>AI 判讀設定</h1>
+            <nav class="home-nav" aria-label="頁面導覽">
+                <a href="#claude">Claude 設定</a>
+                <a href="#gemini">Gemini 設定</a>
+                <a href="#trouble">排除問題</a>
+                <a href="#privacy">給學生與家長</a>
+                <a href="teacher-resources.html">← 回教師備課</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="home-wrap home-main teacher-prep ai-guide">
+        <section class="teacher-prep__card" aria-labelledby="about-title">
+            <h2 id="about-title">設定好以後會怎樣</h2>
+            <p>離堂任務的填空通過後，學生還要用自己的話寫一句說明。Claude 會讀懂意思再判斷：亂寫、答非所問、只重抄題目都不會通過，並得到一句引導。沒有設定時，網站照原本的方式運作。</p>
+            <div class="ai-guide__scroll"><table>
+                <thead><tr><th scope="col">服務</th><th scope="col">誰會用到</th><th scope="col">用途</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Claude API</th><td>學生頁面</td><td>判讀離堂說明。必要設定。</td></tr>
+                    <tr><th scope="row">Gemini 免費版</th><td>只有老師</td><td>測試題目與評分重點。不能送學生作答。</td></tr>
+                    <tr><th scope="row">Gemini 付費版</th><td>只有老師</td><td>在試算表覆核 Claude 的判讀結果。</td></tr>
+                </tbody>
+            </table></div>
+            <p class="ai-guide__warn"><strong>Gemini API 不能接到學生頁面。</strong>Google 的條款規定使用者要滿 18 歲，也不能用在未滿 18 歲的人可能會使用的網站，免費版和付費版都一樣。學校帳號內的 Gemini 是另一項服務，規定不同。</p>
+        </section>
+
+        <section id="claude" class="teacher-prep__card" aria-labelledby="claude-title">
+            <h2 id="claude-title">Claude 設定（約 20 分鐘）</h2>
+
+            <h3>第 1 步｜取得 API 金鑰</h3>
+            <ol>
+                <li>開啟 <a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Console</a> 並登入。它和平常聊天用的 claude.ai 分開計費。</li>
+                <li>確認有額度，二選一：
+                    <ul>
+                        <li><strong>直接儲值</strong>：到 <a href="https://platform.claude.com/spending/billing" target="_blank" rel="noopener">Billing</a> 購買，最低 5 美元。Free 和 Pro 方案只能用這個方式。</li>
+                        <li><strong>使用方案附的額度</strong>：Max、Ultra、Team 每月有 API 額度，要先領取。在 claude.ai 的「Settings → Billing → API credits」按「Link organization」，連到你的 Console 組織。</li>
+                    </ul></li>
+                <li>到 <a href="https://platform.claude.com/spending/spend-limits" target="_blank" rel="noopener">Spend limits</a> 設定每月花費上限，例如 5 美元。</li>
+                <li>到 <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">API keys</a> 按「Create key」。範圍（Scope）選一個工作區，例如 Default，不要選 Organization。</li>
+                <li>複製金鑰。它只會完整顯示一次，下一步就會用到。</li>
+            </ol>
+            <p class="ai-guide__warn"><strong>金鑰等同付款密碼。</strong>不要貼到網頁檔案、GitHub、聊天室或電子郵件。萬一外流，立刻到 API keys 停用它。</p>
+
+            <h3>第 2 步｜建立後端</h3>
+            <ol>
+                <li>建立一份新的 <a href="https://sheets.new" target="_blank" rel="noopener">Google 試算表</a>，取名「離堂題 AI 判讀」。不要開啟共用。</li>
+                <li>選「擴充功能 → Apps Script」，刪除裡面原有的內容。</li>
+                <li>按下面的按鈕複製程式，貼進去後儲存。
+                    <div class="ai-guide__tool"><button type="button" data-copy-code>複製後端程式</button><a href="backend/Code.gs" target="_blank" rel="noopener">開啟原始檔</a></div>
+                    <p class="ai-guide__result" data-copy-result role="status"></p></li>
+                <li>按左側齒輪「專案設定」，在最下方「指令碼屬性」新增：
+                    <div class="ai-guide__scroll"><table>
+                        <thead><tr><th scope="col">屬性</th><th scope="col">值</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>CLAUDE_API_KEY</code></td><td>第 1 步的金鑰</td></tr>
+                            <tr><td><code>CLASS_CODE</code></td><td>自訂的班級通行碼，至少 8 個字，例如兩個英文單字。上課時告訴學生。</td></tr>
+                            <tr><td><code>DAILY_LIMIT</code></td><td>選填。每天最多判讀幾次，預設 400。</td></tr>
+                        </tbody>
+                    </table></div></li>
+                <li>回到試算表並重新整理，上方會多出「AI 判讀」選單。選「1. 檢查設定並測試 Claude」。</li>
+                <li>第一次會要求授權。這是你自己的程式，若看到「Google 尚未驗證這個應用程式」，按「進階」再繼續。</li>
+                <li>測試結果應該是一句通過、一句再想想。</li>
+            </ol>
+
+            <h3>第 3 步｜部署成網址</h3>
+            <ol>
+                <li>在 Apps Script 右上角選「部署 → 新增部署作業」，類型選「網頁應用程式」。</li>
+                <li>「執行身分」選<strong>我</strong>，「誰可以存取」選<strong>所有人</strong>。不要選「擁有 Google 帳戶的所有人」，否則學生要登入。</li>
+                <li>按「部署」，複製結尾是 <code>/exec</code> 的網址。這個網址可以公開。</li>
+            </ol>
+            <p>找不到「所有人」時，表示學校帳號的管理員限制了對外分享。請洽資訊組，或確認規定後改用其他帳號。</p>
+
+            <h3>第 4 步｜接到網站</h3>
+            <p>貼上網址檢查，通過後會產生要貼進網站的那一行。</p>
+            <form class="ai-guide__tool" data-check-form>
+                <input type="url" aria-label="網頁應用程式網址" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false" required>
+                <button type="submit">檢查網址</button>
+            </form>
+            <p class="ai-guide__result" data-check-result role="status"></p>
+            <ol>
+                <li>用記事本開啟 <code>ai-review.js</code>，把 <code>const endpoint = '';</code> 整行換成上面產生的那一行。</li>
+                <li>提交變更，再雙擊平常發布用的 cmd 檔。</li>
+                <li>開啟任一課走到離堂任務，用通行碼試一次。結果會寫進試算表的「AI 判讀紀錄」。</li>
+            </ol>
+            <p>要暫停時，刪除 <code>CLASS_CODE</code> 屬性，後端會立刻停止判讀，學生仍可往下做。要完全關閉，把 <code>endpoint</code> 改回空白再發布。</p>
+
+            <h3>避免浪費額度</h3>
+            <p>學生寫的說明要符合三個條件，「請 AI 看看」才能按。後端會再檢查一次，沒通過就不呼叫 API，不會產生費用。</p>
+            <ol>
+                <li>寫滿 10 個字。</li>
+                <li>用自己的話：沒有連續重複同一個字、不是亂打英文，也不是重抄題目。</li>
+                <li>提到這題的關鍵詞，例如「邊數」「角度」。每課的詞列在 <code>QUESTIONS</code> 的 <code>words</code>。</li>
+            </ol>
+            <p>還沒符合時，畫面會說明下一步補什麼，例如「再寫 4 個字」「和題目太像了」。提示只會用題目裡已有的詞，不透露答案。</p>
+            <p>條件只擋明顯亂寫的，不判斷對錯。另外，同一句話重送會沿用上次結果；每天總次數有上限，同一台電腦 6 小時內最多約 40 次。</p>
+
+            <h3>費用大約多少</h3>
+            <p>預設模型 Claude Haiku 5.5 的價格是每百萬 token 輸入 0.10 美元、輸出 0.50 美元。若每次用 1,500 個輸入和 500 個輸出 token，判讀 1,000 次約 0.4 美元。這是估算，實際用量請看 Console 的 Usage。</p>
+            <p>覺得判讀不夠準時，可新增屬性 <code>CLAUDE_MODEL</code>，填 <code>claude-sonnet-5-6</code>。單價是 Haiku 的 20 倍。</p>
+        </section>
+
+        <section id="gemini" class="teacher-prep__card" aria-labelledby="gemini-title">
+            <h2 id="gemini-title">Gemini 設定（選用，只給老師）</h2>
+            <div class="ai-guide__scroll"><table>
+                <thead><tr><th scope="col">比較</th><th scope="col">免費版</th><th scope="col">付費版</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">費用</th><td>0 元，不用綁信用卡</td><td>依用量計費，預付至少 5 美元</td></tr>
+                    <tr><th scope="row">用量</th><td>每分鐘和每天的次數較少</td><td>上限較高</td></tr>
+                    <tr><th scope="row">送出的內容</th><td>會被 Google 用來改善產品</td><td>不會用來改善產品</td></tr>
+                    <tr><th scope="row">適合</th><td>用自己編的句子測試</td><td>覆核學生作答</td></tr>
+                    <tr><th scope="row">試算表選單</th><td>2. 測試 Gemini</td><td>2. 測試 Gemini、3. 用 Gemini 覆核</td></tr>
+                </tbody>
+            </table></div>
+
+            <h3>免費版</h3>
+            <ol>
+                <li>用滿 18 歲的個人 Google 帳號，開啟 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio 的 API Keys</a> 並同意條款。新帳號會自動建立專案和金鑰。</li>
+                <li>沒有金鑰時，按「Create API key」。按鈕不能按，通常是學校帳號沒有權限。</li>
+                <li>回到 Apps Script 的「指令碼屬性」，新增 <code>GEMINI_API_KEY</code>，貼上金鑰。</li>
+                <li>在試算表選「AI 判讀 → 2. 測試 Gemini」。</li>
+            </ol>
+
+            <h3>升級為付費版</h3>
+            <ol>
+                <li>在 AI Studio 的 API Keys 或 Projects 頁，找到同一個專案，按「Set up billing」。</li>
+                <li>選擇或建立 Cloud Billing 帳戶，填寫付款資料。</li>
+                <li>預付（Prepay）至少 5 美元。預付額度 12 個月後到期，用完就停止服務。</li>
+                <li>到 Spend 頁設定專案的花費上限。</li>
+                <li>確認專案已顯示付費方案，再到「指令碼屬性」新增 <code>GEMINI_PLAN</code>，值填 <code>paid</code>。金鑰不用更換。</li>
+                <li>在「AI 判讀紀錄」選取幾列，選「3. 用 Gemini 覆核選取的列」。結果寫在 H 欄，一次最多 30 列。</li>
+            </ol>
+            <p class="ai-guide__warn">專案還是免費版時，不要把 <code>GEMINI_PLAN</code> 設成 <code>paid</code>。程式無法代你確認方案，設錯會讓學生作答以免費版的條件送出。</p>
+
+            <h3>模型與價格</h3>
+            <div class="ai-guide__scroll"><table>
+                <thead><tr><th scope="col"><code>GEMINI_MODEL</code> 可填</th><th scope="col">付費版價格（每百萬 token，輸入／輸出）</th></tr></thead>
+                <tbody>
+                    <tr><td><code>gemini-3.5-flash-lite</code>（預設）</td><td>0.30／2.50 美元</td></tr>
+                    <tr><td><code>gemini-3.1-flash-lite</code></td><td>0.25／1.50 美元</td></tr>
+                    <tr><td><code>gemini-3.8-flash</code></td><td>0.75／3.75 美元，2027 年 1 月 1 日起為 1.50／7.50 美元</td></tr>
+                </tbody>
+            </table></div>
+            <p>這三個模型目前都有免費版。</p>
+        </section>
+
+        <section id="daily" class="teacher-prep__card" aria-labelledby="daily-title">
+            <h2 id="daily-title">平常怎麼用</h2>
+            <ul>
+                <li><strong>看紀錄</strong>：開啟試算表的「AI 判讀紀錄」。學生貼到班級平台的答案有匿名代號，可以對照。</li>
+                <li><strong>待老師確認</strong>：學生試了 3 次仍沒通過，或 AI 連不上時，可以先往下做。答案會標示「待老師確認」，請老師自己看。</li>
+                <li><strong>★ 請老師關心</strong>：作答透露可能受傷害或情緒困擾時會標記，畫面會請學生找信任的大人。<strong>系統不會主動通知老師</strong>，AI 也可能漏看，不能取代平常的觀察。</li>
+                <li><strong>換班級或換學期</strong>：直接修改 <code>CLASS_CODE</code>，立刻生效。不再需要的紀錄請刪除。</li>
+                <li><strong>修改評分重點</strong>：在 Apps Script 修改 <code>QUESTIONS</code> 的 <code>must</code>，儲存後選「部署 → 管理部署作業 → 編輯」，版本選「新版本」再部署，網址不會變。題目文字和 <code>words</code> 要和 <code>ai-review.js</code> 一起改。</li>
+            </ul>
+        </section>
+
+        <section id="trouble" class="teacher-prep__card" aria-labelledby="trouble-title">
+            <h2 id="trouble-title">排除問題</h2>
+            <div class="ai-guide__scroll"><table>
+                <thead><tr><th scope="col">看到的情況</th><th scope="col">怎麼處理</th></tr></thead>
+                <tbody>
+                    <tr><td>401 或 403</td><td>金鑰貼錯或已停用。重新複製，前後不要有空白。</td></tr>
+                    <tr><td>400</td><td>檢查模型名稱。Claude 金鑰的範圍若是 Organization，改建一把指定工作區的金鑰。訊息提到 credit 時，請先儲值。</td></tr>
+                    <tr><td>402</td><td>餘額用完，請儲值。</td></tr>
+                    <tr><td>429</td><td>短時間用量太多，或到了花費上限。稍後再試，或調整上限。</td></tr>
+                    <tr><td>檢查網址失敗</td><td>確認結尾是 <code>/exec</code>，存取權是「所有人」。</td></tr>
+                    <tr><td>學生看到「老師還沒有開放」</td><td>指令碼屬性少了 <code>CLAUDE_API_KEY</code> 或 <code>CLASS_CODE</code>。</td></tr>
+                    <tr><td>改了程式卻沒變化</td><td>要在「管理部署作業」部署新版本。只改指令碼屬性則不用。</td></tr>
+                </tbody>
+            </table></div>
+        </section>
+
+        <section id="privacy" class="teacher-prep__card" aria-labelledby="privacy-title">
+            <h2 id="privacy-title">給學生與家長的說明</h2>
+            <ul>
+                <li>離堂說明的回饋由 AI（Anthropic 的 Claude）產生，不是真人。AI 可能看錯，最後以老師的判斷為準。</li>
+                <li>AI 會收到：課程題目、學生填好的句子、學生寫的說明。</li>
+                <li>AI 不會收到：姓名、座號、帳號、匿名代號。請不要在作答裡寫個人資料；程式會擋下常見格式的電話、信箱和身分證號碼，但不能保證全部擋下。</li>
+                <li>作答、判讀結果和匿名代號會記在老師的 Google 試算表，用來檢查判讀是否正確。</li>
+                <li>Anthropic 說明，透過 API 送出的內容預設不會用來訓練模型。</li>
+                <li>不想使用 AI 的學生，可以請老師改用口頭或紙本說明。</li>
+            </ul>
+            <p class="ai-guide__warn"><strong>老師開放前：</strong>Anthropic 要求提供給未成年人使用的服務，要告知對方正在使用 AI，並遵守當地的兒少與個資規定。這份說明是草稿，請先依學校程序確認，需要時取得家長同意。</p>
+        </section>
+
+        <section class="teacher-prep__card" aria-labelledby="source-title">
+            <h2 id="source-title">官方資料</h2>
+            <p>價格、模型和畫面名稱會變動。以下內容查證於 2026 年 12 月 25 日，設定前請以官方頁面為準。</p>
+            <ul>
+                <li>Claude：<a href="https://platform.claude.com/docs/en/get-api-key" target="_blank" rel="noopener">建立金鑰</a>、<a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">價格</a>、<a href="https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans" target="_blank" rel="noopener">方案附的 API 額度</a>、<a href="https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors" target="_blank" rel="noopener">未成年人使用規範</a>、<a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" target="_blank" rel="noopener">資料是否用於訓練</a></li>
+                <li>Gemini：<a href="https://ai.google.dev/gemini-api/docs/api-key" target="_blank" rel="noopener">建立金鑰</a>、<a href="https://ai.google.dev/gemini-api/docs/billing" target="_blank" rel="noopener">計費設定</a>、<a href="https://aistudio.google.com/docs/pricing" target="_blank" rel="noopener">價格</a>、<a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">使用條款</a></li>
+                <li>Google Apps Script：<a href="https://developers.google.com/apps-script/guides/web" target="_blank" rel="noopener">網頁應用程式</a>、<a href="https://developers.google.com/apps-script/guides/services/quotas" target="_blank" rel="noopener">用量限制</a></li>
+            </ul>
+        </section>
+    </main>
+
+    <footer class="home-footer"><div class="home-wrap">115 學年度資訊科技課程教材 V-2｜<a href="teacher-resources.html">教師備課</a></div></footer>
+</body>
+</html>
