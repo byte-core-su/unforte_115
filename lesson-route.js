@@ -181,6 +181,7 @@
       <div class="lesson-book__viewport" role="region" aria-label="教材內頁">
         <div class="lesson-book__surface"></div><div data-book-spacer aria-hidden="true"></div>
       </div>
+      <button type="button" class="lesson-book__below" data-book-more-below hidden>下面還有內容，按這裡看下一頁 <span aria-hidden="true">↓</span></button>
       <footer class="lesson-book__footer">
         <details class="lesson-book__assistant">
           <summary><span class="lesson-book__sprite" aria-hidden="true"></span><span>小助手</span></summary>
@@ -221,6 +222,7 @@
     const directFlow = book.querySelector('[data-book-flow]');
     const previous = book.querySelector('[data-book-prev]');
     const next = book.querySelector('[data-book-next]');
+    const below = book.querySelector('[data-book-more-below]');
     const taskButton = book.querySelector('[data-book-task]');
     const counter = book.querySelector('[data-book-page]');
     const energy = book.querySelector('[data-book-energy]');
@@ -234,6 +236,10 @@
 
     const indivisible = '[data-book-unit], .block-program, #learning-guide-heading, h1, h2, h3, h4, h5, p, label, button, summary, svg, img, video, iframe, canvas, pre, li:not(.block-program__c), tr';
     const panels = '.lesson-route, .learning-guide__card, .learning-guide__item, .lesson-preview, .lesson-question, .lesson-next-case, .lesson-route__response, .lesson-route__requirements, .curriculum-lab__card, .curriculum-lab__result, .adaptive-practice__card, .sim-window, article, section, details, fieldset, form, table, [class*="rounded"][class*="border"]';
+    const belowHeight = 44; // 頁底「下面還有內容」那一列預留的高度。
+    // 有外框或底色的方框看起來是一整塊，放得進一頁時不從中間切開。
+    const isBox = style => (parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderBottomWidth) > 0) ||
+      (parseFloat(style.borderTopLeftRadius) > 0 && style.backgroundColor !== 'rgba(0, 0, 0, 0)');
     let pages = [{ start: 0, end: 0 }];
     let page = 0;
     let size = 1;
@@ -258,6 +264,10 @@
       viewport.style.setProperty('--book-clip', `${Math.max(0, size - (end - start))}px`);
       previous.disabled = page === 0;
       next.disabled = previewPending || page === pages.length - 1;
+      const more = !next.disabled;
+      book.toggleAttribute('data-book-has-more', more);
+      // 內容占滿整頁時不蓋住內容，只靠頁尾變色的「本步下一頁」提醒。
+      below.hidden = !more || size - (end - start) < belowHeight - 2;
       next.title = previewPending ? '請先播放並看完範例' : '本步下一頁';
       const label = `${page + 1} / ${pages.length}`;
       if (counter.textContent !== label) counter.textContent = label;
@@ -287,12 +297,11 @@
         if (style.visibility === 'hidden' || style.position === 'absolute' || style.position === 'fixed') return;
         if (element.matches('details:not([open])')) {
           const summary = element.querySelector(':scope > summary');
-          if (summary) collect(summary);
-          return;
+          if (summary && !isBox(style)) { collect(summary); return; }
         }
         const bounds = element.getBoundingClientRect();
         const children = [...element.children];
-        if (element.matches(indivisible) || (element.matches(panels) && bounds.height <= size - 12) || !children.length) {
+        if (element.matches(indivisible) || ((element.matches(panels) || isBox(style)) && bounds.height <= size - 12) || element.matches('details:not([open])') || !children.length) {
           if (bounds.height > 0) blocks.push({
             start: Math.max(0, bounds.top - rect.top),
             end: bounds.bottom - rect.top,
@@ -303,7 +312,16 @@
         }
       }
       [...content.children].forEach(collect);
-      pages = previewPending ? [{ start: 0, end: length }] : packBookPages(blocks, size - 8).map(({ start, end }, index, spreads) => ({
+      // 一頁放得下就用滿；要分頁時，每頁底部留一列給「下面還有內容」。
+      const pack = height => packBookPages(blocks.map(block => ({ ...block })), height);
+      const whole = pack(size - 8);
+      const room = size - belowHeight - 8;
+      if (whole.length > 1) {
+        // 第一頁從最上緣開始顯示，留白也要算進高度。
+        const first = blocks.reduce((top, block) => block.start < top.start ? block : top);
+        if (first.end <= room) first.start = 0;
+      }
+      pages = previewPending ? [{ start: 0, end: length }] : (whole.length > 1 ? pack(room) : whole).map(({ start, end }, index, spreads) => ({
         start: Math.max(0, Math.ceil(spreads[index - 1]?.end ?? 0), Math.floor(start - 4)),
         end: Math.min(Math.floor(spreads[index + 1]?.start ?? length), Math.ceil(end + 4))
       }));
@@ -340,6 +358,7 @@
     }
     previous.addEventListener('click', () => turn(-1));
     next.addEventListener('click', () => turn(1));
+    below.addEventListener('click', () => { viewport.focus({ preventScroll: true }); turn(1); });
     taskButton.addEventListener('click', () => taskAction?.());
     book.addEventListener('click', event => {
       if (assistant.open && !assistant.contains(event.target)) assistant.open = false;

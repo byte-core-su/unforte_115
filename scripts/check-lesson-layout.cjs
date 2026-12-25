@@ -53,6 +53,46 @@ async function place(page, selector) {
   await frame(page);
 }
 
+// 逐頁翻過去：放得進一頁的方框不能被頁緣切開；還有下一頁時，頁底或頁尾要看得出來。
+async function wholeBoxes(page) {
+  const next = page.locator('[data-book-next]');
+  for (let turn = 0; turn < 12; turn++) {
+    const problems = await page.evaluate(() => {
+      const viewport = document.querySelector('.lesson-book__viewport');
+      const bounds = viewport.getBoundingClientRect();
+      const bottom = bounds.bottom - (parseFloat(viewport.style.getPropertyValue('--book-clip')) || 0);
+      const found = [];
+      // 收合的內容，以及自己能捲動的區塊裡面，不算被頁緣切開。
+      const scrollsInside = element => {
+        for (let parent = element.parentElement; parent !== viewport; parent = parent.parentElement) {
+          if (getComputedStyle(parent).overflowY !== 'visible') return true;
+        }
+        return false;
+      };
+      if (!viewport.hasAttribute('data-book-scroll')) for (const element of viewport.querySelectorAll('*')) {
+        const box = element.getBoundingClientRect();
+        if (box.height < 24 || box.width < 60 || box.height > bounds.height - 24 || element.closest('svg, [data-program-canvas]')) continue;
+        const style = getComputedStyle(element);
+        if (style.visibility === 'hidden' || ['absolute', 'fixed'].includes(style.position) || !element.checkVisibility() || scrollsInside(element)) continue;
+        const framed = (parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderBottomWidth) > 0) ||
+          (parseFloat(style.borderTopLeftRadius) > 0 && style.backgroundColor !== 'rgba(0, 0, 0, 0)');
+        const cut = (box.top < bottom - 3 && box.bottom > bottom + 3) || (box.top < bounds.top - 3 && box.bottom > bounds.top + 3);
+        if (framed && cut) found.push(`方框被頁緣切開 ${element.className || element.tagName}`);
+      }
+      const button = document.querySelector('[data-book-next]');
+      const book = document.querySelector('.lesson-book');
+      if (!button.disabled && !book.hasAttribute('data-book-has-more')) found.push('還有下一頁卻沒有提示');
+      const below = document.querySelector('[data-book-more-below]');
+      if (below.getClientRects().length && below.getBoundingClientRect().top < bottom - 1) found.push('「下面還有內容」蓋住教材');
+      return found;
+    });
+    assert.deepEqual(problems, []);
+    if (!await next.isVisible() || await next.isDisabled()) return;
+    await next.click();
+    await frame(page);
+  }
+}
+
 async function onPage(page, selectors) {
   const outside = await page.evaluate(({ viewport, selectors }) => {
     const bounds = document.querySelector(viewport).getBoundingClientRect();
@@ -386,6 +426,7 @@ async function inspect(browser, origin, size, cases, fail, useAssets) {
         await page.evaluate(() => document.fonts.ready.then(() => true));
         await frame(page);
         await check(page);
+        await wholeBoxes(page);
         assert.equal(errors.length, 0, '頁面腳本執行失敗');
       } catch (error) {
         await fail(page, entry, size, name, error, errors);
