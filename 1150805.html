@@ -21,10 +21,8 @@
     <script src="course-scenarios.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>洗牌與相鄰比較排序｜資訊科技課程</title>
-    <!-- 引入 Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Lucide Icons -->
-    <script src="https://unpkg.com/lucide@1.72.0"></script>
+    <script src="lucide-1.72.0.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
         body { font-family: 'Noto Sans TC', sans-serif; background-color: #F8F9FA; color: #333333; }
@@ -41,6 +39,7 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
     </style>
     <link rel="stylesheet" href="site-theme.css">
+    <link rel="stylesheet" href="lesson-tailwind.css">
 </head>
 <body class="antialiased selection:bg-cyan-100 selection:text-cyan-900">
 
@@ -897,7 +896,7 @@
                                     <h3 id="route-deal-cards" class="text-xl font-bold text-slate-800">進階挑戰：發放手牌 (分牌邏輯)</h3>
                                 </div>
                                 <p class="text-slate-600 mb-6 bg-indigo-50 p-4 rounded-xl border border-indigo-100 font-medium leading-relaxed">
-                                    在 中開發撲克牌遊戲時，我們最常用<strong>「造型編號」</strong>來顯示牌面。因此，陣列裡只需要儲存 1 到 52 的數字！<br>
+                                    開發撲克牌遊戲時，我們最常用<strong>「造型編號」</strong>來顯示牌面。因此，陣列裡只需要儲存 1 到 52 的數字！<br>
                                     現在牌已經洗好了，請試著把「洗牌」清單裡的前 13 張牌發放到玩家手上的「分牌」清單中。
                                 </p>
                                 

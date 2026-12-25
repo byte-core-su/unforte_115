@@ -6,6 +6,7 @@ const CourseScenarios = require('../course-scenarios.js');
 
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const readLesson = page => read(page) + (page === '1150801.html' ? read('list-lesson.jsx') : '');
 const catalog = { window: {} };
 vm.runInNewContext(read('lesson-assessments.js'), catalog);
 vm.runInNewContext(read('lesson-labels.js'), catalog);
@@ -37,7 +38,7 @@ new vm.Script(read('lesson-route.js'), { filename: 'lesson-route.js' });
 }
 
 for (const page of pages) {
-  const html = read(page);
+  const html = readLesson(page);
   const assessments = html.indexOf('src="lesson-assessments.js"');
   const guide = html.indexOf('src="learning-guides.js"');
   const engine = html.indexOf('src="lesson-route.js"');
@@ -63,7 +64,7 @@ for (const page of pages) {
   assert.ok(started, `${page} should start a learning route`);
   assert.equal(started.lesson.id, page);
   assert.equal(started.lesson.title, catalog.window.LessonAssessments[page].title);
-  const { steps, references = [], program, extraPrograms, next, teacherFinish } = started;
+  const { steps, teacherOnly = [], program, extraPrograms, next, teacherFinish } = started;
   for (const id of retiredAssembly[page] || []) {
     const index = html.indexOf(`id="${id}"`);
     assert.ok(index >= 0 && html.slice(Math.max(0, index - 480), index).includes('hidden data-retired-assembly'),
@@ -78,15 +79,8 @@ for (const page of pages) {
   assert.equal(steps[0].anchors[0], '#learning-guide');
   assert.equal(steps[0].checks, undefined, `${page}: introduction has no completion checklist`);
   const { entry } = steps[0];
-  if (page === '1150801.html') {
-    const { tool, chip, pack } = CourseScenarios.active.inventory.items;
-    assert.deepEqual(Array.from(entry.items), [tool.label, chip.label, pack.label]);
-    assert.ok([0, 1].includes(entry.correct), "only an earlier list entry may be requested");
-    assert.equal(entry.choices, undefined);
-  } else {
-    assert.equal(entry, undefined, `${page}: students can start directly`);
-  }
-  assert.deepEqual(Array.from(steps.slice(-2), step => step.title), page === '1150802.html' ? ['彈奏挑戰', '離堂任務'] : ['進階挑戰', '離堂任務'], `${page} should end with the challenge and the exit task`);
+  assert.equal(entry, undefined, `${page}: every lesson starts the same way`);
+  assert.deepEqual(Array.from(steps.slice(-2), step => step.title), ['進階挑戰', '離堂任務'], `${page} should end with the challenge and the exit task`);
   assert.ok(steps.filter(step => step.response).every(step => step.answerFormat), `${page}: written responses state what belongs in the answer`);
   assert.ok(program?.cases.length && steps.some(step => step.anchors.includes('#block-program')), `${page} should include the simulator step`);
   assert.ok(program.flow?.length >= 3, `${page}: the simulator has a flowchart`);
@@ -108,8 +102,6 @@ for (const page of pages) {
   } else {
     assert.equal(steps[secondPeriod].anchors.includes('#block-program'), !['1150701.html', '1150803.html'].includes(page));
   }
-  const firstOptional = steps.findIndex(step => step.optional);
-  if (firstOptional >= 0) assert.ok(steps.slice(firstOptional, -1).every(step => step.optional), `${page}: extensions follow required activities`);
   if (page === '1150702.html') {
     for (const [index, id, label] of [[1, 'seq', '開始平均數實作'], [2, 'sel', '開始及格判斷實作'], [3, 'rep', '開始累加實作']]) {
       const step = steps[index];
@@ -170,8 +162,7 @@ for (const page of pages) {
       'the program excerpt stays with both answer fields when the book paginates');
     assert.match(questionPanel, /<details[^>]*>[\s\S]*?id="route-music-pseudocode"[\s\S]*?id="route-music-blocks"[\s\S]*?<\/details>/);
     assert.equal(steps[2], lessonProgram);
-    assert.equal(steps[3].title, '錄音與素材判斷');
-    assert.match(lessonProgram.activity.selector, /data-program-two-runs/);
+    assert.equal(steps[3].title, '進階挑戰｜錄音與素材判斷');
   }
   if (page === '1150803.html') {
     assert.equal(steps[4], lessonProgram);
@@ -191,13 +182,13 @@ for (const page of pages) {
   assert.doesNotMatch(html, /scratch\.mit\.edu|href="[^"]*\.sb3/i);
   const practice = steps.find(step => step.title === '進階挑戰');
   assert.ok(!practice.optional, `${page}: the challenge is required`);
-  assert.deepEqual(Array.from(steps.filter(step => step.optional), step => step.title), page === '1150802.html' ? ['彈奏挑戰'] : [], `${page}: only the recording activity can be skipped`);
+  assert.deepEqual(Array.from(steps.filter(step => step.optional), step => step.title), [], `${page}: no step can be skipped`);
   for (const step of steps.filter(step => step.response)) assert.ok(step.fill?.check && step.fill.parts.some(part => part.id), `${page} / ${step.title}: written answers are checked`);
   assert.equal(practice.activity.selector, '#adaptive-practice[data-lesson-activity]');
   assert.ok(!steps.at(-1).optional, `${page}: submission is the last required step`);
   assert.ok(steps.at(-1).submission && steps.at(-1).response, `${page}: exit requires an answer and submission confirmation`);
   const referenceIds = [...html.matchAll(/<details id="(route-lesson-(?:objectives|key-points))"/g)].map(([, id]) => `#${id}`);
-  assert.deepEqual(Array.from(references), referenceIds, `${page}: lesson references belong in the header`);
+  assert.deepEqual(Array.from(teacherOnly).filter(locator => typeof locator === 'string'), referenceIds, `${page}: extra notes stay in teacher mode`);
   assert.ok(steps.every(step => (step.anchors || []).every(anchor => !referenceIds.includes(anchor))), `${page}: references should remain available during each step`);
   for (const step of steps.slice(1)) {
     assert.ok(step.todo && step.todo.length > 8, `${page} / ${step.title}: needs a clear instruction`);

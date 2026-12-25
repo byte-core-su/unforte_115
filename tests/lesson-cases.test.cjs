@@ -72,7 +72,24 @@ test('block diagnostic highlights questions, seals every solution, and still sco
   const current = vm.runInNewContext('currentQuizQuestions[0]', context);
   const valid = await Promise.all(current.options.map(({ slot }) => verifier.verify(current.seal, slot)));
   await Promise.all([context.selectAnswer(valid.indexOf(true)), context.selectAnswer(valid.indexOf(true))]);
-  assert.equal(get('quiz-score').textContent, 10);
+  assert.equal(vm.runInNewContext('currentScore', context), 1);
+});
+
+test('block diagnostic keeps the question open until the right block is chosen', async () => {
+  const { context, get } = loadLesson('1150701.html');
+  const options = [];
+  const container = get('quiz-options-container');
+  container.appendChild = button => options.push(button);
+  container.querySelectorAll = () => options.slice(-4);
+  context.startQuiz();
+  const current = vm.runInNewContext('currentQuizQuestions[0]', context);
+  const valid = await Promise.all(current.options.map(({ slot }) => context.window.QuizVerification.verify(current.seal, slot)));
+  await context.selectAnswer(valid.indexOf(false));
+  assert.match(get('quiz-check-status').textContent, /再想想/);
+  assert.equal(vm.runInNewContext('currentQIndex', context), 0);
+  await context.selectAnswer(valid.indexOf(true));
+  assert.equal(vm.runInNewContext('currentScore', context), 0, '第二次才答對不計入第一次答對');
+  assert.equal(get('quiz-check-status').textContent, '');
 });
 
 {

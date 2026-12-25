@@ -23,21 +23,14 @@
   ];
   const activity = (selector, pending, criteria) => ({ selector, pending, criteria });
   const achieved = (selector, pending, criteria) => activity(`${selector}[data-lesson-activity]`, pending, criteria);
-  const countAt = (selector, name, max) => Math.min(max, Number(document.querySelector(selector)?.getAttribute(name)) || 0);
-  function programActivity(root = '#block-program', minimum = 0, runLabel = '') {
-    const compared = `${root}[data-program-passed]`;
-    const runMarker = minimum === 2 ? 'data-program-two-runs' : 'data-program-three-runs';
+  // 積木實作的共同標準：先執行看到畫面，再讓全部預設測試通過。
+  function programActivity(root = '#block-program') {
     const nextAction = () => document.querySelector(`${root} [data-program-next]`)?.textContent?.trim() ||
       '組裝程式並執行本組，再按「比對檢查」。';
-    const milestones = [milestone(`${root}[data-program-trial]`, '按「執行本組」，看目前的程式跑出什麼結果', nextAction)];
-    if (minimum) {
-      milestones.push(milestone(`${root}[${runMarker}]`,
-        () => `${runLabel}（${countAt(root, 'data-program-successful-runs', minimum)}／${minimum} 組通過）`,
-        () => countAt(root, 'data-program-successful-runs', minimum) === 0 ? nextAction() :
-          '更換測試資料，再按「執行本組」。只計入輸入不同且執行通過的測試資料。'));
-    }
-    milestones.push(milestone(compared, '用目前組裝的程式按「比對檢查」，讓預設測試全部通過', nextAction));
-    return activity(compared + (minimum ? `[${runMarker}]` : ''), nextAction, milestones);
+    return activity(`${root}[data-program-passed]`, nextAction, [
+      milestone(`${root}[data-program-trial]`, '按「執行本組」，看目前的程式跑出什麼結果', nextAction),
+      milestone(`${root}[data-program-passed]`, '用目前組裝的程式按「比對檢查」，讓預設測試全部通過', nextAction)
+    ]);
   }
   const exitAnswers = {
     '1150701.html': ['選一塊積木。它[[何時執行]]，會[[改變什麼]]？', '我選＿＿積木。它在＿＿時執行，執行後＿＿會改變。'],
@@ -185,20 +178,11 @@
           : v.less !== 6 ? no('less', '每取出一件，清單就會少一項。') : null
   };
 
-  const intro = (extra, warmup) => ({
+  const intro = () => ({
     title: '認識任務',
-    anchors: ['#learning-guide', ...extra],
-    entry: warmup,
-    todo: warmup ? '登記一筆新資料，看變數和清單怎麼變，再依項次找回一筆舊資料。' : '看完今天的任務和繳交項目，就可以開始。'
+    anchors: ['#learning-guide'],
+    todo: '看完今天的任務和繳交項目，就可以開始。'
   });
-
-  function listWarmup() {
-    const { items, registrationExample } = window.CourseScenarios.active.inventory;
-    return {
-      items: registrationExample.map(key => items[key].label),
-      correct: Math.floor(Math.random() * 2)
-    };
-  }
   const program = step => ({
     title: '積木實作｜自由組裝',
     anchors: ['#block-program'],
@@ -225,15 +209,20 @@
     checks: [guide.successCriteria || '已依老師說明檢查成果'],
     hints: ['有積木程式時，可回到實作步驟[[複製程式與試跑紀錄]]，再貼到作業。']
   });
-  // 進階挑戰排在必做活動後面；只有需要自備錄音的活動維持選做。
-  const route = (introExtra, middle, { warmup } = {}) => {
+  // 12 課都是同樣的四階段，每一步都必做，也都要通過檢查才能往下。
+  // 標準寫在 UNIT_AUTHORING_GUIDE.md，由 tests/lesson-standard.test.cjs 逐課核對。
+  const stages = ['探索', '實作', '挑戰', '離堂'];
+  const route = middle => {
     const steps = [
-      intro(introExtra, warmup), ...middle.filter(step => !step.optional && !step.challenge),
-      ...middle.filter(step => step.challenge), practice(), ...middle.filter(step => step.optional), exit()
+      intro(), ...middle.filter(step => !step.challenge),
+      ...middle.filter(step => step.challenge), practice(), exit()
     ];
+    const isProgram = step => step.anchors?.length === 1 && /^#(.+-)?block-program$/.test(step.anchors[0]);
+    const firstProgram = steps.findIndex(isProgram), lastProgram = steps.findLastIndex(isProgram);
+    const stageOf = index => index === 0 ? 0 : index < firstProgram ? 1 : index <= lastProgram ? 2 : index < steps.length - 1 ? 3 : 4;
     const plannedStart = steps.findIndex(step => step.secondPeriod);
     const secondPeriod = plannedStart >= 0 ? plannedStart : steps.findIndex(step => step.anchors?.includes('#block-program'));
-    return steps.map((step, index) => ({ ...step, period: index < secondPeriod ? 1 : 2 }));
+    return steps.map((step, index) => ({ ...step, period: index < secondPeriod ? 1 : 2, stage: stageOf(index), stageName: stages[stageOf(index) - 1] || '' }));
   };
   function structure(name, title, { runs, demoTodo, pending, practiceTitle, nextLabel, practiceTodo, checks, hints }) {
     const simulator = `#${name}-block-program`;
@@ -284,25 +273,25 @@
 
 
   const routes = {
-    '1150701.html': route([], [
+    '1150701.html': route([
       { title: '積木大考驗', anchors: [{ up: '#route-scratch-diagnostic' }],
         taskActions: [press('#quiz-start-screen button', { label: '開始測驗' }), go('前往本題', '#quiz-question-text')],
-        activity: achieved('#quiz-result-screen', '先完成 10 題，看完作答結果。'),
-        todo: '按「開始測驗」完成 [[10 題積木診斷]]，看完結果。',
-        checks: ['完成 10 題並看完結果', '選一塊積木，寫下何時執行、會改變什麼'],
-        hints: ['先看積木顏色：[[黃色是事件]]、[[藍色是動作]]、橘色是控制、紫色是外觀、橘紅色是變數。', '答錯沒關係，[[診斷是用來找起點]]，不影響進入下一課。'] },
+        activity: achieved('#quiz-result-screen', '10 題都要答對。答錯可以再選一次。'),
+        todo: '按「開始測驗」完成 [[10 題積木診斷]]。答錯就再選一次，答對才會進入下一題。',
+        checks: ['10 題都答對，並看完結果', '選一塊積木，寫下何時執行、會改變什麼'],
+        hints: ['先看積木顏色：[[黃色是事件]]、[[藍色是動作]]、橘色是控制、紫色是外觀、橘紅色是變數。', '答錯沒關係，[[同一題可以再選]]。分數只是幫你找起點，不影響進入下一步。'] },
       program({ title: '綠旗小程式｜自由組裝',
         todo: '在模擬器排好事件和動作積木，執行後確認角色往前移動。',
         checks: ['執行後角色移動 10 點', '能說出哪塊積木讓程式開始'],
         hints: ['從黃色「[[當綠旗被點擊]]」開始，下面接藍色「[[移動 10 點]]」。'] }),
-      { title: '資訊使用判斷', anchors: ['#curriculum-lab'], secondPeriod: true,
+      { title: '進階挑戰｜資訊使用判斷', replaces: '資訊使用判斷', anchors: ['#curriculum-lab'], secondPeriod: true, challenge: true,
         taskActions: quizActions,
         activity: achieved('#curriculum-lab', '依序完成三個情境，每題答對後才能繼續。'),
         todo: `每次看一個情境，選一個做法後按「${labels.checkJudgment}」。`,
         checks: ['三題都檢查過，並讀完每題的原因'],
         hints: ['想一想：這樣做會不會讓別人知道你的[[真實姓名、帳號或密碼]]？', '網路上的圖片、音樂要[[先確認授權]]；看不出來就改用可使用的素材。'] }
     ]),
-    '1150702.html': route([], [
+    '1150702.html': route([
       structure('seq', '循序結構', {
         runs: '#seq-out[data-lesson-activity]',
         demoTodo: '先預測[[平均數]]，再計算核對。完成 [[IPO 配對]]後排好流程圖，接著開始平均數實作。',
@@ -335,7 +324,7 @@
         checks: ['已組合三種結構並測過兩組資料', '選一段分支或迴圈，記下預測與實際結果；結果不同時，找出第一個造成差異的積木'],
         hints: ['先把數字和總和歸零。每一輪讓數字加 1，再將總和設為「[[原來的總和 ＋ 目前的數字]]」。重複 N 次後，用[[總和 ÷ N]] 算平均。'] })
     ]),
-    '1150703.html': route([], [
+    '1150703.html': route([
       { title: '畫三角形、五邊形與修正', anchors: [{ up: '#route-polygon' }],
         enter: () => window.startPolygonTasks?.(),
         taskActions: [
@@ -377,12 +366,11 @@
       program({
         title: '積木實作｜公式與變數',
         startLabel: '用變數寫通用程式',
-        activity: programActivity('#block-program', 2, '用兩種不同邊數驗證通用程式'),
         todo: '新增「[[邊數]]」和「[[每次轉角]]」。讀入邊數，用剛才的公式算角度，再用同一組積木試畫不同圖形。',
         checks: ['兩種不同邊數都試跑成功', '三角形、五邊形與七邊形的預設測試都通過'],
         hints: ['先讀入[[邊數]]，再把每次轉角設為[[360 ÷ 邊數]]。迴圈每次移動一段並右轉這個角度。'] })
     ]),
-    '1150704.html': route([], [
+    '1150704.html': route([
       { title: '預測螺旋的移動點數', anchors: ['#route-spiral-prediction'],
         taskActions: drawingActions('spiral', '#spiral-run', '啟動螺旋繪圖'),
         activity: achieved('#spiral-feedback', '畫過示範和新題，再答對新題的移動點數。', [
@@ -403,7 +391,7 @@
         checks: ['螺旋作品完成', '追蹤表寫出前三圈的變數值', '說得出更新積木換位置後的差異'],
         hints: ['[[長度]]每輪都會更新。角度與次數可以在這一次試跑中用固定數字。從結果抄下[[前三輪移動長度]]。'] })
     ]),
-    '1150705.html': route([], [
+    '1150705.html': route([
       { title: '換參數畫曼陀羅', anchors: [{ up: '#route-mandala-parameters' }],
         taskActions: drawingActions('mandala', '#mandala-run', '執行繪圖'),
         activity: achieved('#mandala-feedback', '畫完兩組不同參數的圖形，並答對新題的總邊數。', [
@@ -432,7 +420,7 @@
         checks: ['兩組不同設定的圖形完成', '寫出迴圈或變數如何控制圖形'],
         hints: ['沿用上一課的正多邊形畫法。[[邊數 N]]和[[圖形數 X]]是兩筆可更換的輸入，同一組設定在單次繪圖時固定。'] })
     ]),
-    '1150706.html': route([{ up: '#defense-briefing-title' }], [
+    '1150706.html': route([
       { title: '資料分析', anchors: ['#curriculum-lab'],
         taskActions: [
           press('#g7-data-new', { focus: '#g7-data-query', when: '#curriculum-lab[data-task-state="retry"]' }),
@@ -444,12 +432,11 @@
         checks: ['正確預測有效又最省資源的一組', '能說出平均資源消耗怎麼算'],
         hints: ['[[先刪掉擋不住的組]]，再從剩下的比消耗量。', '消耗量＝[[圖形數 × 筆跡寬度]]。'] },
       program({
-        activity: programActivity('#block-program', 3, '用三組不同的防禦網參數分別執行'),
         todo: '建立「畫防禦網」函式與 [[3 個參數：邊數、圖形數、筆跡寬度]]，組好定義，再由主程式讀值、呼叫及回報。用同一測試點試三組設定，選最省的一組並重測，複製試跑紀錄。',
         checks: ['作品能一鍵啟動', '三組測試表完成，並修正重測一次', '能用 60 秒說明作品'],
         hints: ['先設定參數，再繪圖，最後用[[同一個測試點]]比較各組結果。'] })
     ]),
-    '1150801.html': route([], [
+    '1150801.html': route([
       { title: '清單操作任務', anchors: ['#route-list-missions'],
         taskActions: [
           press('#route-list-missions [data-list-next]'),
@@ -481,8 +468,8 @@
         todo: '記下前面四種清單操作的結果，再在模擬器排好搜尋積木，分別測找到和找不到。',
         checks: ['有四種操作的前後對照', '搜尋程式能執行，兩筆紀錄都寫出在哪裡停和為什麼'],
         hints: ['從第 1 項開始比，[[找到或比完才停止]]。'] })
-    ], { warmup: page === '1150801.html' ? listWarmup() : undefined }),
-    '1150802.html': route([], [
+    ]),
+    '1150802.html': route([
       { title: '讀懂清單點播', anchors: ['#melody-index-check', { up: '#route-song-library' }, { up: '#song-title' }],
         parts: [
           { title: '讀懂音符程式', todo: '對照上方的〈小星星〉範例。第 1 題填[[起始位置]]，第 2 題依[[本題播完的音符數]]填下一個位置。',
@@ -499,24 +486,18 @@
         todo: '播放一首曲目時，對照積木與清單亮起的位置。記下前四個音，再寫出「第幾個音」怎麼變。',
         checks: ['完整播放一首，按順序記下前四個音', '說得出「第幾個音」怎麼決定讀哪一項'],
         hints: ['「[[第幾個音 改變 1]]」讓下一圈讀下一項。'] },
-      { title: '彈奏挑戰', anchors: [{ up: '#route-audio-comparison' }], optional: true,
-        activity: achieved('#route-audio-comparison', '試著上傳自己的短錄音，執行一次比對。'),
-        todo: '選一段自己的短錄音，和原曲比對。請選沒有他人聲音或個資的檔案。',
-        checks: ['完成一次比對，並看懂結果'],
-        hints: ['結果會[[受雜音影響]]，只是練習回饋，不是評分。'] },
       program({
-        activity: programActivity('#block-program', 2, '換成兩個不同的第 3 個音，各執行一次'),
         todo: '排好積木，按「執行本組」播放短旋律。改掉[[第 3 個音]]再執行一次，比較差異，最後按「比對檢查」。',
         checks: ['短旋律能依序播放', '改動一項後，說得出聽到的差異', '寫好索引對照表（第幾項＝哪個音）'],
         hints: ['第一項的索引是 1。改第 3 個音時，[[記下原本和改後的數值]]。'] }),
-      { title: '錄音與素材判斷', anchors: ['#curriculum-lab'],
+      { title: '進階挑戰｜錄音與素材判斷', replaces: '錄音與素材判斷', anchors: ['#curriculum-lab'], challenge: true,
         taskActions: quizActions,
         activity: achieved('#curriculum-lab', '依序完成兩個情境，每題答對後才能繼續。'),
         todo: `每個情境選一個做法，按「${labels.checkJudgment}」。`,
         checks: ['每題都檢查過，並讀完原因'],
         hints: ['分享錄音前想一想：裡面有沒有[[別人的聲音或個資]]？', '現成的旋律或音檔要[[先確認授權]]。'] }
     ]),
-    '1150803.html': route([], [
+    '1150803.html': route([
       { title: '暖身：變數累加', anchors: [{ up: '#route-accumulator-warmup' }],
         focusTarget: '#accumulator-warmup:is([data-task-state="answer"], [data-task-state="verify"]) #warmup-question, #accumulator-warmup:is([data-task-state="run"], [data-task-state="complete"]) #warm-results-heading',
         taskActions: [
@@ -557,7 +538,7 @@
         checks: ['總和與平均正確', '單筆資料結果正確', '空清單時程式不會出錯（有先判斷）'],
         hints: ['算平均前先判斷「[[清單的長度 ＝ 0]]」，成立就說明沒有資料並停止程式。'] })
     ]),
-    '1150804.html': route([], [
+    '1150804.html': route([
       { title: '抽籤模擬器', anchors: [{ up: '#route-draw-simulator' }],
         taskActions: [
           go('填寫抽中座號的項次', '#draw-delete-position'),
@@ -574,16 +555,14 @@
             '按「抽出 1 名隊員」，找到座號目前的項次，填好後按「核對並刪除」。'))
         ]),
         todo: draw.preview,
-        questions: { before: draw.questions.before, during: draw.questions.during },
         checks: ['抽完 4 輪，且每輪都驗證過清單項次', '看得出座號和項次的差別，也核對了兩份清單的人數'],
         hints: ['抽到的人[[如果不刪掉]]，下一次可能又被抽到。'] },
       program({
         todo: draw.practice,
-        questions: { after: draw.questions.after },
         checks: [drawLesson.successCriteria],
         hints: ['隨機範圍要用「[[1 到 清單的長度]]」，不要寫死 30。'] })
     ]),
-    '1150805.html': route([], [
+    '1150805.html': route([
       { title: '洗牌與排序挑戰', anchors: ['#curriculum-lab'],
         todo: '先判斷洗牌結果，再動手寫洗牌程式，最後練習相鄰比較排序。',
         parts: [
@@ -608,7 +587,7 @@
         checks: ['排序程式能執行，並有比較與交換紀錄', '洗牌和排序前後，每個數值出現的次數都相同'],
         hints: ['[[前項比後項大才交換]]。比對[[各數值各有幾筆]]，例如原來有兩個 3，處理後也要有兩個 3。'] })
     ]),
-    '1150806.html': route([], [
+    '1150806.html': route([
       { title: '觀察對決的分工', anchors: [{ up: '#route-duel-simulator' }, { up: '#route-duel-program' }],
         parts: [
           { title: '執行一次對決', todo: '完成整備和對決，觀察結算時兩隊各有哪些裝備。',
@@ -641,15 +620,15 @@
 
   const next = guide.next ? { href: guide.next, label: '前往下一單元' } : null;
   const teacherFinish = guide.overview ? { href: guide.overview, label: '回到課程總覽' } : null;
-  const objectives = '#route-lesson-objectives';
-  const keyPoints = '#route-lesson-key-points';
-  const references = {
-    '1150801.html': [objectives],
-    '1150802.html': [objectives],
-    '1150803.html': [objectives, keyPoints],
-    '1150804.html': [keyPoints],
-    '1150805.html': [objectives, keyPoints],
-    '1150806.html': [objectives, keyPoints]
+  // 不屬於四階段的補充內容。學生路線不顯示，讓每課的起點與流程都相同。
+  const teacherOnly = {
+    '1150706.html': [{ up: '#defense-briefing-title' }],
+    '1150801.html': ['#route-lesson-objectives'],
+    '1150802.html': ['#route-lesson-objectives', { up: '#route-audio-comparison' }],
+    '1150803.html': ['#route-lesson-objectives', '#route-lesson-key-points'],
+    '1150804.html': ['#route-lesson-key-points'],
+    '1150805.html': ['#route-lesson-objectives', '#route-lesson-key-points'],
+    '1150806.html': ['#route-lesson-objectives', '#route-lesson-key-points']
   };
 
   window.LessonRoutes = routes;
@@ -661,6 +640,6 @@
   const extraPrograms = Object.fromEntries((practiceIds[page] || []).map(id => [id, window.BlockProgramPractice?.[id]]));
   if (routes[page] && window.LessonRoute) window.LessonRoute.start({
     lesson: { id: page, title: window.LessonAssessments[page].title },
-    steps: routes[page], references: references[page], program: window.BlockProgramTasks?.[page], freeAssembly: true, extraPrograms, next, teacherFinish
+    steps: routes[page], teacherOnly: teacherOnly[page], program: window.BlockProgramTasks?.[page], freeAssembly: true, extraPrograms, next, teacherFinish
   });
 })();

@@ -24,7 +24,7 @@ test('lessons retain their previous, next and overview navigation', () => {
   const engine = fs.readFileSync(path.join(root, 'lesson-route.js'), 'utf8');
   assert.match(engine, /data-course-direction="next"/);
   for (const item of modules) {
-    const html = fs.readFileSync(path.join(root, item.entry), 'utf8');
+    const html = fs.readFileSync(path.join(root, item.entry), 'utf8') + (item.id === 'g8-01' ? fs.readFileSync(path.join(root, 'list-lesson.jsx'), 'utf8') : '');
     assert.match(html, /data-course-direction="outline"/);
     const next = modules.find(candidate => candidate.grade === item.grade && candidate.lesson === item.lesson + 1);
     if (next) assert.ok(html.includes(`data-course-direction="next" href="${next.entry}"`), item.id);

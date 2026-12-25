@@ -713,10 +713,14 @@
       } });
     }
 
+    let teacherRegions = []; // 只有教師示範的「全部展開」才看得到，學生路線不使用。
     function resolve() {
       const anchorsByStep = steps.map(step => (step.anchors || []).map(locator => ({ locator, node: findAnchor(locator) })));
+      const extras = (config.teacherOnly || []).map(locator => ({ locator, node: findAnchor(locator) })).filter(item => item.node);
+      const stepNodes = anchorsByStep.flat().map(item => item.node).filter(Boolean);
+      teacherRegions = extras.map(({ node, locator }) => regionFor(node, locator, [...stepNodes, ...extras.map(item => item.node)]));
       steps.forEach((step, index) => {
-        const foreign = anchorsByStep.flatMap((list, other) => other === index ? [] : list.map(item => item.node)).filter(Boolean);
+        const foreign = [...anchorsByStep.flatMap((list, other) => other === index ? [] : list.map(item => item.node)), ...extras.map(item => item.node)].filter(Boolean);
         const anchors = anchorsByStep[index];
         step.missing = anchors.some(item => !item.node);
         const resolveRegions = (items, excluded = foreign) => items.filter(item => item.node)
@@ -748,6 +752,7 @@
       steps.forEach(step => step.regions.forEach(region => {
         region.toggleAttribute('data-route-locked', !visible.some(active => region.contains(active)));
       }));
+      teacherRegions.forEach(region => region.toggleAttribute('data-route-locked', !showAll));
       main.toggleAttribute('data-route-locked', !demo && !visible.some(region => main.contains(region)));
       const branches = new Set();
       function collectBranches(container, active) {
@@ -838,13 +843,6 @@
       }
     });
     if (conceptVideo) missionCard.append(conceptVideo);
-    const referenceNodes = (config.references || []).map(findAnchor).filter(Boolean);
-    if (missionCard && referenceNodes.length) {
-      const references = document.createElement('div');
-      references.className = 'learning-guide__references';
-      references.append(...referenceNodes);
-      missionCard.append(references);
-    }
     const progress = document.createElement('nav');
     progress.className = 'lesson-route lesson-route--progress';
     progress.setAttribute('aria-label', '本課進度');
@@ -1241,13 +1239,16 @@
       if (focus || (book && (activeProgram() || step.focusTarget || panel.hasAttribute('data-book-directions-only')))) focusStep();
     }
 
+    // 每課都是探索、實作、挑戰、離堂四階段，標示方式也相同。
+    const stageLabel = (step, lead = '') => step?.stageName ? `${lead}${'①②③④'[step.stage - 1]} ${step.stageName}` : '';
     function renderProgress() {
       const destination = steps.length;
       const reached = finished ? destination : current;
       const displayed = viewing ?? reached;
-      book?.setStep(!flowReview && !atEnd() && displayed > 0 ? `第 ${displayed}／${steps.length - 1} 步` : '');
+      book?.setStep(!flowReview && !atEnd() && displayed > 0 ? `第 ${displayed}／${steps.length - 1} 步${stageLabel(steps[displayed], '・')}` : '');
       const nodes = [...steps, { index: destination, title: '完成本課' }].map(step => {
         const { index, title, optional } = step;
+        const opensStage = step.stage && step.stage !== steps[index - 1]?.stage;
         const endpoint = index === 0 ? '起點' : index === destination ? '終點' : '';
         const completedSecondStep = makeupFirst && index >= secondStart && index < destination;
         const state = index > 0 && index < startAt ? 'unrecorded' : skipped.has(index) ? 'skipped' :
@@ -1255,7 +1256,7 @@
         const mark = { unrecorded: '–', skipped: '–', done: '✓' }[state] || (endpoint ? '●' : index);
         const status = { done: '已完成', unrecorded: '第一節未儲存在本站', skipped: '已略過', locked: '尚未開啟', current: '目前進度' }[state];
         const enabled = !flowReview && (index === destination ? finished : demo || state === 'done' || state === 'current');
-        return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${!flowReview && index === displayed ? 'aria-current="step"' : ''} aria-label="${endpoint ? `${endpoint}，` : ''}${escapeHtml(title)}${optional ? '（選做）' : ''}，${status}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button></li>`;
+        return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${!flowReview && index === displayed ? 'aria-current="step"' : ''} aria-label="${endpoint ? `${endpoint}，` : ''}${step.stageName ? `${step.stageName}階段，` : ''}${escapeHtml(title)}${optional ? '（選做）' : ''}，${status}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button>${opensStage ? `<span class="lesson-route__stage" aria-hidden="true">${stageLabel(step)}</span>` : ''}</li>`;
       }).join('');
       const [earned, total] = energyCount();
       book?.setEnergy([earned, total]);
@@ -1328,7 +1329,7 @@
         viewedRegions().length && !before && !during && !after && !step.evidence?.length && !step.link));
       panel.innerHTML = `
         <div class="lesson-route__bar">
-          <span class="lesson-route__count">${viewing !== null ? '回看步驟' : current === 0 ? '起點' : `第 ${current}／${steps.length - 1} 步`}</span>${demo ? '<span class="lesson-route__teacher">教師示範</span>' : ''}
+          <span class="lesson-route__count">${viewing !== null ? '回看步驟' : current === 0 ? '起點' : `第 ${current}／${steps.length - 1} 步${stageLabel(step, '・')}`}</span>${demo ? '<span class="lesson-route__teacher">教師示範</span>' : ''}
           <h2 class="lesson-route__title" tabindex="-1">${escapeHtml(part?.title || step.title)}${step.optional ? '<span class="lesson-route__tag">選做</span>' : ''}</h2>
         </div>
         ${demo ? `<div class="lesson-route__demo"><span>教師示範模式，可直接選取上方步驟。</span><button type="button" data-action="show-all">${showAll ? '恢復逐步路線' : '全部展開'}</button><button type="button" data-action="end-demo">結束示範</button></div>` : ''}
@@ -1676,7 +1677,7 @@
     const anchors = config.steps.flatMap(step => [
       ...(step.anchors || []), ...(step.parts || []).flatMap(part => part.anchors || [])
     ]);
-    const needed = [...anchors, ...(config.references || [])].filter(locator => !simulatorAnchors.has(locator));
+    const needed = [...anchors, ...(config.teacherOnly || [])].filter(locator => !simulatorAnchors.has(locator));
     const began = Date.now();
     (function poll() {
       if (needed.every(locator => findAnchor(locator)) || Date.now() - began > timeout) start(config);

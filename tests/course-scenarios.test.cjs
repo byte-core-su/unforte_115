@@ -64,7 +64,7 @@ test('grade overviews keep alternative scenarios and local lesson links', () => 
 });
 
 test('alternate data drives the lesson list operations with one-based positions', () => {
-  const html = read('1150801.html');
+  const html = read('list-lesson.jsx');
   const setup = html.match(/const \{ active: scenario \} = window\.CourseScenarios;\s+const \{ items: scenarioItems \} = scenario\.inventory;/)[0];
   const actions = html.match(/const demoList = [\s\S]+?(?=\s+function DemoList)/)[0];
   const window = { CourseScenarios: { ...CourseScenarios, active: campus } };

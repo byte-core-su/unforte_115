@@ -45,6 +45,7 @@
 <script src="lesson-route.js" defer></script>
 <script src="lesson-routes.js" defer></script>
 <link rel="stylesheet" href="site-theme.css">
+<link rel="stylesheet" href="lesson-tailwind.css">
 ```
 
 年級主色由共用導航自動套用：
@@ -84,6 +85,19 @@
 
 撰寫互動時，讓每一個按鈕都回答一個學習問題，例如「下一步會讓清單怎麼變？」或「為什麼這個條件要放在迴圈裡？」。完成提示除了寫「答對了」，也應指出學生剛剛驗證了哪個規則。
 
+## 12 課共同標準
+
+新增或修改單元時，都要符合下列標準。`tests/lesson-standard.test.cjs` 會逐課核對，不符合就不能發布。
+
+1. **同樣的四階段**：探索 → 實作 → 挑戰 → 離堂，順序不變，共 4～6 步，分成兩節。階段由 `lesson-routes.js` 的 `route()` 自動標示。
+2. **每一步都必做**：不設 `optional`，也不加只有某一課才有的暖身、連結或提問欄位。
+3. **每一步都有相同的引導**：要做什麼、至少一個提示、成果檢查重點。
+4. **每一步都由程式檢查**：探索至少有一題要答對，不能只按按鈕或看動畫。
+5. **積木實作的通過條件相同**：執行一次，再通過「比對檢查」。每課都有流程圖、白話說和測試資料。
+6. **挑戰的最後一步相同**：連續兩題第一次就答對。
+7. **離堂任務相同**：至少三格填空、一題 AI 判讀的說明、勾選繳交。
+8. **載入的共用檔案相同**：除了字型，不從外部網站載入元件。補充內容放在 `teacherOnly`，只有教師的「全部展開」看得到。
+
 ## 更新單元資料與學習導航
 
 - 在 `modules/` 的單元 JSON 設定正式課名 `title`、目標 `goal`、建議節數 `periods`、標籤 `tags`、必交項目 `evidence` 陣列及達標條件 `successCriteria`。每項必交成果各占一個陣列項目。故事標題由 `course-scenarios.js` 提供。
@@ -91,7 +105,7 @@
 - 在 `learning-guides.js` 寫學生本課要做的事 `action` 和教師可指定的離堂提問 `exit`。在 `STUDENT_RECORDS.md` 維護表格，保留各課的 `<!-- assessment:單元 ID -->` 標記。
 - 在 `lesson-routes.js` 設定步驟名稱、操作、檢核與提示。區塊本身有 ID 時，可直接用 `'#energy-trace'`。若 ID 在標題上，用 `{ up: '#route-energy-total' }` 找到包含標題和活動的區塊。使用既有連結的 ID 時保留原名。
 - 進階挑戰（必做）在路線步驟設 `challenge: true`，會排在必做活動後面。寫字題用 `fill` 設定填空與 `check` 驗算；`check` 回傳要修改的空格與提醒，全部正確時不回傳。
-- 選做活動只在路線步驟設 `optional: true`。學生面板、頁面區塊標示和教案的選做清單會沿用這個設定。共用練習按鈕文字在 `lesson-labels.js` 維護。
+- 改了課程頁的 Tailwind 樣式或 `list-lesson.jsx` 後，執行 `npm run build:lesson-assets`。共用練習按鈕文字在 `lesson-labels.js` 維護。
 - 執行 `npm run build:lesson-plans`，同步課程地圖、學習導航資料、教案、紀錄頁、站內導覽和情境預設文字。執行 `npm test`，確認固定 ID 與產出檔已更新。
 - 目前支援七、八年級各六課。增加課號時須先擴充模組目錄、路線、情境與建置，細節見[課程模組維護指南](MODULES_GUIDE.md)。
 

@@ -22,10 +22,8 @@
     <script src="quiz-verification.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>自訂積木與清單專題｜資訊科技課程</title>
-    <!-- 引入 Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Lucide Icons -->
-    <script src="https://unpkg.com/lucide@1.72.0"></script>
+    <script src="lucide-1.72.0.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
         body { font-family: 'Noto Sans TC', sans-serif; background-color: #F8F9FA; color: #333333; }
@@ -42,6 +40,7 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
     </style>
     <link rel="stylesheet" href="site-theme.css">
+    <link rel="stylesheet" href="lesson-tailwind.css">
 </head>
 <body class="antialiased selection:bg-purple-100 selection:text-purple-900">
 
@@ -508,10 +507,10 @@
         // 隱藏密技 Quiz 控制邏輯
         // ==========================================
         const quizPool = [
-            { q: "為什麼我們要在[[「洗牌」之前]]，先建立一個包含 [[1 到 24]] 的初始裝備庫清單？", opts: ["讓畫面看起來比較好看", `對應 中 24 個${escapeDuelText(duelScenario.costumeLabel)}的造型編號`, "用來隨機選擇武器名稱"], seal: "00831f3562230db6f156408a.36ae1db556ab6ca23d9d6573f292f00f84a48bb1f101ba0a98dcfab3f9256556" },
+            { q: "為什麼我們要在[[「洗牌」之前]]，先建立一個包含 [[1 到 24]] 的初始裝備庫清單？", opts: ["讓畫面看起來比較好看", `對應 24 個${escapeDuelText(duelScenario.costumeLabel)}的造型編號`, "用來隨機選擇武器名稱"], seal: "00831f3562230db6f156408a.36ae1db556ab6ca23d9d6573f292f00f84a48bb1f101ba0a98dcfab3f9256556" },
             { q: "當我們從「裝備分配」清單提取裝備給小隊時，為什麼[[取出「第 1 項」]]後要[[立刻將它「刪除」]]？", opts: ["為了避免敵人拿到重複的裝備", "因為系統規定小隊只能有 6 個裝備", "為了節省電腦記憶體空間"], seal: "a2ad679e4774ea38342f78d7.8e2ea892d13c072c548c7e7cfa4f428aee08db4f10c4fe7e9ea486646b03a3ae" },
             { q: "在陣列走訪進行「火力對決」時，我們用了[[哪個變數]]來[[同步讀取我方與敵方的清單]]？", opts: ["對決回合", "戰鬥力", "戰鬥紀錄"], seal: "a406f31f4a72f49365aad00c.cd269fc22333ef5aa62db5dad01c3e9ac35c8bbaade35c82785be4ee7af569db" },
-            { q: "在 中，如果要將一個原本整齊的[[陣列完全打散]]，我們最常使用哪種方法？", opts: ["將所有數字按照大小重新排序", "將數字隨機加減乘除", "隨機抽取項目後轉移到另一個新清單"], seal: "5a7f3e3a839a520c9ad1f059.5365789dfac1df1dc57185d55d9cd12ce897503b9d3549c5e57602594f77da97" },
+            { q: "如果要將一個原本整齊的[[陣列完全打散]]，我們最常使用哪種方法？", opts: ["將所有數字按照大小重新排序", "將數字隨機加減乘除", "隨機抽取項目後轉移到另一個新清單"], seal: "5a7f3e3a839a520c9ad1f059.5365789dfac1df1dc57185d55d9cd12ce897503b9d3549c5e57602594f77da97" },
             { q: "[[刪除清單的第 1 項]]後，[[原本的第 2 項]]會移到哪裡？", opts: ["往前移，變成第 1 項", "留在第 2 項", "移到清單最後一項"], seal: "66b2f40b4bd05aa968c9a2c3.5f117c987f58db7952726dec230eef82f4b86c4079c21073971db295c5854b06" }
         ];
 
@@ -595,7 +594,7 @@
         // ==========================================
         const lesson = {
             objectives: [
-                { title: "建立武裝清單", desc: `自動生成 1 到 24 的連續數字陣列。在 中，這剛好能對應到 24 種不同戰鬥力的${escapeDuelText(duelScenario.costumeLabel)}造型！(模擬器以圖文輔助呈現)` },
+                { title: "建立武裝清單", desc: `自動生成 1 到 24 的連續數字陣列。這剛好能對應到 24 種不同戰鬥力的${escapeDuelText(duelScenario.costumeLabel)}造型！(模擬器以圖文輔助呈現)` },
                 { title: "亂數洗牌打散", desc: "將「裝備庫存」內的 24 個數字徹底打散，確保我們拿到的武器是完全隨機的。" },
                 { title: "提取對決裝備", desc: "從洗好的裝備分配中取出前 6 項存入「小隊裝備」；接著偵測雷達，隨機生成 6 個「外星裝備」。" },
                 { title: "陣列火力對決", desc: "利用迴圈，逐一讀取兩個清單的對應數值，比較大小並顯示每回合的戰鬥結果！" }

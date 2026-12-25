@@ -792,6 +792,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .lesson-route__nodes .is-current .lesson-route__dot { border-color: var(--route-color); background: var(--route-color); color: #fff; }
 .lesson-route__nodes [aria-current="step"] .lesson-route__dot { outline: 2px solid var(--route-color); outline-offset: 2px; }
 .lesson-route__node-label { overflow-wrap: anywhere; }
+.lesson-route__stage { display: block; margin-top: .25rem; padding: .1rem .2rem; border-radius: .4rem; background: #e0e7ff; color: #312e81; font-size: .78rem; font-weight: 750; text-align: center; white-space: nowrap; }
 .lesson-route__node-label small { display: block; font-size: .73rem; }
 
 .lesson-route__position {
