@@ -129,11 +129,17 @@ async function flipsStayInStep(page) {
           return box.width > 0 && box.height > 0 && box.bottom > frame.top + 1 && box.top < frame.bottom - 1 &&
             getComputedStyle(element).visibility === 'visible';
         });
-      return { horizontal, content };
+      // 主要按鈕只能有一個：翻頁、現在要做的事，或前往下一步。
+      const turn = document.querySelector('.lesson-book').hasAttribute('data-book-turn');
+      const task = document.querySelector('[data-book-task]');
+      const mains = Number(turn) + Number(!task.hidden && Boolean(task.textContent));
+      return { horizontal, content, mains, marked: document.querySelectorAll('[data-now]').length };
     });
     const number = await page.locator('[data-book-page]').textContent();
     assert.ok(status.horizontal, `教材第 ${number} 頁超出螢幕寬度`);
     assert.ok(status.content, `教材第 ${number} 頁空白`);
+    assert.equal(status.mains, 1, `教材第 ${number} 頁有 ${status.mains} 個主要按鈕，學生不知道要按什麼`);
+    assert.ok(status.marked <= 1, `教材第 ${number} 頁同時標出 ${status.marked} 個操作位置`);
     assert.equal(await step.textContent(), label, '教材翻頁跳到了另一個課程步驟');
     if (await page.locator(nextPage).isDisabled()) return;
     await page.locator(nextPage).click();
@@ -319,6 +325,15 @@ async function modularAssembly(page, entry) {
   await click('[data-step-move="1"]');
   assert.equal(await page.locator('#block-program .is-running').count(), 1, '逐步執行沒有標出目前的積木');
   await click('[data-step-close]');
+  // 每一組測試資料都執行過，才輪到比對檢查。
+  assert.ok(await page.locator(root + '[data-program-compare]').evaluate(button => button.inert), '還沒換測試資料就能比對');
+  const cases = await page.locator(root + '[data-program-case] option').count();
+  for (let index = 1; index < cases; index++) {
+    await page.locator(root + '[data-program-case]').selectOption({ index });
+    await click('[data-program-run]');
+    await page.waitForFunction(() => !document.querySelector('#block-program').hasAttribute('data-program-playing'), null, { timeout: 20000 });
+  }
+  await page.locator(root + '[data-program-compare]:not([inert])').waitFor({ timeout: 20000 });
   await click('[data-program-compare]');
   await page.locator('#block-program[data-program-passed]').waitFor();
 }
@@ -345,7 +360,7 @@ async function melody(page) {
   await page.locator('#melody-index-verify').click();
   assert.equal(await page.locator(`${viewport} .lesson-route--completion:visible`).count(), 0,
     '音符題答對後出現只有達標摘要的頁面');
-  const next = page.getByRole('button', { name: '開始播放', exact: true });
+  const next = page.getByRole('button', { name: '下一步｜開始播放', exact: true });
   await next.waitFor();
   await page.locator('.lesson-book__assistant summary').click();
   await page.getByRole('heading', { name: '怎樣算達標', exact: true }).waitFor();

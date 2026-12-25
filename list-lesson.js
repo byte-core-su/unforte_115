@@ -169,7 +169,8 @@ function ListDemo({
   }
   return /*#__PURE__*/React.createElement("div", {
     className: "list-demo",
-    "data-demo-frame": frame
+    "data-demo-frame": frame,
+    "data-demo-playing": playing ? '' : undefined
   }, /*#__PURE__*/React.createElement("p", {
     className: "list-demo__incoming"
   }, "\u65B0\u88DD\u5099 ", /*#__PURE__*/React.createElement("span", null, newItem)), /*#__PURE__*/React.createElement("div", {
@@ -359,7 +360,7 @@ function ListGoalPanel({
   }, difference || '達成目標！項目、順序和數量都一致，可以完成這一步。'), /*#__PURE__*/React.createElement("p", {
     role: "status"
   }, message), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap gap-2"
+    className: "flex flex-wrap gap-2 list-goal__again"
   }, /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: onReset

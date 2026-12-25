@@ -303,7 +303,7 @@
       const record = records.find(item => item.id === query.value);
       if (!record) { found.textContent = '請先選擇要查的測試編號。'; return; }
       searched = true;
-      found.textContent = `查到 ${record.id} 組。圖形數 ${record.count}，筆跡寬度 ${record.width}，消耗量 ${cost(record)}。${defense.labResult}結果：${record.blocked ? '有效' : '未通過'}。`;
+      found.textContent = `查到 ${record.id} 組。圖形數 ${record.count}，筆跡寬度 ${record.width}，消耗量 ${cost(record)}。${defense.labResult}：${record.blocked ? '有效' : '未通過'}。`;
       run(false);
       window.LessonRoute?.showTask?.(found);
     });

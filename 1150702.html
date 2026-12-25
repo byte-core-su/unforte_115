@@ -821,9 +821,15 @@
                 fail: `已測 1／2 種。已測不及格。${nextAction}測出及格。`,
                 both: '已測 2／2 種。及格與不及格都已測過。接著在下方分出輸入、處理、輸出。'
             };
+            document.getElementById('sel-trial-progress').toggleAttribute('data-need-case', !nextCaseReady && ['pass', 'fail'].includes(tried));
             document.getElementById('sel-trial-progress').textContent = messages[tried] || '已測 0／2 種。及格、不及格都還沒測過。';
             document.getElementById('sel-ipo-quiz').hidden = tried !== 'both' && !window.TeacherDemo?.isOn();
         }
+
+        // 自己改了成績也算換一組，接著就能判斷。
+        document.addEventListener('input', event => {
+            if (selectionScoreIds.includes(event.target.id)) document.getElementById('sel-trial-progress').removeAttribute('data-need-case');
+        }, true);
 
         function runSelCalc() {
             const out = document.getElementById('sel-out');

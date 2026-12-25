@@ -28,7 +28,7 @@
   const programActions = {
     variables: { label: '新增變數', target: '[data-program-variable-name]' },
     functions: { label: '建立函式積木', target: '[data-program-function-name]' },
-    palette: { label: '前往積木工具箱', target: '[data-program-palette-heading]' },
+    palette: { label: '從工具箱拖積木', target: '[data-program-palette-heading]' },
     values: { label: '填入積木空格', target: '[data-program-number-slot]:placeholder-shown, button[data-program-operand-slot][draggable="false"], [data-program-canvas]' },
     branches: { label: '放入分支積木', target: '[data-program-branch-slot][draggable="false"], [data-program-canvas]' },
     edit: { label: '修改本組積木', target: '[data-program-work] h4' },
@@ -185,7 +185,7 @@
       <div class="lesson-book__viewport" role="region" aria-label="教材內頁">
         <div class="lesson-book__surface"></div><div data-book-spacer aria-hidden="true"></div>
       </div>
-      <button type="button" class="lesson-book__below" data-book-more-below hidden>下面還有內容，按這裡看下一頁 <span aria-hidden="true">↓</span></button>
+      <button type="button" class="lesson-book__below" data-book-more-below hidden>下面還有內容 <span aria-hidden="true">↓</span></button>
       <footer class="lesson-book__footer">
         <details class="lesson-book__assistant">
           <summary><span class="lesson-book__sprite" aria-hidden="true"></span><span>小助手</span></summary>
@@ -220,7 +220,8 @@
     const directions = assistant.querySelector('[data-book-directions]');
     const glance = book.querySelector('.lesson-book__glance');
     const hint = assistant.querySelector('[data-book-hint]');
-    let helpMessage, helpDirections;
+    let helpMessage, helpDirections, helpPrompt = '';
+    const turnMessage = formatInstruction('看完這一頁，再按「本步下一頁」。');
     const more = assistant.querySelector('[data-book-more]');
     const flow = assistant.querySelector('[data-action="flow-hint"]');
     const directFlow = book.querySelector('[data-book-flow]');
@@ -251,7 +252,8 @@
     let snapTimer = 0;
     let revealed = 0;
     let tips = [];
-    let taskAction;
+    let task = null;
+    let marked = null;
     let previewPending = false;
     function wave() {
       sprite.classList.remove('is-waving');
@@ -278,6 +280,27 @@
       counter.toggleAttribute('data-book-overflow', tall);
       // 只有一頁時收起翻頁鈕，畫面上只留「下一步」。
       book.toggleAttribute('data-book-single', pages.length === 1);
+      renderTask();
+    }
+    const topOf = target => target.getBoundingClientRect().top - content.getBoundingClientRect().top;
+    function renderTask() {
+      const target = task?.target?.isConnected && content.contains(task.target) && task.target.getClientRects().length ? task.target : null;
+      const place = target ? Math.sign(pageAt(topOf(target.closest('[data-program-canvas]') || target) + 4) - page) : 0;
+      const ahead = task ? place > 0 : !next.disabled;
+      book.toggleAttribute('data-book-turn', ahead && !next.disabled);
+      if (marked && marked !== target) marked.removeAttribute('data-now');
+      marked = target;
+      if (target && !target.hasAttribute('data-now')) target.setAttribute('data-now', '');
+      const label = !task || ahead ? '' : place < 0 ? '← 回到現在要做的地方' : `${task.wait ? '請稍等' : task.advance ? '下一步' : '現在要做'}｜${task.label.replace(/^前往/, task.advance ? '前往' : '')}`;
+      if (taskButton.textContent !== label) taskButton.textContent = label;
+      taskButton.hidden = !label;
+      taskButton.disabled = Boolean(task?.wait);
+      taskButton.toggleAttribute('data-advance', Boolean(task?.advance) && place === 0);
+      // 小助手的一句話和主要按鈕說同一件事。
+      const say = book.hasAttribute('data-book-turn') ? turnMessage : task?.wait ? `${task.label}，再做下一件事。` : task?.say ? formatInstruction(task.say) : helpPrompt;
+      if (glance.innerHTML !== say) glance.innerHTML = say;
+      // 這一頁還有事要做，就先不催學生翻頁。
+      below.hidden = below.hidden || Boolean(label) && task.target !== null;
     }
     function pageAt(top) {
       const index = pages.findIndex(({ end }) => end > top);
@@ -363,7 +386,11 @@
     previous.addEventListener('click', () => turn(-1));
     next.addEventListener('click', () => turn(1));
     below.addEventListener('click', () => { viewport.focus({ preventScroll: true }); turn(1); });
-    taskButton.addEventListener('click', () => taskAction?.());
+    taskButton.addEventListener('click', () => {
+      if (!task) return;
+      if (taskButton.textContent.startsWith('←')) showTask(task.target);
+      else task.run();
+    });
     book.addEventListener('click', event => {
       if (assistant.open && !assistant.contains(event.target)) assistant.open = false;
       if (menu.open && !menu.contains(event.target)) menu.open = false;
@@ -442,10 +469,10 @@
         stepLabel.textContent = label;
         stepLabel.hidden = !label;
       },
-      setTask(label, action) {
-        taskAction = action;
-        if (taskButton.textContent !== label) taskButton.textContent = label;
-        taskButton.hidden = !action;
+      // 整個畫面只有一個主要按鈕：要做的事在後面，就先翻頁；在這一頁，就標出位置；達標了才顯示下一步。
+      setTask(next) {
+        task = next;
+        renderTask();
       },
       setHelp(message, hints, hasFlow, instructions) {
         if (helpMessage !== message) {
@@ -455,7 +482,8 @@
           const plain = focus?.replace(/\[\[|\]\]/g, '');
           const prompt = plain && message.endsWith(plain) ? formatPrompt(message.slice(0, -plain.length) + focus) : formatInstruction(message);
           help.innerHTML = prompt;
-          glance.innerHTML = prompt;
+          helpPrompt = prompt;
+          renderTask();
         }
         if (helpDirections !== instructions) {
           helpDirections = instructions;
@@ -801,7 +829,7 @@
     }).observe(document.body, { childList: true, subtree: true, attributeFilter: [
       'data-lesson-activity', 'data-lesson-count', 'data-lesson-challenge', 'data-lesson-cases',
       'data-program-passed', 'data-program-trial', 'data-program-two-runs', 'data-program-three-runs', 'data-program-successful-runs', 'data-program-recovered', 'data-program-challenge-passed',
-      'data-task-state', 'data-program-guide'
+      'data-task-state', 'data-program-guide', 'data-program-playing', 'data-demo-playing', 'data-need-case'
     ] });
 
     const panel = document.createElement('section');
@@ -852,53 +880,124 @@
     const noHints = [];
     const activeProgram = () => viewedRegions().find(region => region.classList.contains('block-program'));
 
-    function updateTaskAction() {
-      if (!book) return;
+    const usable = target => Boolean(target?.getClientRects().length) && !target.matches(':disabled');
+    // 元件還沒畫出來時回傳 null，等畫好再更新。
+    const press = (target, label = target?.textContent.trim(), advance = false) => target ? { label, target, advance, run: () => { target.click(); updateTaskAction(); } } : null;
+    const goTo = (target, label) => target ? { label, target, run: () => showTask(target) } : null;
+    const isBlank = field => field.type === 'radio' || field.type === 'checkbox'
+      ? ![...(field.name ? field.closest('form, fieldset, section, div[id]') || document : document).querySelectorAll(`input[name="${field.name}"]`)].some(item => item.checked)
+      : !field.value.trim();
+
+    // 依序找出學生現在該操作的那一個元件。每個畫面都要找得到，順序也只有一種。
+    function nextTask() {
       const step = viewedStep();
       const part = viewedPart();
+      if (flowReview) {
+        const target = panel.querySelector('[data-action="review-flow-start"], [data-action="review-flow-check"]:not(:disabled)');
+        if (target) return press(target, undefined, target.dataset.action === 'review-flow-start');
+        const card = panel.querySelector('.lesson-flow-review__cards button');
+        return card && goTo(card, '依順序點選步驟');
+      }
+      if (atEnd()) {
+        const target = panel.querySelector('.lesson-route__primary') || [...panel.querySelectorAll('[data-proof]')].at(-1);
+        return target && press(target, undefined, true);
+      }
+      if (viewing !== null) {
+        // 回看時隨時都能回到現在的進度，不用先翻到最後一頁。
+        const target = completion.querySelector('.lesson-route__primary');
+        return target && { ...press(target, undefined, true), target: null };
+      }
       const done = completion.querySelector('[data-action="done"]:not(:disabled)');
-      if (!atEnd() && !flowReview && viewing === null && !completion.hidden && done) {
-        book.setTask(done.textContent.trim(), () => done.click());
-        return;
-      }
-      if (!demo && !flowReview && !finished && viewing === null && step.index === 0 && previewReady && startButton) {
-        const warmup = guide?.querySelector('.lesson-route__entry');
-        if (startButton.disabled && warmup) book.setTask('先做暖身', () => showTask(warmup));
-        else book.setTask(startButton.disabled ? '' : makeupFirst ? '補做第一節' : '開始第一節', startButton.disabled ? undefined : () => startButton.click());
-        return;
-      }
-      if (atEnd() || flowReview || viewing !== null || step.index === 0) {
-        book.setTask('');
-        return;
+      if (!completion.hidden && done) return { label: done.textContent.trim(), advance: true, run: () => done.click() };
+      if (step.index === 0) {
+        if (!previewReady) {
+          const target = missionCard?.querySelector('[data-preview-play]');
+          if (target?.closest('.is-playing')) return { label: '看完範例', wait: true };
+          return usable(target) ? press(target) : null;
+        }
+        if (finished || !startButton) return null;
+        if (startButton.disabled) {
+          const warmup = guide?.querySelector('.lesson-route__entry');
+          return warmup ? goTo(warmup, '先做暖身') : null;
+        }
+        return { ...press(startButton, makeupFirst ? '補做第一節' : '開始第一節', true), run: () => startButton.click() };
       }
       const simulator = activeProgram();
+      if (simulator?.hasAttribute('data-program-playing')) return { label: '看舞台演完', wait: true };
       const programAction = programActions[simulator?.dataset.programGuide];
       const options = part?.taskActions || step.taskActions || [];
       for (const action of [...options, ...(programAction ? [{ ...programAction, root: simulator }] : [])]) {
         if (action.when && !document.querySelector(action.when)) continue;
+        if (action.wait) return { label: action.label, wait: true };
+        if (action.fields) {
+          const fields = [...book.content.querySelectorAll(action.fields)].filter(usable);
+          const check = book.content.querySelector(action.target);
+          if (!fields.length || !usable(check)) continue;
+          const choosing = fields[0].matches('select, [type="radio"]');
+          const group = field => field.type === 'radio' ? field.closest('fieldset, [role="radiogroup"]') || field.closest('label')?.parentElement || field : field;
+          const blank = fields.find(isBlank);
+          if (blank) return goTo(group(blank), action.label || (choosing ? '選擇答案' : '填寫答案'));
+          // 同樣的答案剛按過檢查還沒通過，下一件事是修改，不是再按一次。
+          const values = JSON.stringify(fields.map(field => field.type === 'radio' ? field.checked : field.value));
+          if (tried.get(check) === values) return goTo(group(fields[0]), action.retry || (choosing ? '改選答案' : '修改答案'));
+          return press(check);
+        }
         const target = (action.root || book.content).querySelector(action.target);
-        if (!target?.getClientRects().length || target.matches(':disabled')) continue;
+        if (!usable(target)) continue;
         const label = action.label || target.getAttribute('data-program-guide') || target.textContent.trim();
         if (!label) continue;
-        book.setTask(label, () => {
-          if (!target.isConnected || target.matches(':disabled') || !target.getClientRects().length) return;
-          if (action.activate) {
-            target.click();
-            updateTaskAction();
-          } else showTask(target);
-          if (action.focus) showTask(action.focus);
-        });
-        return;
+        if (!action.activate) return goTo(target, label);
+        return { ...press(target, label), say: action.say, run() { target.click(); updateTaskAction(); if (action.focus) showTask(action.focus); } };
       }
       const checkpoint = (part?.activity || step.activity)?.selector;
-      if (step.response && !completion.hidden && (!checkpoint || credit === creditKey() || document.querySelector(checkpoint))) {
-        const submission = responded() && completion.querySelector('[data-check]:not(:checked)');
-        book.setTask(submission ? '前往繳交確認' : '填寫本步紀錄',
-          () => showTask(submission || emptyBlank() || (fillPassed() && completion.querySelector('[data-ai-answer]')) || completion.querySelector('[data-action="check-fill"], [data-response]')));
-      } else {
-        book.setTask('');
-      }
+      if (step.response && !completion.hidden && (!checkpoint || credit === creditKey() || document.querySelector(checkpoint))) return nextAnswer();
+      return null;
     }
+
+    // 作答的順序：填空 → 檢查 → 自己的說明 → 通行碼 → 請 AI 看 → 複製 → 繳交確認。
+    function nextAnswer() {
+      const find = selector => { const target = completion.querySelector(selector); return usable(target) ? target : null; };
+      if (steps[current].fill && !fillPassed()) {
+        const blanks = [...completion.querySelectorAll('[data-fill]')];
+        const at = blanks.findIndex(field => !field.value.trim() || field.hasAttribute('aria-invalid'));
+        return at >= 0 ? goTo(blanks[at], `${blanks[at].hasAttribute('aria-invalid') ? '修改' : '填寫'}第 ${at + 1} 格`) : press(find('[data-action="check-fill"]'));
+      }
+      if (!reviewed()) {
+        const later = find('[data-action="ai-later"]'), review = find('[data-action="ai-review"]'), code = find('[data-ai-code]');
+        if (review && code && !code.value.trim()) return goTo(code, '輸入班級通行碼');
+        return review ? press(review) : goTo(completion.querySelector('[data-ai-answer]'), later ? '改寫自己的說明' : '寫自己的說明');
+      }
+      const copy = find('[data-action="copy-fill"]'), submission = find('[data-check]:not(:checked)');
+      if (submission && copy && !copiedAnswer) return press(copy);
+      if (submission) return goTo(submission, '繳交後勾選確認');
+      const response = find('[data-response]');
+      return response && goTo(response, '填寫回答');
+    }
+    let copiedAnswer = false;
+    const tried = new Map();
+
+    // 重來、換題、比對這類按鈕，沒輪到以前先鎖住；輪到它，或這一步通過後才開放自由試。
+    const laterControls = '[data-program-compare], .adaptive-practice__next, .adaptive-practice__levels button, #spiral-new-case, #mandala-new-case, #poly-new-case, '
+      + '[onclick^="setNumericExercise"], [onclick^="choosePracticeSong"], #sim-data-apply, #sim-data-new, #sim-data-demo, #btn-create-data, #btn-draw, .list-goal__again button';
+    function updateTaskAction() {
+      if (!book) return;
+      const task = nextTask();
+      const open = !task || task.advance || viewing !== null || atEnd();
+      for (const control of book.content.querySelectorAll(laterControls)) {
+        const later = !open && control !== task.target;
+        if (control.inert !== later) control.inert = later;
+        control.toggleAttribute('data-later', later);
+      }
+      book.setTask(task);
+    }
+    book?.content.addEventListener('click', event => {
+      const check = event.target.closest('button');
+      if (!check) return;
+      const action = (viewedPart()?.taskActions || viewedStep().taskActions || []).find(item => item.fields && check.matches(item.target) && (!item.when || document.querySelector(item.when)));
+      if (action) tried.set(check, JSON.stringify([...book.content.querySelectorAll(action.fields)].filter(usable).map(field => field.type === 'radio' ? field.checked : field.value)));
+    }, true);
+    // 選了答案、填了空格，要做的事就換成下一個。
+    for (const type of ['input', 'change', 'click']) book?.content.addEventListener(type, () => setTimeout(updateTaskAction));
 
     // 填空題要按「檢查答案」通過；沒有填空設定的題目才看文字。
     // 有開放 AI 判讀時，離堂題還要用自己的話說明，並由 AI 看過。
@@ -908,7 +1007,6 @@
     const responded = () => steps[current].fill ? fillPassed() && reviewed()
       : new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4;
     const blanksOf = fill => fill.parts.filter(part => typeof part === 'object');
-    const emptyBlank = () => [...completion.querySelectorAll?.('[data-fill]') || []].find(field => !field.value.trim());
     function fillMarkup(fill, { values = {}, passed } = {}) {
       let count = 0;
       const line = fill.parts.map(part => {
@@ -923,7 +1021,6 @@
         <p class="lesson-fill">${line}</p>
         <div class="lesson-fill__actions">
           <button type="button" data-action="check-fill">檢查答案</button>
-          <button type="button" data-action="copy-fill" ${passed ? '' : 'hidden'}>複製這段答案</button>
         </div>
         <p class="lesson-fill__feedback" data-fill-feedback role="status" ${passed ? 'data-ready' : ''}>${passed ? '答對了。' : '每一格都填好，再按「檢查答案」。'}</p>`;
     }
@@ -940,6 +1037,8 @@
       const ready = responded();
       box.disabled = !ready && !demo;
       if (!ready) { box.checked = false; ticked[0] = false; }
+      const copy = completion.querySelector('[data-action="copy-fill"]');
+      if (copy) copy.disabled = !ready;
     }
     function mountReview() {
       const root = completion.querySelector('[data-lesson-ai]');
@@ -988,7 +1087,6 @@
       const feedback = completion.querySelector('[data-fill-feedback]');
       feedback.textContent = message;
       feedback.toggleAttribute('data-ready', passed);
-      completion.querySelector('[data-action="copy-fill"]').hidden = !passed;
       const review = completion.querySelector('[data-lesson-ai]');
       if (review) review.hidden = !passed;
       syncSubmission();
@@ -1228,6 +1326,7 @@
       currentPart = part;
       viewing = null;
       hintsShown = 0;
+      copiedAnswer = false;
       ticked = [submitted];
       answer = answers[index] || '';
       const step = steps[current];
@@ -1370,6 +1469,7 @@
             <textarea id="lesson-route-response" data-response rows="3" maxlength="300" ${step.answerFormat ? 'aria-describedby="lesson-route-answer-format" ' : ''}placeholder="在這裡回答上方題目">${escapeHtml(answer)}</textarea>`}
           </div>
           ${reviewPage() ? `<section class="lesson-route__response lesson-ai" data-lesson-ai data-book-unit ${fillPassed() ? '' : 'hidden'}>${window.AiReview.markup(reviewPage(), window.AiReview.restore(fills[current]?.review))}</section>` : ''}` : ''}
+          ${step.submission && step.fill ? `<div class="lesson-fill__actions" data-book-unit><button type="button" data-action="copy-fill" ${responded() ? '' : 'disabled'}>複製這段答案</button><span data-copy-status role="status">完成說明後，複製答案貼到班級平台。</span></div>` : ''}
           ${step.submission ? `<label class="lesson-route__submit"><input type="checkbox" data-check="0" ${ticked[0] && responded() ? 'checked' : ''} ${step.fill && !responded() && !demo ? 'disabled' : ''}> 已到班級平台繳交</label>` : ''}
           <p class="lesson-route__msg" role="status"></p>
           ${checks.length ? `<details class="lesson-reference"><summary>成果檢查重點</summary>
@@ -1487,7 +1587,7 @@
       if (!continuesPart && step.response && reviewPage()) criteria.push({ label: '用自己的話說明，並請 AI 看過', done: reviewed(),
         hint: '寫一句自己的說明，三項條件都打勾後按「請 AI 看看」。' });
       if (boxes.length) criteria.push({ label: '到班級平台繳交後，勾選繳交確認', done: boxes.every(box => box.checked),
-        hint: '繳交後，請勾選「已到班級平台繳交」。' });
+        hint: '按「複製這段答案」，貼到班級平台繳交，再勾選「已到班級平台繳交」。' });
       const firstPending = criteria.findIndex(item => !item.done);
       const checklist = completion.querySelector('[data-route-criteria]');
       const count = completion.querySelector('[data-route-criteria-count]');
@@ -1498,7 +1598,7 @@
       }
       const blocked = !demo && firstPending >= 0;
       const message = demo ? '教師示範模式可直接繼續。' : blocked
-        ? `下一步做第 ${firstPending + 1} 項。 ${wording(criteria[firstPending].hint)}`
+        ? `現在做第 ${firstPending + 1} 項。 ${wording(criteria[firstPending].hint)}`
         : button.textContent?.trim() ? `${criteria.length ? '已達標' : '閱讀完畢後'}，可以按「${button.textContent.trim()}」。` : '';
       const status = completion.querySelector('.lesson-route__msg');
       if (status.textContent !== message) status.textContent = message;
@@ -1563,8 +1663,10 @@
       }
       if (action === 'check-fill') { checkFill(); return; }
       if (action === 'copy-fill') {
+        copiedAnswer = true;
+        updateTaskAction();
         navigator.clipboard.writeText(answer).then(() => '已複製，可以貼到班級平台。', () => '無法自動複製，請自行選取上面的句子。')
-          .then(message => { completion.querySelector('[data-fill-feedback]').textContent = message; });
+          .then(message => { completion.querySelector('[data-copy-status]').textContent = message; });
         return;
       }
       if (action === 'skip' && viewing === null && steps[current].optional) { skipped.add(current); advance(); return; }

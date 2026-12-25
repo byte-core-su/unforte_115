@@ -188,7 +188,7 @@ for (const page of pages) {
   assert.ok(!steps.at(-1).optional, `${page}: submission is the last required step`);
   assert.ok(steps.at(-1).submission && steps.at(-1).response, `${page}: exit requires an answer and submission confirmation`);
   const referenceIds = [...html.matchAll(/<details id="(route-lesson-(?:objectives|key-points))"/g)].map(([, id]) => `#${id}`);
-  assert.deepEqual(Array.from(teacherOnly).filter(locator => typeof locator === 'string'), referenceIds, `${page}: extra notes stay in teacher mode`);
+  assert.deepEqual(Array.from(teacherOnly).filter(locator => typeof locator === 'string' && locator.startsWith('#route-lesson')), referenceIds, `${page}: extra notes stay in teacher mode`);
   assert.ok(steps.every(step => (step.anchors || []).every(anchor => !referenceIds.includes(anchor))), `${page}: references should remain available during each step`);
   for (const step of steps.slice(1)) {
     assert.ok(step.todo && step.todo.length > 8, `${page} / ${step.title}: needs a clear instruction`);
@@ -498,7 +498,7 @@ for (const page of pages) {
   assert.match(completion.innerHTML, /開始實作/);
   assert.equal(completion.button.disabled, true);
   assert.match(completion.querySelector('[data-route-criteria]').innerHTML, /criterion-number[^>]*>1<.*[\s\S]*?待完成/);
-  assert.match(completion.querySelector('.lesson-route__msg').textContent, /下一步做第 1 項/);
+  assert.match(completion.querySelector('.lesson-route__msg').textContent, /現在做第 1 項/);
   lookup.set('#first-passed', first);
   refresh();
   assert.equal(completion.button.disabled, false);
@@ -510,7 +510,7 @@ for (const page of pages) {
   assert.equal(hidden(second), false);
   assert.equal(completion.button.disabled, true);
   assert.equal(completion.querySelector('[data-route-criteria-count]').textContent, '已完成 1／2 項');
-  assert.match(completion.querySelector('.lesson-route__msg').textContent, /下一步做第 2 項.*再完成第二項/);
+  assert.match(completion.querySelector('.lesson-route__msg').textContent, /現在做第 2 項.*再完成第二項/);
   completion.action('previous-part');
   assert.equal(reviewed.at(-1), true);
   assert.match(panel.innerHTML, /重新排列流程圖/);

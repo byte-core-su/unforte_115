@@ -46,6 +46,23 @@ test('no step can be skipped, and every step has the same kind of guidance and a
   });
 });
 
+test('every screen has an ordered list of what to press, and later buttons stay locked', () => {
+  every((page, steps) => {
+    for (const step of steps.slice(1)) for (const part of step.parts || [step]) {
+      const anchors = part.anchors || step.anchors || [], actions = part.taskActions || step.taskActions || [];
+      const where = `${page}／${part.title || step.title}`;
+      // 積木平台自己排順序；作答題由填空、說明、複製、繳交排順序；其他畫面都要列出操作順序。
+      const program = [part.completionAnchor, step.activity?.selector, part.activity?.selector, ...anchors].some(value => /block-program/.test(JSON.stringify(value) || ''));
+      assert.ok(actions.length || program || step.fill || part.fill, `${where} 沒有寫操作順序 taskActions`);
+      for (const action of actions) {
+        assert.ok(action.wait ? action.label && action.when : action.target, `${where} 的操作要有目標，等待要有條件`);
+        if (action.fields) assert.ok(action.target, `${where} 填完要有檢查按鈕`);
+      }
+    }
+  });
+  assert.match(read('lesson-route.js'), /const laterControls = /);
+});
+
 test('every exploration asks for an answer that can be wrong, not only a button to press', () => {
   // 各課探索階段的作答欄位；只按按鈕、看動畫不算。
   const answers = {

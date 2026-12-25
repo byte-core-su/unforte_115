@@ -120,7 +120,7 @@ function ListDemo({ onComplete }) {
     }
 
     return (
-        <div className="list-demo" data-demo-frame={frame}>
+        <div className="list-demo" data-demo-frame={frame} data-demo-playing={playing ? '' : undefined}>
             <p className="list-demo__incoming">新裝備 <span>{newItem}</span></p>
             <div className="list-demo__compare">
                 <DemoList title="插入第 2 項" items={items} positions={current.insert} deliverySlot={1} moving={current.moving} />
@@ -247,7 +247,7 @@ function ListGoalPanel({ list, target, difference, message, onReset, onNewCase }
                 {difference || '達成目標！項目、順序和數量都一致，可以完成這一步。'}
             </p>
             <p role="status">{message}</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 list-goal__again">
                 <button type="button" onClick={onReset}>重做這題</button>
                 <button type="button" onClick={onNewCase}>換一題</button>
             </div>
