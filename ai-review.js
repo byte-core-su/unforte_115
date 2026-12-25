@@ -21,7 +21,20 @@
     '1150803.html': { q: '為什麼要先檢查清單是不是空的，再算平均？', words: ['清單', '平均', '空', '除', '0', '零', '筆數', '長度'] },
     '1150804.html': { q: '抽到的人，為什麼要從候選清單刪除？', words: ['候選清單', '抽到', '刪', '重複', '抽', '清單', '再選'] },
     '1150805.html': { q: '一整輪都沒有交換，為什麼就可以停止排序？', words: ['交換', '排序', '順序', '排好', '大小', '完成', '相鄰', '右邊', '左邊'] },
-    '1150806.html': { q: '把程式拆成幾個自訂積木，有什麼好處？', words: ['積木', '拆', '分工', '重複', '找錯', '除錯', '好讀', '清楚', '修改', '方便', '分開', '看懂'] }
+    '1150806.html': { q: '把程式拆成幾個自訂積木，有什麼好處？', words: ['積木', '拆', '分工', '重複', '找錯', '除錯', '好讀', '清楚', '修改', '方便', '分開', '看懂'] },
+    // 以下是 Python Lab 的 12 個單元。
+    'python-01.html': { q: '註解寫在程式裡，執行時為什麼不會出現在畫面上？', words: ['註解', '執行', '#', '井', '人', '說明', '電腦', 'python', '跳過', 'print', '輸出'] },
+    'python-02.html': { q: 'print(name) 和 print("name") 的結果為什麼不同？', words: ['name', 'print', '引號', '變數', '文字', '內容', '存', '字串', '值'] },
+    'python-03.html': { q: '輸入 80，直接相加為什麼會變成 8080？', words: ['相加', '8080', '文字', '字串', '數字', '型態', '轉', '接', 'int', 'input'] },
+    'python-04.html': { q: '分數剛好 60 分時，條件寫 > 60 和 >= 60，結果為什麼不同？', words: ['分數', '條件', '60', '等於', '包含', '大於', '成立', '及格', '剛好'] },
+    'python-05.html': { q: 'total = 0 為什麼要放在迴圈外面？放進迴圈裡會怎樣？', words: ['total', '迴圈', '歸零', '0', '重新', '每次', '每一', '累', '加'] },
+    'python-06.html': { q: '外圈跑 2 次、內圈跑 3 次，為什麼總共會印 6 行？', words: ['外圈', '內圈', '每次', '每一', '每跑', '乘', '重新', '3'] },
+    'python-07.html': { q: '為什麼要先檢查是不是 -1，再做計算？', words: ['檢查', '計算', '停止', '結束', '資料', '算進', '平方', '加', '記號'] },
+    'python-08.html': { q: 'n 是 0 的時候，為什麼不能直接算平均？', words: ['平均', '0', '除', '清單', '空', '沒有', '筆', '錯誤'] },
+    'python-09.html': { q: 'return 和 print 有什麼不同？為什麼函式要用 return？', words: ['return', 'print', '回傳', '顯示', '交回', '結果', '計算', '使用', '再用', '存'] },
+    'python-10.html': { q: '商品編號是 1，為什麼要寫 prices[code - 1]，而不是 prices[code]？', words: ['編號', 'prices', '索引', '0', '第一', '開始', '位置', '減', '下一'] },
+    'python-11.html': { q: '用 sorted(values) 排序以後，原來的清單為什麼沒有改變？', words: ['sorted', '清單', '新', '另', '原', '複製', '回傳', '排好'] },
+    'python-12.html': { q: '計票前，為什麼要先用 in 檢查選項在不在字典裡？', words: ['檢查', '字典', '沒有', '不存在', '錯誤', '無效', '鍵', '選項', '名稱', '票'] }
   };
 
   const enabled = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(endpoint);
@@ -166,7 +179,8 @@
       return { ...next, status: result.verdict, message: result.message };
     }
     // 服務忙碌或次數用完不是學生的問題，馬上讓他先往下做；通行碼錯則要試過幾次。
-    if (['busy', 'limit', 'off'].includes(result.reason)) next.tries = Math.max(next.tries, triesBeforeLater);
+    // 後端還沒更新到有這一題的版本時，也一樣放行。
+    if (['busy', 'limit', 'off'].includes(result.reason) || /沒有開放/.test(result.message)) next.tries = Math.max(next.tries, triesBeforeLater);
     else if (result.reason === 'code') next.tries += 1;
     return { ...next, status: '', message: result.message };
   }

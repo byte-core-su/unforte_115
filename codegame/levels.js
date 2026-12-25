@@ -1538,6 +1538,9 @@
     ]
   }
 ];
+    // 原版這幾關的格數剛好等於最少步數，新手多走一步就過不了，所以多給兩格；最少張數改成加分星。
+    const roomy = ['1-5', '1-6', '1-7', '1-8'];
+    for (const level of levels) if (roomy.includes(level.id)) level.capacity.main += 2;
     if (typeof module === 'object' && module.exports) module.exports = levels;
     else root.CodeGameLevels = levels;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

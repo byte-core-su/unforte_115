@@ -16,8 +16,8 @@ export const extensionLessons = [
     id: 11, title: '把資料排出順序', subtitle: '排序、前三名與選擇排序', level: '整理資料', source: [8, 6, 9], syntax: ['list', 'sorting', 'for'],
     goal: '比較排序前後的資料，調整方向與取值範圍，再追蹤排序演算法。',
     bridge: 'Scratch 清單保存原來的順序；排序讓資料按大小重新排列，排名還要決定由大到小或由小到大。',
-    concepts: [['先使用工具，再理解方法', 'sorted(values) 回傳由小到大的新清單，原清單不變；values.sort() 則直接修改原清單。'], ['方向與前三筆', 'sorted(values, reverse=True) 由大到小；[:3] 取得前三筆，不足三筆就保留全部。相同分數仍是不同筆。'], ['逐輪選出最小值', '選擇排序每輪找出剩餘資料的最小值，再交換到前面；先用三筆資料觀察。演算法放在三星選做。']],
-    exit: '排序後原清單會改變嗎？前三名遇到重複分數或不足三筆時，你的程式如何處理？',
+    concepts: [['先使用工具，再理解方法', 'sorted(values) 回傳由小到大的新清單，原清單不變；values.sort() 則直接修改原清單。'], ['方向與前三筆', 'sorted(values, reverse=True) 由大到小；[:3] 取得前三筆，不足三筆就保留全部。相同分數仍是不同筆。'], ['逐輪選出最小值', '選擇排序每輪找出剩餘資料的最小值，再交換到前面；先用三筆資料觀察。寫出這個方法，是最後的進階挑戰。']],
+    exit: '用 sorted(values) 排序以後，原來的清單為什麼沒有改變？',
     activities: [
       a('觀察：原清單與新順序', '先預測兩行差異，再修改分數。sorted() 是否改變原清單？', 'scores = [70, 90, 80]\nprint(sorted(scores))\nprint(scores)', 'scores = [70, 90, 80]\nprint(sorted(scores))\nprint(scores)', [], ['比較第二行的原順序；sorted() 回傳另一份清單。'], '', '[70, 80, 90]\n[70, 90, 80]'),
       a('引導：由高到低', '第一行 n（0～100），後面 n 行為整數分數 0～100。只輸出由大到小的清單，重複分數保留；n=0 輸出 []。本題保證輸入合法且完整。', readList + 'print(sorted(values))  # 改成由大到小', readList + 'print(sorted(values, reverse=True))', [t('方向需要改變', '3\n70\n90\n80', '[90, 80, 70]'), t('保留重複', '3\n60\n100\n60', '[100, 60, 60]'), t('沒有分數', '0', '[]')], ['在 sorted() 加入 reverse=True。', 'print(sorted(values, reverse=True)) 保留每一筆分數。'], '3\n70\n90\n80'),
@@ -30,8 +30,8 @@ export const extensionLessons = [
     id: 12, title: '班級票選統計員', subtitle: '字典計票、無效票與平手', level: '整合資料', source: [8, 7, 9], syntax: ['dict', 'membership', 'for', 'if'],
     goal: '用名稱查找並更新資料，整合計票、資料檢查與結果公告。',
     bridge: 'Scratch 可以用多個變數記錄票數；Python 字典把「選項名稱 → 票數」收在同一個容器，用名稱查找。',
-    concepts: [['鍵和值成一對', 'counts = {"蘋果": 0}；counts["蘋果"] 是票數，counts["蘋果"] += 1 增加一票。'], ['先確認鍵是否存在', 'choice in counts 檢查選項名稱；沒有的選項不能直接取 counts[choice]。'], ['同票與沒有有效票', '不能只公告第一個最大值；三星保留所有同票選項，零有效票另行處理。strip() 去除前後空白。']],
-    exit: '清單的索引和字典的鍵有什麼不同？如果所有票都是無效票，應公告誰當選？',
+    concepts: [['鍵和值成一對', 'counts = {"蘋果": 0}；counts["蘋果"] 是票數，counts["蘋果"] += 1 增加一票。'], ['先確認鍵是否存在', 'choice in counts 檢查選項名稱；沒有的選項不能直接取 counts[choice]。'], ['同票與沒有有效票', '不能只公告第一個最大值；所有同票的選項都要列出來，沒有有效票要另外處理。strip() 去除前後空白。']],
+    exit: '計票前，為什麼要先用 in 檢查選項在不在字典裡？',
     activities: [
       a('觀察：票數跟著名稱更新', '先猜蘋果與香蕉各有幾票；修改投票名稱，觀察字典更新。', 'counts = {"蘋果": 0, "香蕉": 0}\ncounts["蘋果"] += 1\ncounts["香蕉"] += 1\ncounts["蘋果"] += 1\nfor fruit in counts:\n    print(fruit, counts[fruit], sep="：")', 'counts = {"蘋果": 0, "香蕉": 0}\ncounts["蘋果"] += 1\ncounts["香蕉"] += 1\ncounts["蘋果"] += 1\nfor fruit in counts:\n    print(fruit, counts[fruit], sep="：")', [], ['for fruit in counts 依建立順序走訪鍵；counts[fruit] 取得該選項票數。'], '', '蘋果：2\n香蕉：1'),
       a('引導：查詢水果價格', '讀一行水果名稱。價格字典：蘋果 30、香蕉 20、葡萄 50。已知名稱只輸出價格，其他文字（含空白行）輸出「未知選項」。名稱需完全相同，不去除空白。', 'prices = {"蘋果": 30, "香蕉": 20, "葡萄": 50}\nchoice = input()\nif choice in prices:\n    print(0)  # 改成對應價格\nelse:\n    print("未知選項")', 'prices = {"蘋果": 30, "香蕉": 20, "葡萄": 50}\nchoice = input()\nif choice in prices:\n    print(prices[choice])\nelse:\n    print("未知選項")', [t('依名稱取值', '香蕉', '20'), t('其他水果', '西瓜', '未知選項')], ['prices[choice] 依輸入的名稱取出值。', '先用 in 檢查，避免不存在的鍵造成 KeyError。'], '香蕉'),

@@ -1,4 +1,4 @@
-// 星級記錄最高已驗證等級，各等級可獨立作答；三星選做。
+// 星級記錄最高已驗證等級，各等級可獨立作答；開放順序由 unit-path.js 決定。
 export function migrateCompletion(completed = {}) {
   return Object.fromEntries(Object.entries(completed).filter(([, item]) => item && typeof item === 'object').map(([id, item]) => [id, item.levels ? item : { levels: { 1: item } }]));
 }

@@ -10,7 +10,7 @@
     "check:release": "npm test && node scripts/build-lesson-assets.cjs --check && node scripts/build-lesson-plans.cjs --check && npm run check:materials && npm run check:layout",
     "preview": "node scripts/preview.cjs",
     "test": "node --test tests/*.test.cjs",
-    "test:python": "node --test tests/python-course.test.cjs tests/python-helper.test.cjs tests/python-stars.test.cjs tests/python-verification.test.cjs tests/python-records.test.cjs tests/python-operation-guide.test.cjs tests/python-chrome-sync.test.cjs"
+    "test:python": "node --test tests/python-*.test.cjs"
   },
   "devDependencies": {
     "@babel/standalone": "7.24.4",

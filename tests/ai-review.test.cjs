@@ -58,14 +58,18 @@ test('AI review needs a real Apps Script address and the site never holds a key'
   }
 });
 
-test('page and backend ask the same question in all 12 lessons', () => {
+const pythonPages = Array.from({ length: 12 }, (_, index) => `python-${String(index + 1).padStart(2, '0')}.html`);
+
+test('page and backend ask the same question in all 12 lessons and 12 Python units', () => {
   const { lessons } = client('').review, { QUESTIONS } = backend().context;
-  assert.deepEqual(Object.keys(lessons).sort(), [...pages].sort());
-  assert.deepEqual(Object.keys(QUESTIONS).sort(), [...pages].sort());
-  for (const page of pages) {
+  const all = [...pages, ...pythonPages].sort();
+  assert.deepEqual(Object.keys(lessons).sort(), all);
+  assert.deepEqual(Object.keys(QUESTIONS).sort(), all);
+  for (const page of all) {
     assert.equal(lessons[page].q, QUESTIONS[page].q, page);
     assert.deepEqual([...lessons[page].words], [...QUESTIONS[page].words], page);
     assert.ok(QUESTIONS[page].must.length > 10, page);
+    if (!pages.includes(page)) continue;
     const html = read(page), script = html.indexOf('src="ai-review.js"');
     assert.ok(script > 0 && script < html.indexOf('src="lesson-route.js"'), `${page} 要先載入 ai-review.js`);
   }

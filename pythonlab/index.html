@@ -13,19 +13,25 @@
   <a class="skip-link" href="#main">跳到主要內容</a>
   <header class="topbar">
     <a class="brand" href="#"><span class="brand-mark" aria-hidden="true">Py</span><span>Python <b>Lab</b><small>從積木，走向程式碼</small></span></a>
-    <nav aria-label="主要導覽"><a data-course-home href="#">課程總覽</a><button type="button" data-operation-help>操作說明</button><button type="button" data-dictionary>參考小幫手</button></nav>
+    <nav aria-label="主要導覽"><a data-course-home href="#">課程總覽</a><button type="button" data-dictionary>參考小幫手</button><button type="button" data-settings>設定</button></nav>
   </header>
-  <section id="chrome-progress" class="chrome-progress" aria-label="Chrome 個人資料進度同步">
-    <div><strong>Chrome 個人資料進度同步</strong><p id="chrome-progress-status" role="status" aria-live="polite">正在連接同步擴充功能…</p><p id="chrome-progress-note">目前保存在這台電腦。</p></div>
-    <div class="chrome-progress-actions"><button type="button" class="button blue" id="chrome-progress-enable" disabled>啟用進度同步</button><button type="button" class="button blue" id="chrome-progress-now" hidden>立即寫入同步區</button><button type="button" class="button" id="chrome-progress-recover" hidden>找回這台電腦的舊進度</button><button type="button" class="button" id="chrome-progress-help">安裝與同步說明</button></div>
-  </section>
   <main id="main" tabindex="-1"></main>
   <script>
     if (location.protocol === 'file:') {
       document.getElementById('main').innerHTML = '<p class="notice">請從教材網站網址開啟 Python 課程。本機預覽可在專案執行 npm run preview，再開啟 http://127.0.0.1:4173/pythonlab/index.html。</p>';
     }
   </script>
-  <footer class="lab-footer"><span>Python Lab · 115 學年度資訊科技</span><span>草稿保存在此瀏覽器，進度可透過 Chrome 擴充功能同步。</span></footer>
+  <footer class="lab-footer"><span>Python Lab · 115 學年度資訊科技</span><span>進度保存在這個瀏覽器。</span></footer>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading"><h2 id="settings-title">設定</h2><button type="button" id="close-settings" class="button">關閉 ✕</button></div>
+    <section class="settings-row"><div><strong>操作說明</strong><p>每一步要做什麼、星星怎麼拿。</p></div><button type="button" class="button" data-operation-help>打開說明</button></section>
+    <section class="settings-row"><div><strong>學習計時</strong><p id="timer-state">計時中</p></div><button type="button" id="timer-toggle" class="button">暫停計時</button></section>
+  <section id="chrome-progress" class="chrome-progress" aria-label="Chrome 個人資料進度同步">
+    <div><strong>換電腦也接得上（Chrome 進度同步）</strong><p id="chrome-progress-status" role="status" aria-live="polite">正在連接同步擴充功能…</p><p id="chrome-progress-note">目前保存在這台電腦。</p></div>
+    <div class="chrome-progress-actions"><button type="button" class="button blue" id="chrome-progress-enable" disabled>啟用進度同步</button><button type="button" class="button blue" id="chrome-progress-now" hidden>立即寫入同步區</button><button type="button" class="button" id="chrome-progress-recover" hidden>找回這台電腦的舊進度</button><button type="button" class="button" id="chrome-progress-help">安裝與同步說明</button></div>
+  </section>
+    <section class="settings-row"><div><strong>重新開始</strong><p>清除這個瀏覽器裡的 Python Lab 紀錄。</p></div><button type="button" class="button" id="reset-progress">重設本機學習紀錄</button></section>
+  </dialog>
   <dialog id="chrome-activate-dialog" aria-labelledby="chrome-activate-title">
     <h2 id="chrome-activate-title">使用此 Chrome 個人資料的進度</h2>
     <p>請確認右上角 Chrome 個人資料屬於自己，並在 Chrome 設定啟用「擴充功能」同步。</p>
@@ -35,7 +41,7 @@
   <dialog id="chrome-help-dialog" aria-labelledby="chrome-help-title">
     <h2 id="chrome-help-title">安裝與同步說明</h2>
     <ol><li>使用電腦版 Chrome，登入自己的 Chrome 個人資料。</li><li>請老師協助安裝教材進度同步擴充功能。本機測試版需在擴充功能頁開啟開發人員模式，再載入解壓縮後的資料夾。</li><li>回到本頁重新整理，按「啟用進度同步」。</li><li>在各台電腦的 Chrome 設定開啟「擴充功能」同步。跨電腦更新需要等待 Chrome 完成同步。</li></ol>
-    <p>同步內容包括單元星級、練習位置、通關日期與累計時間。完整程式草稿、預測與離堂說明保存在原電腦。</p>
+    <p>同步內容包括單元星級、練習位置、通關日期與累計時間。程式和離堂說明只留在原電腦。</p>
     <p><a class="button" href="chrome-sync-extension.zip" download>下載進度同步擴充功能 ZIP</a></p>
     <div class="chrome-progress-actions"><button type="button" class="button blue" id="chrome-progress-retry">重新連接</button><button type="button" class="button" id="chrome-help-close">回到課程</button></div>
   </dialog>
@@ -48,15 +54,16 @@
     <div id="dictionary-results"></div>
   </dialog>
   <dialog id="operation-dialog" aria-labelledby="operation-title">
-    <div class="dialog-heading"><div><p class="eyebrow">從第一步，到通關領證</p><h2 id="operation-title">學生操作說明</h2></div><button type="button" id="close-operation" class="button" aria-label="關閉操作說明，回到課程">回到課程 ✕</button></div>
+    <div class="dialog-heading"><div><h2 id="operation-title">學生操作說明</h2></div><button type="button" id="close-operation" class="button" aria-label="關閉操作說明，回到課程">回到課程 ✕</button></div>
     <ol class="operation-steps">
-      <li><strong>選擇單元與練習</strong><p>所有單元與星級都能直接進入。從課程總覽或側欄選擇單元，再按「示範、引導、初階、進階、終極」切換練習。第一次接觸可先看示範，程式已經放好，可以直接試跑。</p></li>
-      <li><strong>在「程式區」修改，在「輸入資料」準備回答</strong><p>程式區放 Python 程式。「輸入資料」每一行對應一次 input()，網站已預填範例；遇到 input() 不用在執行結果裡打字。不需輸入的題目會另外提醒。</p></li>
-      <li><strong>先執行觀察，再驗證任務</strong><div class="operation-compare"><div><b>▶ 執行程式</b><p>使用你填的輸入資料試跑，觀察下方結果。執行成功還不會得星。</p></div><div><b>✓ 驗證任務</b><p>使用本站多組測資檢查，不使用輸入區。全部通過才算完成任務；初階以上才計星。</p></div></div></li>
-      <li><strong>失敗時，先看第一個失敗案例</strong><p>比較預期輸出與你的輸出，或依錯誤行號修正，一次改一處再試。不知道語法時，使用題目提示與「參考小幫手」，查完回到同一題。</p></li>
-      <li><strong>取得一星後，就能領證並繼續升星</strong><p>初階可參考完整解答；二星需要修改新規則；三星為選做。通過新星級會開啟班級、座號、姓名表單，按「顯示通關證書」後擷圖。當天或之後都能繼續挑戰，升星後更新證書。</p></li>
+      <li><strong>跟著右下角的按鈕走</strong><p>「現在要做」是這一刻要做的事，「下一步」是這一步通過了。沒輪到的按鈕會先鎖住。</p></li>
+      <li><strong>每個單元 6 步，依序開放</strong><p>看懂 → 示範 → 引導 → 初階 ★ → 進階 ★★ → 離堂。做完一步才會開下一步，做過的可以回看。</p></li>
+      <li><strong>「執行」是試跑，「驗證」才算通過</strong><p>執行用你填的輸入資料；驗證會用好幾組資料檢查，全部正確才算完成。</p></li>
+      <li><strong>看不懂程式怎麼跑，就按「逐行執行」</strong><p>一次走一行，看變數和輸出怎麼變。</p></li>
+      <li><strong>卡住時，先看紅色說明</strong><p>會告訴你第幾行、哪裡不一樣。提示會一層一層開放；看過初階的參考解答，要再完成一題換過條件的題目才有星星。</p></li>
+      <li><strong>離堂題完成後領證書</strong><p>12 個單元都完成後，會開放三星的進階挑戰。</p></li>
     </ol>
-    <p class="operation-note">每題保留自己的草稿。時間按單元累計，可手動暫停，背景分頁與證書畫面暫停計時。啟用進度同步擴充功能後，星級、位置與時間可隨 Chrome 個人資料同步。程式草稿、預測與離堂說明保存在原電腦。</p>
+    <p class="operation-note">程式會自動儲存在這個瀏覽器。換電腦要接著做，請到「設定」查看進度同步。</p>
   </dialog>
   <dialog id="certificate-dialog" aria-labelledby="certificate-dialog-title">
     <div class="dialog-heading"><div><p class="eyebrow">留住你的學習成果</p><h2 id="certificate-dialog-title">通關證書</h2></div><button type="button" id="close-certificate" class="button" aria-label="關閉證書，回到練習">回到練習 ✕</button></div>

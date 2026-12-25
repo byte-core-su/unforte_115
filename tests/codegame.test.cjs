@@ -13,7 +13,9 @@ test('all 20 boards match the archived Code Hour level constants', () => {
         const raw = source.levels[index];
         assert.equal(level.sourceName, raw.sourceName);
         assert.equal(level.board.length, raw.r);
-        assert.deepEqual(level.capacity, { main: raw.mainmax, p1: raw.p1max, p2: raw.p2max });
+        // 1-5～1-8 的原版格數剛好等於最少步數，多給新手兩格。
+        const extra = ['1-5', '1-6', '1-7', '1-8'].includes(level.id) ? 2 : 0;
+        assert.deepEqual(level.capacity, { main: raw.mainmax + extra, p1: raw.p1max, p2: raw.p2max });
         assert.deepEqual(level.start, { row: raw.botx, col: raw.boty, direction: raw.startr });
         const goals = [];
         for (let r = 0; r < raw.r; r++) {
@@ -70,7 +72,7 @@ test('rejects unavailable commands and over-capacity programs', () => {
 function memoryStorage() { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }; }
 test('student/class records and drafts survive a fresh store without leaking to another student', () => {
     const storage = memoryStorage(), store = new ProgressStore(storage, levels), student = { className: 'A', studentId: '01' };
-    const record = emptyRecord(); record.currentLevel = '3-6'; record.levels['1-1'] = { programs: solutions['1-1'], completed: true, attempts: 2, elapsedMs: 4500, bestCommands: 3, bestProgram: solutions['1-1'], completedAt: '2026-10-09T01:00:00Z', lastRun: { status: 'won', steps: 3 } };
+    const record = emptyRecord(); record.currentLevel = '3-6'; record.levels['1-1'] = { programs: solutions['1-1'], completed: true, attempts: 2, fails: 0, elapsedMs: 4500, bestCommands: 3, bestProgram: solutions['1-1'], completedAt: '2026-10-09T01:00:00Z', lastRun: { status: 'won', steps: 3 } };
     assert.equal(store.save(student, record), true);
     assert.deepEqual(new ProgressStore(storage, levels).load({ ...student, name: '改名' }), record);
     assert.deepEqual(store.load({ ...student, studentId: '02' }), emptyRecord());
@@ -83,4 +85,43 @@ test('malformed saved commands are sanitized and storage failures remain usable'
     assert.deepEqual(loaded.programs, { main: ['forward', 'light'], p1: [], p2: [] }); assert.equal(loaded.attempts, 0); assert.equal(loaded.lastRun, null);
     const unavailable = new ProgressStore({ getItem() { throw Error('denied'); }, setItem() { throw Error('quota'); } }, levels);
     assert.deepEqual(unavailable.load(student), emptyRecord()); assert.equal(unavailable.available, false); assert.equal(unavailable.save(student, emptyRecord()), false);
+});
+
+test('every level has a reachable bonus target, room to spare and two hints that do not list the answer', () => {
+    const { guides } = require('../codegame/guides.js');
+    const names = { forward: '前進', left: '左轉', right: '右轉', jump: '跳躍', light: '點燈' };
+    assert.deepEqual(Object.keys(guides), levels.map(level => level.id));
+    // 比獨立解答更短的已知解，用來確認門檻做得到。
+    const shorter = { '3-4': { main: ['p1'], p1: ['right', 'forward', 'light', 'left', 'forward', 'p1'], p2: [] } };
+    for (const level of levels) {
+        const { par, hints } = guides[level.id], best = shorter[level.id] || solutions[level.id];
+        assert.equal(run(level, best).status, 'won');
+        assert.equal(Object.values(best).flat().length, par, `${level.id} 加分星門檻`);
+        if (level.group === 1 && level.id !== '1-1') assert.ok(level.capacity.main >= par + 2, `${level.id} 要留多走兩步的空間`);
+        assert.equal(hints.length, 2);
+        for (const hint of hints) assert.ok(Object.values(names).filter(name => hint.includes(name)).length <= 1, `${level.id} 的提示不能列出整串動作`);
+    }
+});
+
+test('concept demos finish on their own boards and do not solve the level', () => {
+    const { demos } = require('../codegame/guides.js');
+    assert.deepEqual(Object.keys(demos), ['2-1', '2-4', '3-1']);
+    for (const [id, demo] of Object.entries(demos)) {
+        const machine = new Machine(demo, demo.programs);
+        do machine.step(); while (machine.status === 'running');
+        assert.equal(machine.status, 'won', id);
+        assert.ok(machine.steps <= 15, id);
+        const level = levels.find(item => item.id === id), fits = ['main', 'p1', 'p2'].every(section => demo.programs[section].length <= level.capacity[section]);
+        assert.ok(!fits || run(level, demo.programs, { limit: 500 }).status !== 'won', `${id} 的示範不能直接照抄過關`);
+    }
+});
+
+test('failed tries and seen demos survive reload; damaged values are dropped', () => {
+    const data = new Map(), storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+    const store = new ProgressStore(storage, levels), student = { className: '701', studentId: '1' }, record = emptyRecord();
+    record.demos.push('2-1', 'bad');
+    record.levels['1-1'] = { programs: { main: [], p1: [], p2: [] }, attempts: 2, fails: 2 };
+    store.save(student, record);
+    assert.deepEqual(store.load(student).demos, ['2-1']);
+    assert.equal(store.load(student).levels['1-1'].fails, 2);
 });

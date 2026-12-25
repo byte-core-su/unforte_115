@@ -761,11 +761,11 @@ for (const page of pages) {
   assert.match(created[entryReloadOffset + 2].innerHTML, /data-proof="second"/);
 }
 
-// CodeGame keeps its own guided route. Python Lab offers independent units.
+// CodeGame 和 Python Lab 都依序開放，畫面上只有一個主要按鈕。
 const codegame = read('codegame/lightbot.js');
 assert.match(codegame, /function levelOpen\(item\)/);
 assert.match(codegame, /button\.disabled = !open/);
-assert.match(codegame, /function stuckHint\(\)/);
+assert.match(codegame, /function guideNow\(\)/);
 for (const file of ['lesson-route.js', 'course-home.js', 'codegame/lightbot.js', 'pythonlab/app.js']) {
   assert.match(read(file), /window\.TeacherDemo/);
 }

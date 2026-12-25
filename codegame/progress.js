@@ -1,7 +1,7 @@
 (function (root) {
     'use strict';
     const PREFIX = 'codegame.codehour.v1:';
-    const emptyRecord = () => ({ version: 1, currentLevel: '1-1', levels: {} });
+    const emptyRecord = () => ({ version: 1, currentLevel: '1-1', levels: {}, demos: [] });
     const clone = value => JSON.parse(JSON.stringify(value));
     const studentKey = student => PREFIX + JSON.stringify([student.className, student.studentId]);
 
@@ -17,6 +17,7 @@
                 const result = emptyRecord();
                 if (input.version !== 1 || !input.levels || typeof input.levels !== 'object') return result;
                 if (this.levels.some(level => level.id === input.currentLevel)) result.currentLevel = input.currentLevel;
+                if (Array.isArray(input.demos)) result.demos = input.demos.filter(id => this.levels.some(level => level.id === id));
                 for (const level of this.levels) {
                     const entry = input.levels[level.id];
                     if (!entry || typeof entry !== 'object') continue;
@@ -27,7 +28,7 @@
                     }
                     const number = value => Number.isSafeInteger(value) && value >= 0 ? Math.min(value, 1e9) : 0;
                     result.levels[level.id] = {
-                        programs, attempts: number(entry.attempts), elapsedMs: number(entry.elapsedMs), completed: entry.completed === true,
+                        programs, attempts: number(entry.attempts), fails: number(entry.fails), elapsedMs: number(entry.elapsedMs), completed: entry.completed === true,
                         bestCommands: Number.isSafeInteger(entry.bestCommands) && entry.bestCommands > 0 && entry.bestCommands <= 28 ? entry.bestCommands : null,
                         completedAt: typeof entry.completedAt === 'string' && !Number.isNaN(Date.parse(entry.completedAt)) ? entry.completedAt : null,
                         bestProgram: this.validBest(level, entry.bestProgram),

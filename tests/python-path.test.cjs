@@ -1,0 +1,108 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { execFileSync } = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+const load = file => import(pathToFileURL(path.join(root, 'pythonlab', file)));
+const python = requests => {
+  const driver = 'import sys,json,importlib.util\ns=importlib.util.spec_from_file_location("runner","pythonlab/runner.py")\nr=importlib.util.module_from_spec(s)\ns.loader.exec_module(r)\nprint(json.dumps([json.loads(r._lab_dispatch(json.dumps(item))) for item in json.load(sys.stdin)],ensure_ascii=False))\n';
+  return JSON.parse(execFileSync('python', ['-B', '-X', 'utf8', '-c', driver], { cwd: root, input: JSON.stringify(requests), encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 }));
+};
+const star = tier => ({ [tier]: { code: 'x', verifiedAt: 1 } });
+const finished = { completed: { levels: star(2) }, steps: { learn: true, demo: { changed: true }, guided: true, exit: { status: 'pass' } } };
+
+test('units and steps open in order, and an empty exit ticket never finishes a unit', async () => {
+  const { STEPS, stepOpen, unitOpen, unitDone, nextStep, nextPlace } = await load('unit-path.js');
+  const fresh = { completed: {}, steps: {} };
+  assert.deepEqual(STEPS.filter(step => stepOpen(fresh, 1, step.key)).map(step => step.key), ['learn']);
+  assert.equal(unitOpen(fresh, 2), false);
+  assert.equal(stepOpen(fresh, 12, 'star1'), false, '不能直接跳到最後一單元');
+  assert.deepEqual(nextPlace(fresh), { unit: 1, step: 'learn' });
+  const two = { completed: { 1: { levels: { ...star(1), ...star(2) } } }, steps: { 1: { exit: { status: '', text: '' } } } };
+  assert.equal(nextStep(two, 1), 'exit');
+  assert.equal(unitOpen(two, 2), false, '離堂題沒完成，下一單元不開放');
+  two.steps[1].exit = { status: 'retry' };
+  assert.equal(unitDone(two, 1), false);
+  for (const status of ['pass', 'later', 'care']) { two.steps[1].exit = { status }; assert.equal(unitOpen(two, 2), true, status); }
+  assert.equal(stepOpen(two, 1, 'star3'), false, '進階挑戰要等 12 單元完成');
+  const all = { completed: {}, steps: {} };
+  for (let id = 1; id <= 12; id++) { all.completed[id] = finished.completed; all.steps[id] = finished.steps; }
+  assert.equal(stepOpen(all, 1, 'star3'), true);
+  assert.deepEqual(nextPlace(all), { unit: 1, step: 'star3' });
+});
+
+test('stars earned before the ordered path stay available', async () => {
+  const { unitOpen, stepOpen, stepDone, nextPlace } = await load('unit-path.js');
+  const old = { completed: { 1: { levels: star(2) }, 2: { levels: star(2) }, 5: { levels: star(3) } }, steps: {} };
+  assert.equal(unitOpen(old, 5), true);
+  assert.equal(stepOpen(old, 5, 'star3'), true);
+  assert.equal(stepDone(old, 1, 'exit'), true, '後面單元已有星星時，不用補寫以前沒有的離堂題');
+  assert.deepEqual(nextPlace(old), { unit: 3, step: 'learn' });
+});
+
+test('seeing the solution leads to a changed task that the solution cannot pass', async () => {
+  const { lessons } = await load('course-data.js'), { retakes } = await load('retake-data.js');
+  assert.deepEqual(Object.keys(retakes).map(Number), lessons.map(lesson => lesson.id));
+  const requests = lessons.flatMap(({ id, activities }) => [
+    { action: 'check', code: retakes[id].solution, tests: retakes[id].tests }, { action: 'check', code: activities[2].solution, tests: retakes[id].tests }, { action: 'check', code: 'print("")', tests: retakes[id].tests }]);
+  python(requests).forEach((result, index) => assert.equal(result.results.every(item => item.passed), index % 3 === 0, `第 ${Math.floor(index / 3) + 1} 單元換題 ${index % 3}`));
+  assert.match(fs.readFileSync(path.join(root, 'pythonlab/app.js'), 'utf8'), /solutionSeen && !inRetake\(\)/);
+});
+
+test('step-by-step running records lines, variables, functions and endless loops', async () => {
+  const { lessons } = await load('course-data.js');
+  const demos = python(lessons.map(({ activities: [demo] }) => ({ action: 'trace', code: demo.starter, input: demo.input })));
+  demos.forEach((result, index) => {
+    assert.equal(result.error, null);
+    assert.ok(result.steps.length > 1 && result.steps.length <= 30, `第 ${index + 1} 單元示範 ${result.steps.length} 步`);
+    assert.equal(result.steps.at(-1).out, result.output.length, '最後一步要看得到全部輸出');
+  });
+  const [loop, call, failed] = python([{ action: 'trace', code: 'n = 0\nwhile True:\n    n += 1' }, { action: 'trace', code: 'def add(a, b):\n    return a + b\n\nx = add(3, 5)' }, { action: 'trace', code: 'a = 1\nb = a / 0' }]);
+  assert.equal(loop.truncated, true);
+  assert.equal(loop.steps.length, 300);
+  assert.deepEqual(call.steps.map(step => [step.line, step.scope]), [[1, ''], [4, ''], [2, 'add'], [4, '']]);
+  assert.equal(call.steps.at(-1).vars.x, '8');
+  assert.equal(failed.error.type, 'ZeroDivisionError');
+});
+
+test('common mistakes are explained in plain Chinese on the right line', async () => {
+  const { explainError } = await load('error-guide.js');
+  const cases = [['print(“你好”)', /全形/, 1], ['print（"a"）', /全形/, 1], ['print("你好)', /引號/, 1], ['print("a"\nprint("b")', /沒有關起來/, 1], ['if 1\n    pass', /冒號/, 1], ['x = 1\nif x = 1:\n    pass', /等號/, 2],
+    ['if 1:\nprint(1)', /縮排/, 2], [' print(1)', /空格/, 1], ['Print(1)', /大小寫/, 1], ['pritn(1)', /不認識/, 1], ['print(你好)', /引號/, 1], ['a = input()\nprint(a + 1)', /文字不能直接加整數/, 2, '5'],
+    ['int("3.5")', /不能變成整數/, 1], ['print(input())', /輸入資料不夠/, 1], ['a = []\nprint(a[0])', /超過清單範圍/, 2], ['print(1 / 0)', /除數是 0/, 1], ['print(1))', /多了一個/, 1], ['{}["西瓜"]', /字典裡沒有/, 1]];
+  const results = python(cases.map(([code, , , input = '']) => ({ action: 'run', code, input })));
+  const said = new Set();
+  results.forEach(({ error }, index) => {
+    const [code, expected, line] = cases[index], guide = explainError(error, code);
+    assert.match(guide.title, expected, code);
+    assert.equal(guide.line, line, code);
+    assert.doesNotMatch(guide.title + guide.fix, /SyntaxError|invalid|unterminated/, code);
+    assert.match(guide.original, new RegExp(error.type), '保留英文原文讓學生對照');
+    said.add(guide.title);
+  });
+  assert.ok(said.size >= 14, '不同的錯誤要有不同的說明');
+});
+
+test('output differences point at the exact line and character', async () => {
+  const { compareOutput } = await load('compare-output.js');
+  const first = (a, b, more) => compareOutput(a, b, more).first;
+  assert.equal(compareOutput('a\nb', 'a\nb\n').same, true);
+  assert.deepEqual([first('甲\n我會', '甲\n我會 ').line, first('我會', '我會 ').note, first('我會', '我會 ').at], [2, '多了空格。', 2]);
+  assert.equal(first('今天：小安', '今天:小安').note, '全形和半形不同。');
+  assert.equal(first('Python', 'python').note, '大小寫不同。');
+  assert.equal(first('1\n2', '1').note, '這一行還沒有輸出。');
+  assert.equal(first('1', '1\n2').note, '多輸出了這一行。');
+  assert.equal(first('80', '80.0', { numeric: true }), null);
+  assert.equal(first('80', '81', { numeric: true }).note, '算出來的數字不同。');
+});
+
+test('every unit has an exit question shared by the page and the backend', async () => {
+  const { lessons } = await load('course-data.js');
+  const review = fs.readFileSync(path.join(root, 'ai-review.js'), 'utf8'), backend = fs.readFileSync(path.join(root, 'backend/Code.gs'), 'utf8');
+  for (const { id, exit } of lessons) for (const [name, text] of [['ai-review.js', review], ['Code.gs', backend]]) {
+    const line = text.split('\n').find(row => row.includes(`'python-${String(id).padStart(2, '0')}.html'`));
+    assert.ok(line?.includes(`q: '${exit}'`), `${name} 第 ${id} 單元題目不同`);
+  }
+});

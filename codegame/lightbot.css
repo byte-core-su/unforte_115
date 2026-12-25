@@ -22,7 +22,6 @@ h3 { font-size:.875rem; margin:0; }
 .student-info { min-width:0; }
 .student-tags { display:flex; flex-wrap:wrap; gap:6px; font-size:.8rem; }
 .student-tags>span { padding:0 6px; background:#f0f1fc; color:#655bb0; border-radius:4px; }
-#student-source { display:none; }
 .header-progress { margin-left:auto; text-align:center; padding:0 10px; }
 .header-progress span { display:block; color:#5145d6; font-size:1.2rem; font-weight:700; font-variant-numeric:tabular-nums; }
 .header-progress small { font-size:.75rem; color:#758198; }
@@ -54,9 +53,6 @@ canvas { display:block; width:100%; height:100%; }
 .game-status { flex:1 1 11rem; }
 .game-feedback:has(.game-status.won) { background:#e3f4e9; color:#176443; }
 .game-feedback:has(.game-status.warning) { background:#fff1d9; color:#925410; }
-.board-info { padding:0 18px 14px; font-size:.8rem; color:#758198; }
-.board-info summary { color:#758198; }
-.board-info p { margin:8px 0 4px; }
 .program-panel { min-width:0; padding:14px 16px; border-left:1px solid #e5e9f0; }
 .speed-label { font-size:.75rem; color:#758198; white-space:nowrap; }
 select { padding:3px 5px; font-size:.8rem; }
@@ -99,7 +95,6 @@ select { padding:3px 5px; font-size:.8rem; }
 .program-help p { margin:8px 0; }
 .level-record { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; padding-top:10px; border-top:1px solid #edf0f4; color:#8791a3; font-size:.75rem; }
 #level-complete.completed { color:#19845b; font-weight:600; }
-.next-button { min-height:40px; color:#18714a; border-color:#9fc9b3; background:#f3faf6; font-weight:600; }
 .slot.executing { background:#fff0b8; border-color:#dc9c25; outline:2px solid #e9b443; outline-offset:0; transform:translateY(-3px); box-shadow:0 6px 0 #e4b95b,0 10px 14px #ad792932; }
 .slot.executing .card-icon { animation:card-playing .6s ease-out; }
 .card-landed { animation:card-landing .4s ease-out; }
@@ -116,12 +111,6 @@ select { padding:3px 5px; font-size:.8rem; }
 .drop-target::after,.drop-invalid::after { content:attr(data-drop-label); position:absolute; top:-20px; left:50%; transform:translateX(-50%); white-space:nowrap; font:600 11px/1.4 "Microsoft JhengHei",system-ui,sans-serif; color:#fff; background:#7565eb; border-radius:4px; padding:2px 5px; z-index:2; }
 .drop-invalid { outline:2px solid #ce526a; }
 .drop-invalid::after { background:#bd425a; }
-.session-card { display:flex; align-items:center; gap:20px; justify-content:space-between; padding:10px 18px; margin-top:14px; }
-.session-label { color:#8791a3; font-size:.75rem; margin:0; }
-.date-value { font-weight:500; margin:0; font-size:.875rem; }
-.time-value { font-family:ui-monospace,Consolas,monospace; font-size:1.2rem; color:#6049e4; font-weight:700; margin:0; font-variant-numeric:tabular-nums; }
-.save-summary { display:flex; align-items:center; gap:12px; }
-#save-status { margin:0; color:#8791a3; font-size:.75rem; }
 #save-status.error { color:#a95813; }
 .learning-help { color:#758198; font-size:.8rem; margin-top:12px; }
 summary { color:#5b4ce8; cursor:pointer; }
@@ -146,7 +135,6 @@ th { background:#f4f6fb; position:sticky; top:0; }
     .level-panel { padding:12px 10px; }
     .program-panel { padding:12px; }
     .student-actions { max-width:150px; }
-    .save-summary { flex-direction:column; gap:4px; align-items:flex-end; }
 }
 @media(max-width:900px) {
     .game-workspace { grid-template-columns:minmax(0,1fr); }
@@ -170,12 +158,8 @@ th { background:#f4f6fb; position:sticky; top:0; }
     .board-heading { padding:10px 12px; }
     .board-stage { height:240px; }
     .board-stats { padding:8px 12px; }
-    .board-info { padding:0 12px 10px; }
     .game-feedback { margin:0 12px 8px; }
     .program-panel { border-left:0; border-top:1px solid #e5e9f0; }
-    .session-card { flex-wrap:wrap; padding:10px 12px; gap:10px; }
-    .save-summary { width:100%; flex-direction:row; justify-content:space-between; align-items:center; }
-    .save-summary button { font-size:.75rem; padding:6px 8px; }
 }
 @media(prefers-reduced-motion:reduce) { .slot,.command-button,.card-icon { animation:none!important; transition:none!important; } * { scroll-behavior:auto; } }
 
@@ -220,3 +204,75 @@ body.level-list-view .level-button[aria-current="true"] .level-state { color:#5c
 /* 教師示範模式提示 */
 .teacher-demo-badge { position:fixed; right:12px; bottom:12px; z-index:50; display:flex; align-items:center; gap:8px; border:1px solid #f59e0b; border-radius:10px; background:#fffbeb; padding:6px 10px; color:#92400e; font-size:13px; font-weight:700; box-shadow:0 6px 18px rgba(0,0,0,.12); }
 .teacher-demo-badge button { border:1px solid #f59e0b; border-radius:6px; background:#fff; padding:2px 8px; color:#92400e; font:inherit; cursor:pointer; }
+
+/* 頁尾：唯一的主要按鈕，和課程頁相同 */
+.learning-page { padding-bottom:86px; }
+.game-foot { position:fixed; inset:auto 0 0; z-index:20; display:flex; align-items:center; justify-content:flex-end; gap:16px; border-top:1px solid #dfe5ef; background:#fff; padding:10px 24px; }
+.game-foot p { flex:1; margin:0; color:#465773; line-height:1.5; }
+#main-action { flex:none; min-height:48px; border:0; border-radius:12px; background:#c2410c; padding:8px 22px; color:#fff; font-size:1.125rem; font-weight:800; }
+#main-action[data-kind="next"] { background:#15803d; }
+#main-action[data-kind="wait"] { background:#64748b; opacity:1; }
+[inert] { opacity:.4; }
+[data-now-do] { outline:3px solid #f97316; outline-offset:3px; border-radius:8px; }
+.slot.is-suspect { border-color:#dc2626; outline:3px solid #dc2626; outline-offset:0; }
+.game-status { font-size:1rem; font-weight:600; }
+.board-tools { display:flex; gap:6px; }
+#replay-demo { color:#5145d6; border-color:#c7c3ef; font-size:.8rem; padding:6px 10px; }
+.level-hints { padding:0 18px 14px; font-size:.95rem; }
+.level-hints p { margin:0 0 8px; }
+#hint-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; align-items:start; }
+#hint-list details,.hint-locked { border-radius:8px; background:#fff; padding:7px 12px; }
+#hint-list summary { font-weight:600; }
+#hint-list details p { margin:6px 0 2px; }
+#hint-list .hint-locked { margin:0; background:#e9eef5; color:#5b6a82; }
+#save-status.error { color:#a95813; }
+body:not(.level-list-view) .learning-help { display:none; }
+
+.play-area { background:#f4f8fd; }
+.program-panel { background:#fff; }
+@media(min-width:621px) { .board-panel { position:sticky; top:0; align-self:start; } }
+
+/* 示範 */
+.demo-dialog { width:min(620px,calc(100% - 24px)); max-height:94dvh; padding:18px 22px; }
+.demo-dialog p { margin:6px 0 10px; font-size:1rem; color:#334155; }
+.demo-stage { height:220px; border-radius:10px; overflow:hidden; }
+.demo-programs { display:grid; gap:8px; margin:12px 0; }
+.demo-row { display:flex; align-items:center; gap:8px; }
+.demo-row strong { width:58px; font-size:.95rem; }
+.demo-card { --card-ink:#3e63ac; --card-bg:#e8f1ff; --card-edge:#b7c9ed; display:grid; place-items:center; width:46px; height:46px; border:1px solid var(--card-edge); border-radius:8px; background:var(--card-bg); color:var(--card-ink); }
+.demo-card.executing { border-color:#dc9c25; outline:3px solid #e9b443; background:#fff0b8; }
+.demo-dialog .demo-say { min-height:3.2em; margin:0; border-radius:8px; background:#eef4fc; padding:9px 12px; font-weight:600; }
+.demo-dialog .dialog-actions { margin-top:12px; }
+.demo-dialog .primary-button,#finish-dialog .primary-button { min-height:46px; padding:8px 24px; font-size:1.05rem; }
+#finish-dialog { width:min(720px,calc(100% - 24px)); }
+#certificate canvas { height:auto; aspect-ratio:1200/760; border-radius:8px; }
+#finish-dialog p { font-size:1rem; }
+
+@media(max-width:620px) {
+    body:not(.level-list-view) .student-card { flex-wrap:nowrap; padding:6px 10px; }
+    body:not(.level-list-view) :is(.student-icon,.student-tags,.header-progress small) { display:none!important; }
+    body:not(.level-list-view) h1 { font-size:1rem; }
+    body:not(.level-list-view) .student-actions { width:auto; flex-wrap:nowrap; }
+    body:not(.level-list-view) #edit-student { display:none; }
+    /* 地圖固定在上方，往下捲到圖卡時仍看得到機器人。 */
+    .play-area { overflow:visible; }
+    .board-panel { display:contents; }
+    .board-heading { padding:6px 12px; }
+    .board-stage { position:sticky; top:0; z-index:6; height:200px; border-bottom:1px solid #dfe5ef; }
+    .board-stats { display:none; }
+    .game-feedback { margin:8px 12px; }
+    .level-hints { order:5; padding:12px; border-top:1px solid #e5e9f0; }
+    .program-panel { padding:4px 12px 12px; border-top:0; }
+    .program-panel>.section-heading { display:none; }
+    .run-controls { position:static; margin:4px 0; }
+    .program-section { margin-top:6px; }
+    .slots { gap:6px; }
+    .slot { height:54px; }
+    .editor-tools { margin:6px 0 8px; }
+    .command-palette { grid-template-columns:repeat(auto-fit,minmax(62px,1fr)); }
+    .command-button { min-height:60px; }
+    .game-foot { gap:10px; padding:8px 12px; }
+    .game-foot p { font-size:.875rem; }
+    #main-action { max-width:62%; padding:8px 14px; font-size:1rem; }
+}
+.teacher-demo-badge { bottom:84px; }

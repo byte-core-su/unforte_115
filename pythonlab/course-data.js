@@ -10,7 +10,7 @@ export const lessons = [
     goal: '用 print() 輸出文字，理解引號、註解與循序執行。',
     bridge: 'Scratch 的「說出」積木 → Python 的 print()。程式從上往下執行，就像依序接起積木。',
     concepts: [['文字要用引號包起來', '使用半形單引號或雙引號，前後配成一對。中文內容可以放在引號裡。'], ['一行一個動作', '連續呼叫兩次 print()，就會依序輸出兩行。'], ['註解幫助閱讀', '# 後面的文字是說明，Python 不會執行它。']],
-    exit: '如果交換兩行 print()，輸出會怎麼變？註解會出現在輸出中嗎？',
+    exit: '註解寫在程式裡，執行時為什麼不會出現在畫面上？',
     activities: [
       activity('觀察：第一句話', '先預測會出現幾行，再執行。試著交換兩行的順序。', '# 這是說明，不會被印出\nprint("Hello World!")\nprint("歡迎來到 Python Lab")', 'print("Hello World!")\nprint("歡迎來到 Python Lab")', [], ['每個 print() 預設會在最後換行。'], '', 'Hello World!\n歡迎來到 Python Lab'),
       activity('引導：修改歡迎訊息', '修改兩個引號中的內容，第一行輸出「你好，Python！」，第二行輸出「我會修改程式了」。', 'print("Hello World!")\nprint("請修改這句話")', 'print("你好，Python！")\nprint("我會修改程式了")', [test('兩行歡迎訊息', '', '你好，Python！\n我會修改程式了')], ['保留 print、括號與引號，先只修改引號內的文字。', '每個 print() 負責一行；注意全形驚嘆號「！」。']),
@@ -21,7 +21,7 @@ export const lessons = [
     id: 2, title: '讓程式記住回答', subtitle: '變數與使用者輸入', level: '修改與補寫', source: [1, 2], syntax: ['variables', 'input', 'print'],
     goal: '用變數保存 input() 的回答，並將回答組合成訊息。', bridge: 'Scratch「詢問並等待」的答案 → input()；「將變數設為」→ =。',
     concepts: [['變數是資料的名字', 'name = "小安" 把文字指定給 name。等號是指定值，不是數學上的相等比較。'], ['input() 每次讀一行', '先在右側輸入資料。程式每執行一次 input()，就讀取下一行。'], ['print() 可放多個值', 'print("你好", name) 預設以空格分隔；sep="" 可取消空格。']],
-    exit: 'name 與 "name" 有什麼不同？第二次 input() 會讀到哪一行？',
+    exit: 'print(name) 和 print("name") 的結果為什麼不同？',
     activities: [
       activity('觀察：姓名問答', '輸入你的暱稱，先猜結果。修改輸入，再執行一次。', 'name = input()\nprint("哈囉", name)', 'name = input()\nprint("哈囉", name)', [], ['name 是變數；"哈囉" 是文字。'], '小安', '哈囉 小安'),
       activity('引導：值日生公告', '把固定姓名改為 input()，輸出「今天值日生：小安」。姓名應隨輸入改變，冒號後不留空格。', '# 把固定姓名改為讀取輸入\nname = "小安"\nprint("今天值日生：", name, sep="")', 'name = input()\nprint("今天值日生：", name, sep="")', [test('姓名小安', '小安', '今天值日生：小安'), test('換一個姓名', '小雨', '今天值日生：小雨')], ['input() 讀回的資料可直接存進 name。', '把第一行改為 name = input()。'], '小安'),
@@ -32,7 +32,7 @@ export const lessons = [
     id: 3, title: '文字還是數字？', subtitle: '型態轉換與數值運算', level: '補寫運算', source: [2, 3], syntax: ['types', 'operators', 'input'],
     goal: '分辨字串和數字，選擇 int() 或 float() 進行運算。', bridge: 'Scratch 常自動解讀數字文字；Python 要先確認型態。input() 一律回傳字串。',
     concepts: [['同一個 +，不同效果', '"80" + "80" 是 "8080"；80 + 80 是 160。'], ['轉成數字再計算', 'int() 用於整數；float() 可讀取帶小數的數值。'], ['用 type() 觀察', 'str 是字串、int 是整數、float 是浮點數、bool 是真假值。']],
-    exit: '為何輸入 80 後，直接相加會得到 8080？如果要輸入 3.5，應使用哪個轉換？',
+    exit: '輸入 80，直接相加為什麼會變成 8080？',
     activities: [
       activity('觀察：80 加 80', '先預測前後兩個結果。改成其他整數，再比較。', 'score = input()\nprint(score + score)\nnumber = int(score)\nprint(number + number)\nprint(type(number))', 'score = input()\nprint(score + score)\nnumber = int(score)\nprint(number + number)\nprint(type(number))', [], ['第一個 score 是字串，number 才是整數。'], '80', "8080\n160\n<class 'int'>"),
       activity('引導：三個整數的和', '補上型態轉換與加總。每個整數各放一行，只輸出總和。', 'a = int(input())\nb = input()  # 這裡需要轉型\nc = input()  # 這裡需要轉型\nprint(a)  # 改成三數之和', 'a = int(input())\nb = int(input())\nc = int(input())\nprint(a + b + c)', [test('正整數', '3\n5\n7', '15'), test('包含負數與零', '-2\n0\n9', '7')], ['讓 b、c 也成為整數。', '使用 int(input())，最後 print(a + b + c)。'], '3\n5\n7'),
@@ -42,7 +42,7 @@ export const lessons = [
   {
     id: 4, title: '程式做選擇', subtitle: '條件判斷與縮排', level: '補寫條件', source: [4], syntax: ['if', 'comparisons', 'logic'],
     goal: '寫出條件與分支，使用邊界數值驗證規則。', bridge: 'Scratch「如果…否則」→ if / else。Python 用縮排表示一個分支裡有哪些動作。',
-    concepts: [['冒號與四個空格', 'if、elif、else 的開頭行以冒號結尾，內部動作縮排四個空格。'], ['比較得到 True 或 False', '== 比較是否相等；<、>、<=、>= 比較大小。'], ['or 與 and', 'or 只要一個條件成立；and 要兩個條件都成立。']], exit: '胎壓恰好 30、胎痕恰好 1.6 時，依題目需要維護嗎？為什麼？',
+    concepts: [['冒號與四個空格', 'if、elif、else 的開頭行以冒號結尾，內部動作縮排四個空格。'], ['比較得到 True 或 False', '== 比較是否相等；<、>、<=、>= 比較大小。'], ['or 與 and', 'or 只要一個條件成立；and 要兩個條件都成立。']], exit: '分數剛好 60 分時，條件寫 > 60 和 >= 60，結果為什麼不同？',
     activities: [
       activity('觀察：及格判斷', '分別輸入 59、60、80，觀察哪個分支執行。', 'score = int(input())\nif score >= 60:\n    print("及格")\nelse:\n    print("再加油")', 'score = int(input())\nif score >= 60:\n    print("及格")\nelse:\n    print("再加油")', [], ['>= 包含等於；60 會走第一個分支。'], '60', '及格'),
       activity('引導：奇偶判斷', '修改條件：整數除以 2 的餘數為 0 時輸出「偶數」，否則輸出「奇數」。', 'number = int(input())\nif True:  # 改成餘數判斷\n    print("偶數")\nelse:\n    print("奇數")', 'number = int(input())\nif number % 2 == 0:\n    print("偶數")\nelse:\n    print("奇數")', [test('偶數', '8', '偶數'), test('奇數', '7', '奇數'), test('零', '0', '偶數')], ['% 計算餘數，== 比較兩側的值。', '條件可寫 number % 2 == 0。'], '8'),
@@ -52,7 +52,7 @@ export const lessons = [
   {
     id: 5, title: '固定次數的重複', subtitle: 'for、range 與累加器', level: '補寫迴圈', source: [5], syntax: ['for', 'range', 'accumulator'],
     goal: '用 for 重複執行，追蹤累加器，理解 range() 不包含終點。', bridge: 'Scratch「重複 N 次」→ for；迴圈變數 i 會依序取得範圍中的數字。',
-    concepts: [['range 的終點不包含', 'range(1, 6) 產生 1、2、3、4、5。'], ['先初始化，再累加', 'total = 0 放在迴圈外，total += i 放在迴圈內。'], ['觀察中間結果', '把 print(i, total) 放在迴圈裡，就能看到每輪變化。']], exit: 'total = 0 如果移進迴圈會發生什麼？要包含 100，range 的終點是多少？',
+    concepts: [['range 的終點不包含', 'range(1, 6) 產生 1、2、3、4、5。'], ['先初始化，再累加', 'total = 0 放在迴圈外，total += i 放在迴圈內。'], ['觀察中間結果', '把 print(i, total) 放在迴圈裡，就能看到每輪變化。']], exit: 'total = 0 為什麼要放在迴圈外面？放進迴圈裡會怎樣？',
     activities: [
       activity('觀察：累計過程', '先算前三輪的 total，再執行比較。', 'total = 0\nfor i in range(1, 6):\n    total += i\n    print(i, total)', 'total = 0\nfor i in range(1, 6):\n    total += i\n    print(i, total)', [], ['前三輪的累計值是 1、3、6。'], '', '1 1\n2 3\n3 6\n4 10\n5 15'),
       activity('引導：1 到 100 的和', '調整 range()，用 for 累加 1 到 100。最後只輸出總和。', 'total = 0\nfor i in range(1, 6):\n    total += i\nprint(total)', 'total = 0\nfor i in range(1, 101):\n    total += i\nprint(total)', [test('累加 100 個數', '', '5050', { requires: ['For'] })], ['要包含 100，終點必須設成 101。', 'print(total) 保持在迴圈外，只輸出最後結果。']),
@@ -62,7 +62,7 @@ export const lessons = [
   {
     id: 6, title: '迴圈裡還有迴圈', subtitle: '乘法表與逐輪除錯', level: '組合迴圈', source: [5, 6], syntax: ['for', 'range', 'print', 'pass'],
     goal: '理解外圈與內圈的分工，處理縮排與範圍邊界。', bridge: 'Scratch 把一個重複積木放進另一個重複積木；內圈完成後，外圈才前進一次。',
-    concepts: [['外圈決定一組', '外圈的 i 固定時，內圈 j 跑完整個範圍。'], ['縮排表達層次', '外圈內容縮排四格，內圈內容再多四格。'], ['先做小範圍', '先測試 2 × 3 筆，比一次看 81 筆更容易找出錯誤。']], exit: 'i = 2 時，j 會取得哪些值？兩層迴圈各重複 9 次，一共印幾行？',
+    concepts: [['外圈決定一組', '外圈的 i 固定時，內圈 j 跑完整個範圍。'], ['縮排表達層次', '外圈內容縮排四格，內圈內容再多四格。'], ['先做小範圍', '先測試 2 × 3 筆，比一次看 81 筆更容易找出錯誤。']], exit: '外圈跑 2 次、內圈跑 3 次，為什麼總共會印 6 行？',
     activities: [
       activity('觀察：兩組乘法', '先預測 i = 2 開始前，會出現幾行。觀察 i、j 的順序。', 'for i in range(1, 3):\n    for j in range(1, 4):\n        print(i, j, i * j)', 'for i in range(1, 3):\n    for j in range(1, 4):\n        print(i, j, i * j)', [], ['外圈 2 次，內圈每次 3 次，共 6 行。'], '', '1 1 1\n1 2 2\n1 3 3\n2 1 2\n2 2 4\n2 3 6'),
       activity('引導：一個數的乘法表', '讀取 n，依序輸出 n 乘以 1～9 的算式，格式為「5 * 1 = 5」。', 'n = int(input())\nfor j in range(1, 4):  # 修改範圍\n    print(n, "*", j, "=", 0)  # 修改乘積', 'n = int(input())\nfor j in range(1, 10):\n    print(n, "*", j, "=", n * j)', [test('5 的乘法表', '5', Array.from({length: 9}, (_, i) => `5 * ${i + 1} = ${5 * (i + 1)}`).join('\n'), { requires: ['For'] }), test('2 的乘法表', '2', Array.from({length: 9}, (_, i) => `2 * ${i + 1} = ${2 * (i + 1)}`).join('\n'))], ['range(1, 10) 會走訪 1～9。', '最後一個參數應是 n * j。'], '5'),
@@ -72,7 +72,7 @@ export const lessons = [
   {
     id: 7, title: '何時停止重複？', subtitle: 'while、break 與停止值', level: '控制迴圈', source: [7], syntax: ['while', 'break', 'accumulator'],
     goal: '依條件重複執行，以停止值結束輸入，避免無限迴圈。', bridge: 'Scratch「重複直到」在條件成立時停止；Python while 在條件成立時繼續。',
-    concepts: [['每輪都要讓狀態改變', '若 count 不增加，條件可能永遠成立。'], ['break 立刻離開迴圈', '先判斷 -1，再計算，避免把停止值當成資料。'], ['continue 跳過本輪剩下動作', '若使用 continue，別跳過必要的變數更新，否則可能無法停止。']], exit: '為何判斷 -1 必須放在平方計算之前？如果忘記更新 count，該如何停止？',
+    concepts: [['每輪都要讓狀態改變', '若 count 不增加，條件可能永遠成立。'], ['break 立刻離開迴圈', '先判斷 -1，再計算，避免把停止值當成資料。'], ['continue 跳過本輪剩下動作', '若使用 continue，別跳過必要的變數更新，否則可能無法停止。']], exit: '為什麼要先檢查是不是 -1，再做計算？',
     activities: [
       activity('觀察：條件與更新', '先預測 count 的變化。試著修改結束值；若程式不停，可按停止。', 'count = 1\nwhile count <= 5:\n    print(count)\n    count += 1', 'count = 1\nwhile count <= 5:\n    print(count)\n    count += 1', [], ['最後一輪印出 5，再更新為 6，下一次條件不成立。'], '', '1\n2\n3\n4\n5'),
       activity('引導：平方查詢', '每次讀一個整數，輸出平方。讀到 -1 立刻結束，不輸出 -1 的平方。', 'while True:\n    number = int(input())\n    # 補上 -1 的停止判斷\n    print(number * number)', 'while True:\n    number = int(input())\n    if number == -1:\n        break\n    print(number * number)', [test('多次輸入', '10\n22\n-1', '100\n484', { requires: ['While', 'Break'] }), test('第一次就結束', '-1', ''), test('包含零', '0\n3\n-1', '0\n9')], ['在 print() 前用 if 判斷 number。', 'if number == -1: 的內部放 break。'], '10\n22\n-1'),
@@ -82,7 +82,7 @@ export const lessons = [
   {
     id: 8, title: '一次處理多筆資料', subtitle: '清單、索引與平均', level: '處理資料', source: [8, 5], syntax: ['list', 'len', 'for'],
     goal: '存取與走訪清單，用多筆、單筆、空清單驗證資料處理。', bridge: 'Scratch 清單的第一項索引為 1；Python list 的第一項索引為 0。',
-    concepts: [['方括號建立清單', 'scores = [80, 90]；scores[0] 讀第一項。'], ['資料可以變動', 'append() 在尾端新增；del scores[0] 刪除第一項。'], ['先檢查資料筆數', 'len(scores) 是長度；空清單不能直接除以 0 算平均。']], exit: '刪除第一項之後，其他索引會怎麼變？空清單為何不能直接算平均？',
+    concepts: [['方括號建立清單', 'scores = [80, 90]；scores[0] 讀第一項。'], ['資料可以變動', 'append() 在尾端新增；del scores[0] 刪除第一項。'], ['先檢查資料筆數', 'len(scores) 是長度；空清單不能直接除以 0 算平均。']], exit: 'n 是 0 的時候，為什麼不能直接算平均？',
     activities: [
       activity('觀察：清單每一步', '預測新增與刪除後的清單。把索引改成 1 再觀察。', 'scores = [80, 90, 70]\nprint(scores[0])\nscores.append(100)\nprint(scores)\ndel scores[0]\nprint(scores)\nprint(len(scores))', 'scores = [80, 90, 70]\nprint(scores[0])\nscores.append(100)\nprint(scores)\ndel scores[0]\nprint(scores)\nprint(len(scores))', [], ['append 新增在最後；刪除第一項後，90 變成索引 0。'], '', '80\n[80, 90, 70, 100]\n[90, 70, 100]\n3'),
       activity('引導：收集並加總', '第一行為資料筆數 n，接著每行一個整數。用 append 收集，再用 for 加總，只輸出總和。', 'n = int(input())\nscores = []\nfor i in range(n):\n    score = int(input())\n    # 新增 score 到清單\ntotal = 0\nfor score in scores:\n    # 累加 score\n    pass\nprint(total)', 'n = int(input())\nscores = []\nfor i in range(n):\n    score = int(input())\n    scores.append(score)\ntotal = 0\nfor score in scores:\n    total += score\nprint(total)', [test('三筆分數', '3\n80\n90\n70', '240', { requires: ['For'] }), test('單筆', '1\n65', '65'), test('空清單', '0', '0')], ['scores.append(score) 放在第一個迴圈裡。', '第二個迴圈使用 total += score。'], '3\n80\n90\n70'),
@@ -92,7 +92,7 @@ export const lessons = [
   {
     id: 9, title: '把程式整理成工具', subtitle: '函式、參數與模組', level: '完成函式', source: [9], syntax: ['def', 'import', 'return'],
     goal: '定義可重用函式，區分參數、return 與 print，使用 math 模組。', bridge: 'Scratch 自訂積木的輸入 → 函式參數。Python 的 return 可以把計算結果交回呼叫處。',
-    concepts: [['先定義，再呼叫', 'def 建立函式，呼叫時才執行裡面的內容。'], ['return 和 print 不同', 'return 把結果交回去；print 只是顯示訊息。'], ['import 使用既有工具', 'import math 載入數學模組，math.pi 是圓周率。']], exit: '把函式中的 return 改成 print，呼叫者拿到的結果有何不同？',
+    concepts: [['先定義，再呼叫', 'def 建立函式，呼叫時才執行裡面的內容。'], ['return 和 print 不同', 'return 把結果交回去；print 只是顯示訊息。'], ['import 使用既有工具', 'import math 載入數學模組，math.pi 是圓周率。']], exit: 'return 和 print 有什麼不同？為什麼函式要用 return？',
     activities: [
       activity('觀察：重用同一個函式', '改變兩次呼叫的參數。觀察函式只定義一次，卻可使用多次。', 'def add(a, b):\n    return a + b\n\nprint(add(3, 5))\nprint(add(10, 2))', 'def add(a, b):\n    return a + b\n\nprint(add(3, 5))\nprint(add(10, 2))', [], ['a、b 每次呼叫會得到不同的值。'], '', '8\n12'),
       activity('引導：圓面積函式', '補完 circle_area(radius)，回傳 π × 半徑平方。讀取半徑後只輸出面積。', 'import math\n\ndef circle_area(radius):\n    return 0  # 改成圓面積公式\n\nradius = float(input())\nprint(circle_area(radius))', 'import math\n\ndef circle_area(radius):\n    return math.pi * radius ** 2\n\nradius = float(input())\nprint(circle_area(radius))', [test('半徑 5', '5', String(Math.PI * 25), { numeric: true, requires: ['FunctionDef'] }), test('半徑 1', '1', String(Math.PI), { numeric: true }), test('直接呼叫函式', '0', `0\n${Math.PI * 4}`, { numeric: true, probe: 'print(circle_area(2))' })], ['** 2 表示平方，math.pi 表示 π。', 'return math.pi * radius ** 2。'], '5'),
@@ -102,7 +102,7 @@ export const lessons = [
   {
     id: 10, title: '購物結帳小幫手', subtitle: '整合你的 Python 工具', level: '綜合專題', source: [7, 9, 10], syntax: ['list', 'while', 'def', 'if'],
     goal: '整合清單、函式、迴圈與條件，完成可測試的結帳程式。', bridge: '像 Scratch 專題一樣，先把大任務拆成「讀取、累計、判斷、輸出」，再組合起來。',
-    concepts: [['商品編號與索引', '商品編號 1、2、3 對應清單索引 0、1、2，使用 prices[code - 1]。'], ['函式分工', 'cart_total(cart) 負責加總，主程式負責讀取與顯示。'], ['三種情況都測試', '餘額足夠、不足、沒有購買。輸入 -1 表示結束選購。']], exit: '說明你如何拆分程式。選一組原本失敗的案例，解釋修正後為何通過。',
+    concepts: [['商品編號與索引', '商品編號 1、2、3 對應清單索引 0、1、2，使用 prices[code - 1]。'], ['函式分工', 'cart_total(cart) 負責加總，主程式負責讀取與顯示。'], ['三種情況都測試', '餘額足夠、不足、沒有購買。輸入 -1 表示結束選購。']], exit: '商品編號是 1，為什麼要寫 prices[code - 1]，而不是 prices[code]？',
     activities: [
       activity('觀察：單次結帳', '商品 1：筆記本 100 元，商品 2：隨身碟 200 元，商品 3：滑鼠 300 元。第一行餘額，第二行商品編號。', 'prices = [100, 200, 300]\nbalance = int(input())\ncode = int(input())\nprice = prices[code - 1]\nprint("商品金額", price)\nprint("剩餘金額", balance - price)', 'prices = [100, 200, 300]\nbalance = int(input())\ncode = int(input())\nprice = prices[code - 1]\nprint("商品金額", price)\nprint("剩餘金額", balance - price)', [], ['商品編號 2 的價格存在 prices[1]。'], '500\n2', '商品金額 200\n剩餘金額 300'),
       activity('引導：收集購物清單', '每行輸入商品編號 1～3，以 -1 結束。把價格加入 cart，完成 cart_total()，最後只輸出總額。', 'prices = [100, 200, 300]\n\ndef cart_total(cart):\n    total = 0\n    for price in cart:\n        pass  # 補上加總\n    return total\n\ncart = []\nwhile True:\n    code = int(input())\n    if code == -1:\n        break\n    # 加入商品價格\nprint(cart_total(cart))', 'prices = [100, 200, 300]\n\ndef cart_total(cart):\n    total = 0\n    for price in cart:\n        total += price\n    return total\n\ncart = []\nwhile True:\n    code = int(input())\n    if code == -1:\n        break\n    cart.append(prices[code - 1])\nprint(cart_total(cart))', [test('兩件商品', '1\n3\n-1', '400', { requires: ['While', 'FunctionDef'] }), test('重複購買', '2\n2\n-1', '400'), test('沒有購買', '-1', '0'), test('加總函式', '-1', '0\n12', { probe: 'print(cart_total([5, 7]))' })], ['函式內 total += price；選購迴圈內加入價格。', 'cart.append(prices[code - 1]) 把商品價格放進清單。'], '1\n3\n-1'),

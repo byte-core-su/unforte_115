@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import math
+import sys
 import traceback
 
 
@@ -23,7 +24,68 @@ def _lab_value_matches(actual, expected):
     return type(actual) is type(expected) and actual == expected
 
 
-def _lab_run(code, input_text="", probe="", calls=None):
+class _LabStop(BaseException):
+    """逐行紀錄夠長了，停在這裡；停不下來的迴圈也能看到前面幾輪。"""
+
+
+class _LabTrace:
+    """逐行執行的紀錄：每執行完一行，記下位置、變數和目前的輸出長度。"""
+    LIMIT = 300
+
+    def __init__(self, output):
+        self.output = output
+        self.steps = []
+        self.full = False
+        self.waiting = None
+
+    @staticmethod
+    def scope(frame):
+        name = frame.f_code.co_name
+        return "" if name == "<module>" else name
+
+    def variables(self, frame):
+        values = {}
+        for name, value in list(frame.f_locals.items()):
+            if name.startswith("_") or callable(value) or type(value).__name__ == "module":
+                continue
+            try:
+                text = repr(value)
+            except Exception:
+                text = "（無法顯示）"
+            values[name] = text if len(text) <= 80 else text[:77] + "..."
+        return values
+
+    def finish(self, frame):
+        """上一行剛執行完，補上它執行後的樣子。"""
+        if self.waiting is None:
+            return
+        step, owner = self.waiting
+        self.waiting = None
+        if frame is not owner:
+            step["call"] = frame.f_code.co_name
+        step["vars"] = self.variables(owner)
+        step["out"] = self.output.tell()
+        self.steps.append(step)
+        if len(self.steps) >= self.LIMIT:
+            self.full = True
+            sys.settrace(None)
+            raise _LabStop()
+
+    def __call__(self, frame, event, arg):
+        if self.full or frame.f_code.co_filename != "student.py":
+            return None
+        if event == "line":
+            self.finish(frame)
+            self.waiting = ({"line": frame.f_lineno, "scope": self.scope(frame)}, frame)
+        elif event == "return":
+            self.finish(frame)
+            caller = frame.f_back
+            if self.scope(frame) and caller and caller.f_code.co_filename == "student.py":
+                self.waiting = ({"line": caller.f_lineno, "scope": self.scope(caller), "back": frame.f_code.co_name}, caller)
+        return self
+
+
+def _lab_run(code, input_text="", probe="", calls=None, trace=False):
     output = _LabOutput()
     print_calls = []
     print_count = 0
@@ -51,9 +113,17 @@ def _lab_run(code, input_text="", probe="", calls=None):
     local_builtins["print"] = tracked_print
     namespace = {"__name__": "__main__", "__builtins__": local_builtins}
     error = None
+    tracer = _LabTrace(output) if trace else None
     with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
         try:
-            exec(compile(code, "student.py", "exec"), namespace)
+            compiled = compile(code, "student.py", "exec")
+            if tracer:
+                sys.settrace(tracer)
+            try:
+                exec(compiled, namespace)
+            finally:
+                if tracer:
+                    sys.settrace(None)
             if probe:
                 exec(compile(probe, "test.py", "exec"), namespace)
             for call in calls or []:
@@ -70,12 +140,18 @@ def _lab_run(code, input_text="", probe="", calls=None):
                 except Exception as exc:
                     actual_text = type(exc).__name__ + ": " + str(exc)[:500]
                 call_results.append({"function": call["function"], "args": call["args"], "expected": repr(expected), "actual": actual_text, "passed": passed})
+        except _LabStop:
+            pass
         except BaseException as exc:
             frames = traceback.extract_tb(exc.__traceback__)
             student_frames = [frame for frame in frames if frame.filename == "student.py"]
             line = getattr(exc, "lineno", None) or (student_frames[-1].lineno if student_frames else None)
             error = {"type": type(exc).__name__, "message": str(exc)[:1500], "line": line}
-    return {"output": output.getvalue(), "error": error, "printCalls": print_calls, "printCount": print_count, "callResults": call_results}
+    result = {"output": output.getvalue(), "error": error, "printCalls": print_calls, "printCount": print_count, "callResults": call_results}
+    if tracer:
+        result["steps"] = tracer.steps
+        result["truncated"] = tracer.full
+    return result
 
 
 def _lab_normalize(text):
@@ -112,6 +188,8 @@ def _lab_matches(actual, case):
 def _lab_dispatch(request_json):
     request = json.loads(request_json)
     code = request["code"]
+    if request["action"] == "trace":
+        return json.dumps(_lab_run(code, request.get("input", ""), trace=True), ensure_ascii=False)
     if request["action"] == "run":
         return json.dumps(_lab_run(code, request.get("input", "")), ensure_ascii=False)
     results = []

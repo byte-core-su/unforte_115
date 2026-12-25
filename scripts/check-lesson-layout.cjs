@@ -326,7 +326,7 @@ async function modularAssembly(page, entry) {
   assert.equal(await page.locator('#block-program .is-running').count(), 1, '逐步執行沒有標出目前的積木');
   await click('[data-step-close]');
   // 每一組測試資料都執行過，才輪到比對檢查。
-  assert.ok(await page.locator(root + '[data-program-compare]').evaluate(button => button.inert), '還沒換測試資料就能比對');
+  await page.locator(root + '[data-program-compare][inert]').waitFor({ state: 'attached', timeout: 5000 });
   const cases = await page.locator(root + '[data-program-case] option').count();
   for (let index = 1; index < cases; index++) {
     await page.locator(root + '[data-program-case]').selectOption({ index });
@@ -467,6 +467,48 @@ async function inspect(browser, origin, size, cases, fail, useAssets) {
   }
 }
 
+// CodeGame 和 Python Lab 沿用同一條規則：主要按鈕只有一個，而且一直看得到。
+async function inspectLabs(browser, origin, size, fail, useAssets) {
+  const context = await browser.newContext({ viewport: size });
+  const done = { levels: { 1: { code: 'x', verifiedAt: 1 }, 2: { code: 'x', verifiedAt: 1 } } };
+  const python = steps => ({ 'pythonlab-v1': JSON.stringify({ completed: steps === 'exit' ? { 1: done } : {}, steps: steps ? { 1: { learn: true, demo: { changed: true }, guided: true } } : {} }) });
+  const student = JSON.stringify({ name: '測試', studentId: '1', className: '701', source: '手動設定' });
+  const cases = [['pythonlab/index.html#unit=1&step=learn', '看懂', python('')], ['pythonlab/index.html#unit=1&step=star1', '初階', python('star1')], ['pythonlab/index.html#unit=1&step=exit', '離堂', python('exit')],
+    ['codegame/index.html', '關卡', { 'codegame.student.v1': student }]];
+  try {
+    await useAssets(context);
+    for (const [entry, name, data] of cases) {
+      const page = await context.newPage(), errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      try {
+        await page.goto(new URL('index.html', origin).href);
+        await page.evaluate(values => { localStorage.clear(); Object.assign(localStorage, values); }, data);
+        await page.goto(new URL(entry, origin).href);
+        await page.locator('#main-action').waitFor({ timeout: 8000 });
+        await frame(page);
+        const state = await page.evaluate(() => {
+          const box = document.querySelector('#main-action').getBoundingClientRect();
+          return { count: document.querySelectorAll('#main-action').length, text: document.querySelector('#main-action').textContent, visible: box.top >= 0 && box.bottom <= innerHeight && box.right <= innerWidth,
+            wide: document.documentElement.scrollWidth > innerWidth, at: location.hash };
+        });
+        assert.equal(state.count, 1);
+        assert.match(state.text, /^(現在要做|請稍等|下一步)｜./);
+        assert.ok(state.visible, '主要按鈕不在畫面內');
+        assert.ok(!state.wide, '畫面左右超出');
+        if (entry.includes('#')) assert.equal(state.at, entry.slice(entry.indexOf('#')), '沒有停在目前的步驟');
+        assert.equal(errors.length, 0, '頁面腳本執行失敗');
+      } catch (error) {
+        await fail(page, entry.replace(/[/#?=&]/g, '-'), size, name, error, errors);
+      } finally {
+        await page.close();
+      }
+    }
+    console.log(`${size.width}×${size.height} 已檢查 CodeGame 與 Python Lab ${cases.length} 個畫面`);
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   const launch = process.env.LAYOUT_BROWSER_PATH
     ? { executablePath: process.env.LAYOUT_BROWSER_PATH }
@@ -503,7 +545,9 @@ async function main() {
       inspect(browser, origin, desktop, standardCases, fail, useAssets),
       inspect(browser, origin, phone, standardCases, fail, useAssets),
       inspect(browser, origin, narrow, [standardCases.find(test => test.entry === '1150802.html' && test.check === opening),
-        special.find(test => test.check === melody), ...special.filter(test => ['1150706.html', '1150806.html'].includes(test.entry) && test.name === '函式建立與組裝實測')], fail, useAssets)
+        special.find(test => test.check === melody), ...special.filter(test => ['1150706.html', '1150806.html'].includes(test.entry) && test.name === '函式建立與組裝實測')], fail, useAssets),
+      inspectLabs(browser, origin, desktop, fail, useAssets),
+      inspectLabs(browser, origin, phone, fail, useAssets)
     ]);
     for (const result of results) if (result.status === 'rejected') throw result.reason;
     if (failures) throw Error(`${failures} 組版面檢查未通過，請先修正再發布。`);
