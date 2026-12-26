@@ -200,9 +200,9 @@
     anchors: ['#adaptive-practice'],
     taskActions: [press('#adaptive-practice .adaptive-practice__next', { when: '#adaptive-practice .adaptive-practice__check:disabled' }),
       answer('#adaptive-practice .adaptive-practice__choices input', '#adaptive-practice .adaptive-practice__check')],
-    activity: achieved('#adaptive-practice', '連續兩題都「第一次就答對」。答錯會重新計算，看完說明再換一題。'),
-    todo: `連續兩題第一次就答對，就通過挑戰。沒把握就從「基礎」開始，先預測答案，再按「${labels.checkPrediction}」。`,
-    checks: ['連續兩題第一次就答對'],
+    activity: achieved('#adaptive-practice', '「結果預測」和「找出錯誤」各一題，連續兩題都「第一次就答對」。答錯會重新計算，看完說明再換一題。'),
+    todo: `「結果預測」和「找出錯誤」各答對一題，而且連續兩題都是第一次就答對，就通過挑戰。沒把握就從「基礎」開始，先預測答案，再按「${labels.checkPrediction}」。`,
+    checks: ['兩種題型各一題，連續第一次就答對'],
     hints: ['答錯會先給提示，可以[[同一題再試一次]]，再換新題重新累計。', '覺得太難就[[改選「基礎」]]，選級不影響通過。']
   });
   const exit = () => ({

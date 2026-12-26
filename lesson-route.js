@@ -157,6 +157,11 @@
   };
 
   const lessonKey = () => `unforte:lesson:v1:${location.pathname}`;
+  // 課程總覽讀回進度或換人使用後，這一頁還留著上一位的內容：重新載入，而且不能再存回去。
+  const recordStamp = () => { try { return localStorage.getItem('unforte-progress-restored'); } catch { return null; } };
+  const openedWith = recordStamp();
+  let replaced = false;
+  const reloadIfReplaced = () => { if (replaced || recordStamp() === openedWith) return; replaced = true; location.reload(); };
   // 活動可以把做到一半的內容存在本課紀錄裡，清除本課進度時會一起刪除。
   const activityStore = {
     read(name) {
@@ -164,7 +169,7 @@
       try { return JSON.parse(localStorage.getItem(lessonKey()))?.activities?.[name]; } catch { return undefined; }
     },
     write(name, value) {
-      if (demo) return;
+      if (demo || replaced) return;
       try {
         const record = JSON.parse(localStorage.getItem(lessonKey())) || {};
         localStorage.setItem(lessonKey(), JSON.stringify({ ...record, activities: { ...record.activities, [name]: value } }));
@@ -504,6 +509,8 @@
   }
 
   function start(config) {
+    window.addEventListener('storage', event => { if (event.key === 'unforte-progress-restored') reloadIfReplaced(); });
+    window.addEventListener('pageshow', reloadIfReplaced); // 按瀏覽器的上一頁回來時
     let showAll = demo && teacher.showAll();
     const steps = config.steps.map((step, index) => ({
       ...step, index, regions: [], parts: step.parts?.map(part => ({ ...part, regions: [] }))
@@ -518,7 +525,7 @@
       } catch { return {}; }
     }
     function save(patch) {
-      if (demo) return false;
+      if (demo || replaced) return false;
       try {
         localStorage.setItem(key, JSON.stringify({ ...readSaved(), ...patch }));
         return true;
@@ -625,6 +632,13 @@
       const classField = proofDialog.querySelector('[data-proof-class]');
       const seatField = proofDialog.querySelector('[data-proof-seat]');
       const nameField = proofDialog.querySelector('[data-proof-name]');
+      // 班級、座號、姓名填過一次就先帶出來；進度檔也用同一份。
+      if (!merging) {
+        try {
+          const saved = JSON.parse(localStorage.getItem('unforte-student-v1')) || {};
+          for (const [field, key] of [[classField, 'className'], [seatField, 'seat'], [nameField, 'name']]) if (typeof saved[key] === 'string') field.value = saved[key];
+        } catch { /* 讀不到就請學生自己填。 */ }
+      }
       if (merging) {
         const fields = [...proofDialog.querySelectorAll('[data-proof-file]')];
         const check = proofDialog.querySelector('[data-proof-check]');
@@ -658,6 +672,7 @@
             className: classField.value, seatNumber: seatField.value, name: nameField.value
           });
           await proofs.download(output, title);
+          if (!merging && !replaced) try { localStorage.setItem('unforte-student-v1', JSON.stringify({ className: classField.value.trim(), seat: seatField.value.trim(), name: nameField.value.trim() })); } catch { /* 下次再填一次。 */ }
           status.textContent = '已產生 PNG。請保留下載的原始檔案。';
         } catch (error) {
           status.textContent = error.message;

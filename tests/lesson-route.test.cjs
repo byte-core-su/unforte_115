@@ -440,6 +440,7 @@ for (const page of pages) {
   }
   const reviewed = [];
   const window = {
+    addEventListener() {},
     CourseScenarios, TeacherDemo: { isOn: () => false }, LessonProofs, dispatchEvent() {},
     LessonPreview: { mount(_page, _host, options) { preview = options; return { setVisible() {} }; } }
   };

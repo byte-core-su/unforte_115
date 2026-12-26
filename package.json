@@ -7,7 +7,8 @@
     "build:chrome-sync": "node scripts/package-chrome-sync.cjs",
     "check:materials": "node scripts/check-course-materials.cjs",
     "check:layout": "node scripts/check-lesson-layout.cjs",
-    "check:release": "npm test && node scripts/build-lesson-assets.cjs --check && node scripts/build-lesson-plans.cjs --check && npm run check:materials && npm run check:layout",
+    "check:flow": "node scripts/check-student-flow.cjs",
+    "check:release": "npm test && node scripts/build-lesson-assets.cjs --check && node scripts/build-lesson-plans.cjs --check && npm run check:materials && npm run check:layout && npm run check:flow",
     "preview": "node scripts/preview.cjs",
     "test": "node --test tests/*.test.cjs",
     "test:python": "node --test tests/python-*.test.cjs"

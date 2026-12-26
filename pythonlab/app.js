@@ -466,7 +466,9 @@ function openCertificate(lesson) {
   if (!certificateRecord(state.completed[lesson.id])) return;
   certificateReturnFocus = document.activeElement;
   certificateLesson = lesson;
-  const student = normalizeStudent(state.certificates[lesson.id] || state.student);
+  let known = {};
+  try { known = JSON.parse(localStorage.getItem('unforte-student-v1')) || {}; } catch { /* 沒有登記過就留白。 */ }
+  const student = normalizeStudent(state.certificates[lesson.id] || (state.student?.name ? state.student : known));
   $('#certificate-class').value = student.className;
   $('#certificate-seat').value = student.seat;
   $('#certificate-name').value = student.name;
@@ -826,8 +828,12 @@ await new Promise(resolve => {
   document.head.append(script);
 }
 const reloadProgress = () => { replaced = true; location.reload(); };
-window.addEventListener('storage', event => { if (event.key === 'unforte-progress-restored') reloadProgress(); });
-$('#progress-download').addEventListener('click', () => { snapshotState(); $('#progress-file-status').textContent = window.ProgressFile.download(); });
+const recordStamp = () => { try { return localStorage.getItem('unforte-progress-restored'); } catch { return null; } };
+const openedWith = recordStamp();
+const reloadIfReplaced = () => { if (!replaced && recordStamp() !== openedWith) reloadProgress(); };
+window.addEventListener('storage', event => { if (event.key === 'unforte-progress-restored') reloadIfReplaced(); });
+window.addEventListener('pageshow', reloadIfReplaced); // 按瀏覽器的上一頁回來時
+$('#progress-download').addEventListener('click', async () => { snapshotState(); $('#progress-file-status').textContent = await window.ProgressFile.download(); });
 $('#progress-upload').addEventListener('change', async event => {
   const file = event.target.files[0];
   if (!file) return;

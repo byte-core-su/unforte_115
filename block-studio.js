@@ -1229,13 +1229,12 @@
     const onBoard = id => workspace?.getBlocksByType(typeOf(id))[0];
     const inToolbox = id => workspace?.getFlyout().getWorkspace().getTopBlocks(false).find(block => block.type === typeOf(id));
     function clearMark(name) { host.querySelectorAll(`.${name}`).forEach(element => element.classList.remove(name)); }
-    function mark(name, id, { toolbox: fromToolbox = false, quietly = false } = {}) {
+    function mark(name, id, { toolbox: fromToolbox = false } = {}) {
       clearMark(name);
       if (!workspace || id === undefined || id === null) return;
       const block = fromToolbox ? inToolbox(id) : onBoard(id);
       if (!block) return;
       block.getSvgRoot().classList.add(name);
-      if (quietly) return;
       if (fromToolbox) {
         const { x, y } = block.getRelativeToSurfaceXY();
         scrollToolbox({ x: x - 20, y: y - 40 });
@@ -1281,10 +1280,11 @@
       const spare = (size, length) => Math.max(pad, (size - length * s) / 2);
       workspace.scroll(spare(area.width, box.right - box.left) - box.left * s, spare(area.height, box.bottom - box.top) - box.top * s);
     }
-    function guide(id, { toolbox: fromToolbox = false, to, input, cell, shelf } = {}) {
+    function guide(id, { to, input, cell, shelf, browse = false } = {}) {
       unguide();
       resize();
-      mark('is-hinted', id, { toolbox: fromToolbox, quietly: to !== undefined && !fromToolbox });
+      mark('is-hinted', id);
+      if (browse) shelves[shelf]?.(); // 只翻到那一類，不標出是哪一塊。
       // 填空格的提示：連要填的那一格也框起來。
       if (cell && onBoard(id)) {
         const block = onBoard(id), held = block.getInputTargetBlock(cell), at = block.getInput(cell).connection;
@@ -1300,7 +1300,7 @@
       if (!target) return;
       guided = {};
       target.getSvgRoot().classList.add('is-target');
-      const block = fromToolbox ? null : onBoard(id);
+      const block = onBoard(id);
       if (!block) { frame(landing(target, input)); return; }
       guided.id = id;
       // 手機的畫布很矮：搬移畫布上的積木時，先把工具箱收起來。點分類鈕或放好積木就會回來。

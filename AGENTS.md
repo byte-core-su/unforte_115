@@ -1,7 +1,7 @@
 # 教材更新與推送
 
 - Codex 完成這個專案的教材或功能更新後，直接將該次已驗證的變更推送至 `byte-core-su/unforte_115` 的 `main`，供使用者在 GitHub Pages 測試。使用者另有指定發布範圍或要求暫緩時，依該次指示處理。
-- 提交前確認發布範圍，執行 `npm run check:release`。此命令依序執行測試、教師教案一致性檢查、教材檔核對與 Chrome 版面巡檢。與本次更新無關的草稿、本機備份和忽略檔案留在工作區。
-- 一次性 `publish-*.cmd` 在隔離的發布目錄完成 `npm ci` 後，應先執行 `npm run check:release`。任一檢查失敗就停止，不提交也不推送。只巡檢版面時可執行 `npm run check:layout`。預設使用已安裝的 Chrome，必要時以 `LAYOUT_BROWSER_PATH` 指定瀏覽器執行檔。
+- 提交前確認發布範圍，執行 `npm run check:release`。此命令依序執行測試、教師教案一致性檢查、教材檔核對、Chrome 版面巡檢與學生流程檢查。與本次更新無關的草稿、本機備份和忽略檔案留在工作區。
+- 一次性 `publish-*.cmd` 在隔離的發布目錄完成 `npm ci` 後，應先執行 `npm run check:release`。任一檢查失敗就停止，不提交也不推送。只巡檢版面時可執行 `npm run check:layout`；只檢查學生流程時可執行 `npm run check:flow`（12 課從入口走到完成證明，電腦約 5 分鐘；手機版加 `-- --phone`；只跑幾項加 `-- 1150703 python`）。預設使用已安裝的 Chrome，必要時以 `LAYOUT_BROWSER_PATH` 指定瀏覽器執行檔。
 - 以 GitHub 上最新的 `main` 為基礎，只做正常推送。推送後核對遠端提交。測試、合併或驗證未通過時，保留修改並在回覆中交代實際狀態。
 - 確認新版本已推送至遠端 `main` 後，移除本機專案根目錄中前一個已發布版本的一次性 `publish-*.cmd`，保留最新一版的發布檔。推送或遠端驗證未完成時，保留待發布檔與前一版的發布檔。

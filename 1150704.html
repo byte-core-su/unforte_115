@@ -190,7 +190,14 @@
                 window.LessonRoute?.showTask?.(fb);
                 return;
             }
-            const angle = parseFloat(angleEl.value) || 90;
+            const angle = angleEl.valueAsNumber;
+            if (!(Math.abs(angle) <= 360)) {
+                fb.textContent = '旋轉角度請填 -360 到 360 的數字。';
+                fb.setAttribute('data-task-state', 'ready');
+                window.LessonRoute?.showTask?.(angleEl);
+                angleEl.focus();
+                return;
+            }
             svg.innerHTML = '';
             
             fb.textContent = `🚀 正在繪製旋轉 ${angle}° 的漸變螺旋...`;

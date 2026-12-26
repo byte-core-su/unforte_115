@@ -799,84 +799,102 @@
       return result?.passed || runs.some(entry => entry.passed && entry.key === runKey(currentInput()))
         ? ['compare', '[data-program-compare]', order.length + 2] : ['run', '[data-program-run]', order.length + 1];
     }
-    // 找出目前離完成最近的一步。只在學生按提示時才說明，不自動公布答案。
+    // 找出目前離完成最近的一步，分三層說明：先想方向，再看是哪一類積木，最後看要檢查哪裡。
+    // 每一層都用問句引導，不直接說出缺哪一塊、該接在哪一塊下面。
     const blockName = id => studio ? (program.includes(id) ? studio.text(id) : studio.initialText(id)) : textLabel(task.blocks[id].view[2].replaceAll('{□}', '□'));
+    const kindName = id => task.blocks[id].view[0] === 'custom' ? '函式' : categories[task.blocks[id].view[0]] || '其他';
+    const PASSED = '這組資料已經通過。接著依畫面的「下一步」繼續。';
     function nextRepair() {
       const parentOf = id => parents[id] || undefined;
       const goalParent = id => task.goalParents?.[id];
-      const place = id => goalParent(id) ? `放進「${blockName(goalParent(id))}」裡面` : procedures.length ? '放在主程式' : '放在程式區的最外層';
-      if (studio) return studioRepair(place, goalParent, parentOf);
-      const missing = task.goal.find(id => !task.blocks[id].define && !program.includes(id));
-      if (missing) return { text: `還需要「[[${blockName(missing)}]]」，${place(missing)}。`, selector: `[data-program-add="${missing}"]`,
-        zone: task.goalParents?.[missing] || '' };
-      const extra = program.find(id => task.blocks[id].decoy);
-      const pick = id => `[data-program-pick="${program.indexOf(id)}"]`;
-      if (extra) return { text: `「[[${blockName(extra)}]]」用不到。點選它，再按「刪除這塊」。`, selector: pick(extra) };
-      const misplaced = task.goal.find(id => !task.blocks[id].define && parentOf(id) !== goalParent(id));
-      if (misplaced) return { text: `「[[${blockName(misplaced)}]]」的位置不對，請${place(misplaced)}。先點這塊積木，再點那一區的「移到這裡」。`, selector: pick(misplaced) };
-      const emptySlot = operands.findIndex((value, slot) => value === null && slotIsPlaced(slot));
-      if (emptySlot >= 0) return { text: `「[[${operandSlots[emptySlot][1]}]]」的空格還沒填。`, selector: `[data-program-operand-slot="${emptySlot}"]` };
-      if (branch) {
-        const wrong = branch.solution.findIndex((choice, slot) => branchChoices[slot] !== choice);
-        if (wrong >= 0) return { text: `看「[[${branchNames[wrong]}]]」這一格：條件${wrong ? '不' : ''}成立時，應該出現哪個結果？`, selector: `[data-program-branch-slot="${wrong}"]` };
-      }
-      if (result?.passed || hasPassedHere()) return { text: '這組資料已經通過。接著依畫面的「下一步」繼續。' };
-      const siblings = new Map();
-      for (const id of task.goal) if (!task.blocks[id].define) siblings.set(goalParent(id), [...(siblings.get(goalParent(id)) || []), id]);
-      for (const wanted of siblings.values()) {
-        const actual = program.filter(id => wanted.includes(id));
-        const index = wanted.findIndex((id, position) => actual[position] !== id);
-        if (index >= 0) return { text: `檢查先後順序：「[[${blockName(wanted[index])}]]」應該${index ? `接在「${blockName(wanted[index - 1])}」後面` : '最先做'}。先點這塊，再點要交換的積木。`, selector: pick(wanted[index]) };
-      }
-      if (operandSlots.length && result && !result.passed) return { text: `積木都放對了。請檢查空格裡的數值：${operandSlots.map(([, name]) => `[[${name}]]`).join('、')}。` };
-      return { text: '積木都放對了。按「[[執行本組]]」看看結果。', selector: '[data-program-run]' };
-    }
-    // 拖曳畫布的提示：一次只說一件事，並把相關積木框起來。
-    function studioRepair(place, goalParent, parentOf) {
-      const { loose = [], looseCount = 0 } = studio.model;
       const ids = task.goal.filter(id => !task.blocks[id].define);
-      const where = (id, siblings) => {
-        const before = siblings.slice(0, siblings.indexOf(id)).filter(item => program.includes(item)).at(-1);
-        if (before) return { way: `接在綠框的「${blockName(before)}」下面`, to: before };
-        const parent = goalParent(id);
-        if (!parent) return { way: '接在綠旗下面', to: null };
-        return task.blocks[parent].define ? { way: `接在綠框的「${blockName(parent)}」下面`, to: parent } : { way: `放進綠框的「${blockName(parent)}」裡面`, to: parent, input: 'DO' };
-      };
       const siblingsOf = id => ids.filter(item => goalParent(item) === goalParent(id));
-      const point = (id, write) => {
-        const { way, ...spot } = where(id, siblingsOf(id));
-        return { text: write(way), block: id, ...spot };
+      const beforeOf = id => siblingsOf(id).slice(0, siblingsOf(id).indexOf(id)).filter(item => program.includes(item)).at(-1);
+      const loose = studio?.model.loose || [], looseCount = studio?.model.looseCount || 0;
+      // 畫布上用紫框標出積木；沒有畫布時改標程式區裡的那一塊。
+      const show = id => studio ? { block: id } : { selector: `[data-program-pick="${program.indexOf(id)}"]` };
+      const seen = id => studio ? `看紫框的「${blockName(id)}」` : `看「${blockName(id)}」`;
+      const containers = ids.some(id => goalParent(id) && !task.blocks[goalParent(id)].define);
+      const home = id => {
+        const parent = goalParent(id);
+        if (parent && task.blocks[parent].define) return `「${blockName(id)}」是[[哪一個「定義」]]負責的工作？把它接到那一區。`;
+        if (parent) return `「${blockName(id)}」要放在[[另一塊積木的裡面]]，不是接在下面。想想是哪一塊。`;
+        return containers ? `「${blockName(id)}」不用放進別的積木裡面，它在[[最外面那一串]]。` : `從綠旗開始唸一遍，唸到哪裡[[需要它]]，「${blockName(id)}」就接在那裡。`;
       };
+      const layered = (key, guide, ...steps) => ({ key, guide, steps });
+
       const missing = ids.find(id => !program.includes(id));
-      if (missing && loose.includes(missing)) return point(missing, way => `「[[${blockName(missing)}]]」還沒接上，${way}。`);
-      if (missing) return { ...point(missing, way => `還需要「[[${blockName(missing)}]]」，${way}。`), toolbox: true };
-      const extra = program.find(id => task.blocks[id].decoy);
-      if (extra) return { text: `「[[${blockName(extra)}]]」用不到。把它拖回工具箱就會刪除。`, block: extra };
-      const misplaced = ids.find(id => parentOf(id) !== goalParent(id));
-      if (misplaced) return point(misplaced, way => `「[[${blockName(misplaced)}]]」的位置不對，請${way}。`);
-      const showSlot = problem => ({ text: `看紫框的${problem.menu ? '選單' : problem.blank ? '空格' : '格子'}：${problem.question}`, block: problem.id, cell: problem.menu ? undefined : problem.name,
-        shelf: /「運算」|角形積木|圓形積木/.test(problem.question) ? 'operator' : undefined, focus: true });
-      const blank = Studio.checkSlots(task, program, slots, currentInput(), true);
-      if (blank) return showSlot(blank);
-      if (branch) {
-        const wrong = Studio.branchAnswer(task, slots).outcomes.findIndex((choice, slot) => branchChoices[slot] !== choice);
-        if (wrong >= 0) return { text: branchChoices[wrong] ? `看「[[${branchNames[wrong]}]]」：條件${wrong ? '不' : ''}成立時，應該出現哪個結果？` : `「[[${branchNames[wrong]}]]」下面還是空的。放一塊「變數 結果 設為…」。`, block: branch.id };
+      if (missing && loose.includes(missing)) return layered(`loose:${missing}`, 'edit',
+        { text: '旁邊有積木[[還沒接上]]。沒接上的積木不會執行。' },
+        { text: `${seen(missing)}：[[什麼事做完以後]]，才輪到它？`, ...show(missing) },
+        { text: home(missing), ...show(missing) });
+      if (missing) {
+        const count = ids.filter(id => !program.includes(id)).length, before = beforeOf(missing), parent = goalParent(missing), kind = kindName(missing);
+        const spot = before ? { to: before } : !parent ? { to: null } : task.blocks[parent].define ? { to: parent } : { to: parent, input: 'DO' };
+        const place = before || task.blocks[parent]?.define ? '下面' : '裡面', starts = task.blocks[missing].view[1] === 'hat';
+        return layered(`missing:${missing}`, 'palette',
+          { text: starts ? `還少 ${count} 塊積木。[[什麼事發生時]]，程式要開始執行？` : before ? `還少 ${count} 塊積木。做完「${blockName(before)}」以後，[[接著要做什麼]]？`
+            : !parent ? `還少 ${count} 塊積木。按下綠旗以後，[[第一件事要做什麼]]？`
+              : task.blocks[parent].define ? `還少 ${count} 塊積木。「${blockName(parent)}」這一區，[[第一件事要做什麼]]？`
+                : `還少 ${count} 塊積木。「${blockName(parent)}」裡面，[[第一件事要做什麼]]？` },
+          { text: `需要的是[[「${kind}」類]]的積木。到工具箱那一類，一塊一塊讀讀看。`, shelf: task.blocks[missing].view[0], browse: true },
+          { text: starts ? '還少[[開始的積木]]。哪一塊能讓程式開始執行？'
+            : before || parent ? `${studio ? '看綠框那一塊' : `看「${blockName(before || parent)}」`}：它的[[${place}]]少了一塊「${kind}」類的積木。哪一塊做的事和目標一樣？`
+              : `${studio ? '看綠框：綠旗的[[下面]]' : '程式區的[[最上面]]'}少了一塊「${kind}」類的積木。哪一塊做的事和目標一樣？`,
+            ...(studio ? { shelf: task.blocks[missing].view[0], browse: true, ...(starts ? {} : spot) } : { zone: parent || '' }) });
       }
+      const extra = program.find(id => task.blocks[id].decoy);
+      if (extra) return layered(`extra:${extra}`, 'edit',
+        { text: '有一塊積木[[用不到]]。再讀一次目標，哪一塊做的事沒有要求？' },
+        { text: `用不到的是一塊[[「${kindName(extra)}」類]]的積木。` },
+        { text: `${seen(extra)}：目標[[有要你做這件事嗎]]？沒有的話，${studio ? '拖回工具箱就會刪除' : '點它，再按「刪除這塊」'}。`, ...show(extra) });
+      const misplaced = ids.find(id => parentOf(id) !== goalParent(id));
+      if (misplaced) return layered(`place:${misplaced}`, 'edit',
+        { text: '有一塊積木的[[位置不對]]。從綠旗開始一塊一塊唸，再和流程圖比一比。' },
+        { text: `${seen(misplaced)}：放在現在的位置，它會[[在什麼時候做]]？做幾次？`, ...show(misplaced) },
+        { text: home(misplaced), ...show(misplaced) });
+      if (!studio) {
+        const emptySlot = operands.findIndex((value, slot) => value === null && slotIsPlaced(slot));
+        if (emptySlot >= 0) return { text: `「[[${operandSlots[emptySlot][1]}]]」的空格還沒填。`, selector: `[data-program-operand-slot="${emptySlot}"]` };
+      }
+      // 空格和選單：先說有一格不對，再指出是哪一塊，最後才問那一格要想的問題。
+      const slotRepair = problem => layered(`slot:${problem.id}.${problem.name}:${problem.blank}`, 'values',
+        { text: problem.blank ? '積木都有了，還有一格[[沒有填]]。' : '積木都有了，但是有一格的[[內容不對]]。' },
+        { text: `${seen(problem.id)}：把每一格都[[唸出來]]，意思通順嗎？`, block: problem.id },
+        { text: `看紫框的${problem.menu ? '選單' : problem.blank ? '空格' : '格子'}：${problem.question}`, block: problem.id, cell: problem.menu ? undefined : problem.name,
+          shelf: /「運算」|角形積木|圓形積木/.test(problem.question) ? 'operator' : undefined });
+      const blank = studio && Studio.checkSlots(task, program, slots, currentInput(), true);
+      if (blank) return slotRepair(blank);
+      if (branch) {
+        const outcomes = studio ? Studio.branchAnswer(task, slots).outcomes : branch.solution;
+        const wrong = outcomes.findIndex((choice, slot) => branchChoices[slot] !== choice);
+        const spot = studio ? { block: branch.id } : { selector: `[data-program-branch-slot="${wrong}"]` };
+        if (wrong >= 0) return layered(`branch:${wrong}:${Boolean(branchChoices[wrong])}`, 'values',
+          { text: branchChoices[wrong] ? '條件放好了，但是[[兩種結果]]和目標不一樣。' : '條件放好了，但是[[還有一種結果]]沒有放。' },
+          { text: `先想一組會成立的數字，再想一組不成立的。它們各會[[走到哪一邊]]？`, ...spot },
+          { text: `看「[[${branchNames[wrong]}]]」${branchChoices[wrong] ? '' : '，現在是空的'}：條件${wrong ? '不' : ''}成立時，應該出現哪個結果？`, ...spot });
+      }
+      const passed = result?.passed || hasPassedHere();
+      if (!studio && passed) return { text: PASSED };
       if (checked !== true) {
         for (const id of ids) {
-          const siblings = siblingsOf(id);
-          const actual = program.filter(item => siblings.includes(item));
+          const siblings = siblingsOf(id), actual = program.filter(item => siblings.includes(item));
           const index = siblings.findIndex((item, position) => actual[position] !== item);
-          if (index >= 0 && !(result?.passed || hasPassedHere())) return point(siblings[index], way => `檢查先後順序：「[[${blockName(siblings[index])}]]」應該${way}。`);
+          if (index >= 0 && !passed) return layered(`order:${siblings[index]}`, 'edit',
+            { text: '積木都有了，但是[[先後順序]]不對。從綠旗開始唸一遍，再和流程圖比一比。' },
+            { text: `${seen(siblings[index])}：輪到它之前，[[別的積木已經用到它的結果]]了嗎？`, ...show(siblings[index]) },
+            { text: `「${blockName(siblings[index])}」要[[早一點做]]。往上找找，它應該在哪一塊之前？`, ...show(siblings[index]) });
         }
-        const wrong = Studio.checkSlots(task, program, slots, currentInput());
+        const wrong = studio && Studio.checkSlots(task, program, slots, currentInput());
         // 條件和算式有很多種寫法：這組資料已經通過，就先讓學生去比對。
         const flipped = branch && wrong?.id === branch.id && Studio.branchAnswer(task, slots).flipped;
-        if (wrong && !flipped && !(wrong.expression && result?.passed && checked === undefined)) return showSlot(wrong);
+        if (wrong && !flipped && !(wrong.expression && result?.passed && checked === undefined)) return slotRepair(wrong);
       }
-      if (result?.passed || hasPassedHere() || checked === true) return { text: '這組資料已經通過。接著依畫面的「下一步」繼續。' };
+      if (passed || checked === true) return { text: PASSED };
+      if (!studio && operandSlots.length && result) return { text: `積木都放對了。請檢查空格裡的數值：${operandSlots.map(([, name]) => `[[${name}]]`).join('、')}。` };
       return { text: looseCount ? '主要的積木都放對了。旁邊沒接上的積木不會執行。按「[[執行本組]]」看看結果。' : '積木都放對了。按「[[執行本組]]」看看結果。', selector: '[data-program-run]' };
     }
+    let hintKey = '', hintLayer = 0; // 同一個問題再按一次，才說下一層
     const hasPassedHere = () => runs.some(entry => entry.passed && entry.key === runKey(currentInput()));
     let guiding = false; // 底部小助手正在轉述提示。
     function clearHint() {
@@ -884,32 +902,37 @@
       if (!text) return;
       if (text.textContent) text.textContent = '';
       for (const element of root.querySelectorAll('[data-hint-target]')) element.removeAttribute('data-hint-target');
+      root.querySelector('[data-program-hint]').textContent = '給我一個提示';
       studio?.unguide();
       if (guiding) { guiding = false; nextHint.removeAttribute('data-focus'); updateGuide(); }
     }
     function showHint() {
       studio?.flush();
       clearHint();
-      const { text, selector, zone, block, toolbox, to, input, cell, shelf, focus } = nextRepair();
-      if (studio && block && narrowBench()) setView('build');
+      const { key = '', guide, steps, ...only } = nextRepair();
+      hintLayer = steps && key === hintKey ? Math.min(hintLayer + 1, steps.length - 1) : 0;
+      hintKey = key;
+      const { text, selector, zone, block, to, input, cell, shelf, browse } = steps ? steps[hintLayer] : only;
+      if (studio && (block || browse) && narrowBench()) setView('build');
       // 先切到這塊積木該去的區域，學生直接點選就會放對地方。
       if (zone !== undefined && zone !== insertionTarget) {
         insertionTarget = zone;
         render();
       }
       const message = root.querySelector('[data-program-hint-text]');
-      // 填空格的提示只標真正要想的那一句，不另外標數字和名稱。
-      const markup = focus ? window.CourseScenarios?.formatPrompt?.(text) ?? instruction(text) : instruction(text);
+      // 提示自己標好了要想的那一句，不另外標數字和名稱。
+      const markup = steps ? `<b class="block-program__layer">提示 ${hintLayer + 1}／${steps.length}</b> ${window.CourseScenarios?.formatPrompt?.(text) ?? instruction(text)}` : instruction(text);
       message.innerHTML = markup;
+      if (steps) root.querySelector('[data-program-hint]').textContent = hintLayer < steps.length - 1 ? '再多一點提示' : '再看一次提示';
       // 底部的小助手跟著說同一件事，不讓兩邊的指示互相矛盾。
-      if (studio && (block || selector)) {
+      if (studio && (steps || selector)) {
         guiding = true;
         nextHint.innerHTML = markup;
-        if (focus) nextHint.setAttribute('data-focus', text);
-        root.setAttribute?.('data-program-guide', toolbox ? 'palette' : to !== undefined ? 'edit' : block ? 'values' : 'run');
+        if (steps) nextHint.setAttribute('data-focus', text);
+        root.setAttribute?.('data-program-guide', guide || 'run');
       }
       // 文字先寫好，畫布的高度定了才取景。
-      if (studio && block) studio.guide(block, { toolbox, to, input, cell, shelf });
+      if (studio && (block || browse)) studio.guide(block, { to, input, cell, shelf, browse });
       const target = selector && root.querySelector(selector);
       target?.setAttribute('data-hint-target', '');
       if (target && (wideBench() || narrowBench())) target.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });

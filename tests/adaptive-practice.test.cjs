@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const CourseScenarios = require('../course-scenarios.js');
-const { createQuestion, gradeAttempt } = require('../adaptive-practice.js');
+const { createQuestion, gradeAttempt, kinds } = require('../adaptive-practice.js');
 const matchingIndex = item => item.choices.findIndex((_, index) => item.matchesChoice(index));
 
 const root = path.resolve(__dirname, '..');
@@ -137,19 +137,46 @@ assert.deepEqual(choiceLabels.map(([, letter]) => letter), ['A', 'B', 'C', 'D'])
 element('.adaptive-practice__choices').selected = { value: String(matchingIndex(item)) };
 element('.adaptive-practice__check').listeners.click();
 assert.match(element('.adaptive-practice__feedback').textContent, /首次答對/);
+assert.match(element('.adaptive-practice__status').textContent, /結果預測/);
 predictableMath.random = () => 0.5;
 element('.adaptive-practice__next').listeners.click();
-item = createQuestion('1150703.html', 1, () => 0.5);
+assert.match(element('.adaptive-practice__status').textContent, /找出錯誤/, '兩種題型要輪流出現');
+item = createQuestion('1150703.html', 1, () => 0.5, undefined, 'debug');
 element('.adaptive-practice__choices').selected = { value: String(matchingIndex(item)) };
 element('.adaptive-practice__check').listeners.click();
 assert.match(element('.adaptive-practice__status').textContent, /標準/);
 predictableMath.random = () => 0;
 element('.adaptive-practice__levels').listeners.click({ target: { dataset: { level: '3' } } });
 item = createQuestion('1150703.html', 3, () => 0);
+assert.match(element('.adaptive-practice__status').textContent, /結果預測/);
 element('.adaptive-practice__choices').selected = { value: String((matchingIndex(item) + 1) % 4) };
 element('.adaptive-practice__check').listeners.click();
 assert.match(element('.adaptive-practice__feedback').innerHTML, /<mark class="quiz-keyword">提示<\/mark>.*可修改選擇後再檢查/);
 element('.adaptive-practice__check').listeners.click();
 assert.match(element('.adaptive-practice__status').textContent, /標準/);
 assert.equal(element('.adaptive-practice__check').disabled, true);
+// 每課每級都有兩種題型；答案要隨題目改變，固定選同一個答案或同一個位置不能一直過關。
+for (const grade of [7, 8]) for (let lesson = 1; lesson <= 6; lesson++) for (const level of [1, 2, 3]) for (const kind of Object.keys(kinds)) {
+  const page = `1150${grade}0${lesson}.html`, where = `${page} 第 ${level} 級 ${kinds[kind]}`;
+  let seed = 23;
+  const random = () => { seed = seed * 48271 % 2147483647; return seed / 2147483647; };
+  const answers = new Map(), places = [0, 0, 0, 0], questions = new Set();
+  for (let index = 0; index < 600; index++) {
+    const item = createQuestion(page, level, random, undefined, kind), at = matchingIndex(item), text = [item.prompt, ...item.choices, ...item.hints, item.feedback(true)].join('');
+    assert.doesNotMatch(text, /undefined|NaN|\[\[|\]\]/, where);
+    assert.equal(new Set(item.choices).size, 4, where);
+    assert.equal(item.choices.filter((_, choice) => item.matchesChoice(choice)).length, 1, where);
+    answers.set(item.choices[at], (answers.get(item.choices[at]) || 0) + 1);
+    places[at] += 1;
+    questions.add(item.key);
+    if (kind === 'debug') {
+      item.choices.forEach((choice, step) => assert.ok(choice.startsWith(`第 ${step + 1} 步：`), where));
+      assert.ok(!item.hints[0].includes(`第 ${at + 1} 步`), `${where} 的提示不能說出是哪一步`);
+    }
+  }
+  assert.ok(Math.max(...answers.values()) <= 270, `${where} 的答案太常是同一個`);
+  assert.ok(Math.max(...places) <= 210, `${where} 的答案太常在同一個位置`);
+  assert.ok(questions.size >= 5, `${where} 的題目變化太少`);
+}
+
 console.log('adaptive practice for all 12 lessons passed');

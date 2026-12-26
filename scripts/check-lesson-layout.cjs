@@ -468,6 +468,59 @@ async function inspect(browser, origin, size, cases, fail, useAssets) {
 }
 
 // CodeGame 和 Python Lab 沿用同一條規則：主要按鈕只有一個，而且一直看得到。
+// 提示分三層，而且任何一層都不能說出缺的是哪一塊積木。先把變數和函式建好，從空白畫布開始問。
+async function inspectHints(browser, origin, size, fail, useAssets) {
+  const pages = ['1150702.html', '1150705.html', '1150803.html'];
+  for (const entry of pages) {
+    const context = await browser.newContext({ viewport: size });
+    const page = await context.newPage(), errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+      await useAssets(context);
+      await page.addInitScript(seedLesson, { anchor: '#block-program' });
+      await page.goto(new URL(entry, origin).href);
+      await page.waitForFunction(() => document.querySelector('#block-program')?.programStudio);
+      for (let turn = 0; turn < 12; turn++) {
+        const busy = await page.evaluate(() => {
+          const root = document.querySelector('#block-program'), form = root.querySelector(`[data-program-${{ variables: 'variable', functions: 'function' }[root.dataset.programGuide]}-form]`);
+          if (!form) return false;
+          const fill = (field, from) => { field.value = from.textContent; };
+          if (root.dataset.programGuide === 'variables') fill(form.querySelector('input'), root.querySelector('[data-program-variable-prompt] mark'));
+          else {
+            fill(form.querySelector('[data-program-function-name]'), form.querySelector('[data-program-function-name-target]'));
+            form.querySelectorAll('[data-program-function-parameter]').forEach(field => fill(field, field.closest('label').querySelector('mark')));
+          }
+          form.querySelector('button').click();
+          return true;
+        });
+        if (!busy) break;
+        await frame(page);
+      }
+      await page.locator('#block-program [data-program-hint]').waitFor({ state: 'visible' });
+      const said = [];
+      for (let layer = 0; layer < 3; layer++) {
+        await page.locator('#block-program [data-program-hint]').click();
+        said.push(await page.evaluate(() => document.querySelector('#block-program [data-program-hint-text]').textContent));
+      }
+      const names = await page.evaluate(() => {
+        const studio = document.querySelector('#block-program').programStudio, task = window.BlockProgramTasks[location.pathname.split('/').pop()];
+        const ids = studio.workspace.getFlyout().getWorkspace().getTopBlocks(false).map(block => block.type.split(':').at(-1));
+        return ids.filter(id => task.blocks[id] || studio.model.slots[id]).map(id => studio.initialText(id));
+      });
+      assert.ok(names.length > 3, '要讀得到工具箱裡的積木');
+      said.forEach((text, layer) => {
+        assert.match(text, new RegExp(`^提示 ${layer + 1}／3 `));
+        for (const name of names) assert.ok(!text.includes(name), `提示說出了答案：${text}`);
+      });
+      assert.equal(new Set(said).size, 3, '三層要說不同的事');
+      assert.deepEqual(errors, []);
+    } catch (error) {
+      await fail(page, entry, size, '積木提示', error, errors);
+    } finally { await context.close(); }
+  }
+  console.log(`${size.width}×${size.height} 已檢查 ${pages.length} 課的積木提示`);
+}
+
 async function inspectLabs(browser, origin, size, fail, useAssets) {
   const context = await browser.newContext({ viewport: size });
   const done = { levels: { 1: { code: 'x', verifiedAt: 1 }, 2: { code: 'x', verifiedAt: 1 } } };
@@ -564,7 +617,8 @@ async function main() {
       inspect(browser, origin, narrow, [standardCases.find(test => test.entry === '1150802.html' && test.check === opening),
         special.find(test => test.check === melody), ...special.filter(test => ['1150706.html', '1150806.html'].includes(test.entry) && test.name === '函式建立與組裝實測')], fail, useAssets),
       inspectLabs(browser, origin, desktop, fail, useAssets),
-      inspectLabs(browser, origin, phone, fail, useAssets)
+      inspectLabs(browser, origin, phone, fail, useAssets),
+      inspectHints(browser, origin, desktop, fail, useAssets)
     ]);
     for (const result of results) if (result.status === 'rejected') throw result.reason;
     if (failures) throw Error(`${failures} 組版面檢查未通過，請先修正再發布。`);

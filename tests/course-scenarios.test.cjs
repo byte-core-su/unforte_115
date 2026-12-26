@@ -120,8 +120,10 @@ test('alternate scenarios preserve correct answer positions across all lessons a
     const page = `1150${grade}0${lesson}.html`;
     const spaceRandom = rng(), campusRandom = rng();
     for (let sample = 0; sample < 25; sample++) {
-      const space = createQuestion(page, level, spaceRandom, active);
-      const changed = createQuestion(page, level, campusRandom, campus);
+      const kind = sample % 2 ? 'debug' : 'predict';
+      const space = createQuestion(page, level, spaceRandom, active, kind);
+      const changed = createQuestion(page, level, campusRandom, campus, kind);
+      assert.doesNotMatch(changed.prompt + changed.choices.join(), /隕石|裝備|防護門檻|補給|雷射/, `${page} level ${level}: 換情境後不能留下原本的用語`);
       assert.deepEqual(changed.choices.map((_, index) => changed.matchesChoice(index)),
         space.choices.map((_, index) => space.matchesChoice(index)), `${page} level ${level}: different rule result`);
       assert.equal(new Set(changed.choices).size, 4);
@@ -131,7 +133,7 @@ test('alternate scenarios preserve correct answer positions across all lessons a
     ['1150706.html', 3, /測試門檻.*提高測試標準後門檻再增加 5/],
     ['1150801.html', 2, /館藏索引/],
     ['1150803.html', 3, /借閱量/],
-    ['1150806.html', 1, /洗牌數字卡/]
+    ['1150806.html', 1, /數字卡/]
   ];
   for (const [page, level, pattern] of examples) assert.match(createQuestion(page, level, () => 0, campus).prompt, pattern);
 });

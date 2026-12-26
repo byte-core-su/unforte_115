@@ -453,9 +453,8 @@
         document.addEventListener("DOMContentLoaded", () => {
             try {
 
-                l2Completed.seq = localStorage.getItem('unforte115_l2seq') === 'true';
-                l2Completed.sel = localStorage.getItem('unforte115_l2sel') === 'true';
-                l2Completed.rep = localStorage.getItem('unforte115_l2rep') === 'true';
+                // 配對完成的紀錄和本課進度存在一起，換人使用時才會一起清除。
+                for (const kind of ['seq', 'sel', 'rep']) l2Completed[kind] = Array.isArray(l2Activity()?.read(`l2-${kind}`)?.ipo);
 
                 if(l2Completed.seq) document.getElementById('mark-seq').innerText = '✅';
                 if(l2Completed.sel) document.getElementById('mark-sel').innerText = '✅';
@@ -685,7 +684,6 @@
                 window.LessonRoute?.showTask?.('#seq-source-container button');
                 if (!l2Completed.seq) {
                     l2Completed.seq = true;
-                    try { localStorage.setItem('unforte115_l2seq', 'true'); } catch(e){}
                     const markSeq = document.getElementById('mark-seq');
                     if(markSeq) markSeq.innerText = '✅';
                 }
@@ -791,7 +789,6 @@
                 window.LessonRoute?.showTask?.('#sel-source-container button');
                 if (!l2Completed.sel) {
                     l2Completed.sel = true;
-                    try { localStorage.setItem('unforte115_l2sel', 'true'); } catch(e){}
                     const markSel = document.getElementById('mark-sel');
                     if(markSel) markSel.innerText = '✅';
                 }
@@ -941,7 +938,6 @@
                 window.LessonRoute?.showTask?.('#rep-source-container button');
                 if (!l2Completed.rep) {
                     l2Completed.rep = true;
-                    try { localStorage.setItem('unforte115_l2rep', 'true'); } catch(e){}
                     const markRep = document.getElementById('mark-rep');
                     if(markRep) markRep.innerText = '✅';
                 }
@@ -955,8 +951,8 @@
             let outEl = document.getElementById('iter-out');
             if(!nEl || !outEl) return;
             
-            let n = parseInt(nEl.value)||0;
-            if(n<=0) { outEl.innerHTML="<strong class='text-rose-600'>錯誤：請輸入大於 0 的整數！</strong>"; return; }
+            const n = nEl.valueAsNumber;
+            if(!Number.isInteger(n) || n < 1 || n > 1000000) { outEl.innerHTML="<strong class='text-rose-600'>N 請填 1 到 1000000 的整數。</strong>"; return; }
             outEl.setAttribute('data-lesson-activity', '');
             outEl.innerHTML = `1加到${n}的總和: <strong class='text-rose-600 text-lg ml-1'>${(1+n)*n/2}</strong>`;
             saveL2Trial('rep');

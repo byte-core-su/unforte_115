@@ -501,8 +501,9 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
   box-shadow: var(--site-shadow);
   color: #334155;
 }
-.adaptive-practice__tag { margin: 0; color: var(--grade-primary); font-size: .85rem; font-weight: 800; }
-.adaptive-practice h2 { margin: .2rem 0 .5rem; color: var(--site-text); font-size: 1.45rem; font-weight: 800; }
+/* 標題和進度排成一行，題目才能從第 1 頁開始。 */
+.adaptive-practice__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem 1rem; margin-bottom: .7rem; }
+.adaptive-practice h2 { margin: 0; color: var(--site-text); font-size: 1.3rem; font-weight: 800; }
 .adaptive-practice p { line-height: 1.7; }
 .adaptive-practice__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem 1rem; margin-block: .75rem 1rem; }
 .adaptive-practice__levels, .adaptive-practice__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
@@ -593,6 +594,10 @@ summary.lesson-question { display: list-item; }
 }
 .adaptive-practice__choice-letter { flex: none; color: #475569; font-weight: 700; }
 .adaptive-practice__choice-text { min-width: 0; overflow-wrap: anywhere; }
+/* 找出錯誤：題幹較長，選項就是程式的四個步驟，由上往下排才讀得出順序。 */
+.adaptive-practice[data-kind="debug"] .adaptive-practice__prompt { font-size: 1.15rem; line-height: 1.6; }
+.adaptive-practice[data-kind="debug"] .adaptive-practice__choices { grid-template-columns: 1fr; gap: .4rem; }
+.adaptive-practice[data-kind="debug"] .adaptive-practice__choices label { min-height: 2.6rem; padding-block: .4rem; line-height: 1.45; }
 .adaptive-practice__choices label:has(input:checked) { border-color: var(--grade-primary); background: var(--grade-soft); }
 .adaptive-practice__choices input { flex: none; width: 1rem; height: 1rem; margin: .28rem 0 0; accent-color: var(--grade-primary); }
 .adaptive-practice__feedback { min-height: 3rem; border-left: 4px solid var(--grade-primary); border-radius: .6rem; background: var(--grade-soft); padding: .65rem .85rem; }
@@ -605,6 +610,14 @@ summary.lesson-question { display: list-item; }
   .learning-guide__grid { grid-template-columns: 1fr; }
   .adaptive-practice { padding: 0 1rem; }
   .adaptive-practice__choices { grid-template-columns: 1fr; }
+  .adaptive-practice__card { padding: .8rem; }
+  .adaptive-practice h2 { font-size: 1.05rem; }
+  .adaptive-practice__head { margin-bottom: .5rem; }
+  .adaptive-practice .adaptive-practice__question { padding: .6rem .75rem; }
+  .adaptive-practice__prompt { font-size: 1.15rem; line-height: 1.5; }
+  .adaptive-practice__choices { gap: .45rem; margin-top: .6rem; }
+  .adaptive-practice__choices label { min-height: 2.6rem; padding: .45rem .6rem; }
+  .adaptive-practice__actions { margin-block: .7rem; }
 }
 .course-overview__energy { padding: .05rem .5rem; border-radius: 999px; background: #fef3c7; color: #78350f; font-weight: 700; }
 .course-overview__progress { margin-block: 0 1.5rem; padding: 1rem 1.25rem; border: 1px solid #f3d38a; border-radius: .85rem; background: #fffbeb; color: #451a03; line-height: 1.7; }
@@ -613,5 +626,19 @@ summary.lesson-question { display: list-item; }
 .course-overview__rank { font-weight: 750; }
 .course-overview__progress-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin-block: .6rem; }
 .course-overview__progress-actions button { min-height: 2.6rem; padding: .35rem .9rem; border: 1px solid #92400e; border-radius: .55rem; background: #92400e; color: #fff; font-weight: 700; cursor: pointer; }
+.course-overview__progress-actions .course-overview__switch { background: #fff; color: #92400e; }
 .course-overview__progress-actions label { font-weight: 700; }
 .course-overview__progress-actions input { max-width: 100%; margin-inline-start: .3rem; font-weight: 400; }
+
+/* 分頁顯示時：練習題要和標題同在第 1 頁，筆電矮螢幕再收緊一些。 */
+.lesson-book .adaptive-practice { margin-top: .3rem; margin-bottom: .3rem; }
+@media (max-height: 740px) {
+  .lesson-book .adaptive-practice__card { padding-top: .7rem; }
+  .lesson-book .adaptive-practice__head { margin-bottom: .4rem; }
+  .lesson-book .adaptive-practice .adaptive-practice__question { padding: .45rem .8rem; }
+  .lesson-book .adaptive-practice .adaptive-practice__prompt { font-size: 1.12rem; line-height: 1.5; }
+  .lesson-book .adaptive-practice .adaptive-practice__choices { gap: .3rem .6rem; margin-top: .45rem; }
+  .lesson-book .adaptive-practice .adaptive-practice__choices label { min-height: 2.45rem; padding-block: .3rem; line-height: 1.4; }
+  .lesson-book .adaptive-practice__actions { margin-block: .5rem; }
+  .lesson-book .adaptive-practice__feedback { padding-block: .45rem; }
+}

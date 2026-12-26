@@ -44,7 +44,10 @@
     const duration = ms => { const seconds = Math.floor(ms / 1000); return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; };
     function exportData() { return JSON.parse(JSON.stringify({ version: 1, game: 'codegame-codehour', savedAt: new Date().toISOString(), student, progress: record })); }
     let replaced = false; // 紀錄剛被進度檔取代：重新載入前不能再把舊的存回去
-    window.addEventListener('storage', event => { if (event.key === 'unforte-progress-restored') { replaced = true; location.reload(); } });
+    const recordStamp = () => { try { return storage?.getItem('unforte-progress-restored') ?? null; } catch { return null; } };
+    const openedWith = recordStamp(), reloadIfReplaced = () => { if (replaced || recordStamp() === openedWith) return; replaced = true; location.reload(); };
+    window.addEventListener('storage', event => { if (event.key === 'unforte-progress-restored') reloadIfReplaced(); });
+    window.addEventListener('pageshow', reloadIfReplaced); // 按瀏覽器的上一頁回來時
     function save() { if (replaced) return; const ok = store.save(student, record); $('save-status').textContent = ok ? '進度儲存於此瀏覽器' : '無法儲存；請下載紀錄備份'; $('save-status').classList.toggle('error', !ok); window.dispatchEvent(new CustomEvent('codegame:progress', { detail: exportData() })); }
     function status(message, tone = '') { $('game-status').textContent = message; $('game-status').className = `game-status ${tone}`; }
     function stop() { clearTimeout(timeout); timeout = null; autoplay = false; $('run-program').textContent = machine?.status === 'running' ? '繼續執行' : '執行程式'; updateGuide(); }
@@ -358,7 +361,8 @@
     $('rotate-view').addEventListener('click', () => renderer.rotate()); $('delete-command').addEventListener('click', deleteCommand); $('move-earlier').addEventListener('click', () => moveCommand(-1)); $('move-later').addEventListener('click', () => moveCommand(1));
     $('clear-program').addEventListener('click', () => { entry().programs = startPrograms(); selected = { section: 'main', index: 0 }; edited(); if (level.fixes) status('題目還原了，再執行一次找找看。'); });
     function setStudent(value) { const next = normalizeStudent(value); collectTime(); stop(); save(); const before = isGuest() ? record : null; student = next; try { storage?.setItem('codegame.student.v1', JSON.stringify(student)); } catch { /* The save status reports storage errors. */ } record = store.load(student); if (before && !Object.keys(record.levels).length && Object.values(before.levels).some(item => item.attempts)) { record = before; store.save(student, record); } sessionMs = 0; checkpoint = performance.now(); renderStudent(); selectLevel(record.currentLevel); }
-    function openStudent() { const blank = isGuest(); $('name-input').value = blank ? '' : student.name; $('id-input').value = blank ? '' : student.studentId; $('class-input').value = blank ? '' : student.className; $('cancel-student').hidden = blank && !teacherView; $('student-dialog').showModal(); }
+    function openStudent() { const blank = isGuest(); let known = {}; if (blank) try { known = JSON.parse(storage?.getItem('unforte-student-v1')) || {}; } catch { /* 沒有登記過就留白。 */ }
+        $('name-input').value = blank ? known.name || '' : student.name; $('id-input').value = blank ? '' : student.studentId; $('class-input').value = blank ? known.className || '' : student.className; $('cancel-student').hidden = blank && !teacherView; $('student-dialog').showModal(); }
     $('edit-student').addEventListener('click', openStudent);
     $('student-dialog').addEventListener('cancel', event => { if (isGuest() && !teacherView) event.preventDefault(); }); $('cancel-student').addEventListener('click', () => $('student-dialog').close());
     $('student-form').addEventListener('submit', event => { event.preventDefault(); if ([$('name-input'), $('id-input'), $('class-input')].some(input => !input.value.trim())) { status('請填入姓名、學號與班級。'); return; } $('student-dialog').close(); setStudent({ name: $('name-input').value, studentId: $('id-input').value, className: $('class-input').value }); });

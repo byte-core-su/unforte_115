@@ -22,8 +22,10 @@
     <div class="course-overview__progress-actions">
       <button type="button" data-progress-download>下載進度檔</button>
       <label>讀回進度檔 <input type="file" accept=".json,application/json" data-progress-upload></label>
+      <button type="button" class="course-overview__switch" data-progress-switch>換人使用</button>
     </div>
-    <p>紀錄只存在這臺電腦的瀏覽器。電腦重開機會清除資料時，下課前先下載，下次上課再讀回。檔案包含七、八年級各課、CodeGame 和 Python Lab。</p>
+    <p>紀錄只存在這臺電腦的瀏覽器。電腦重開機會清除資料時，下課前先下載，下次上課再讀回。檔案只存你自己的紀錄，包含七、八年級各課、CodeGame 和 Python Lab。</p>
+    <p>和別人共用這臺電腦，而且畫面上不是你的紀錄時，先按「換人使用」。</p>
     <p role="status" data-progress-status></p>`;
   document.querySelector('.course-overview__grid')?.closest('section')?.before(panel);
   const status = panel.querySelector('[data-progress-status]');
@@ -55,7 +57,7 @@
       badges.size ? `徽章：${[...badges].map(id => badgeNames[id]).join('、')}` : '徽章：還沒有。完成第一次成功執行就能拿到第一枚。';
   }
 
-  panel.querySelector('[data-progress-download]').addEventListener('click', () => { status.textContent = window.ProgressFile.download(); });
+  panel.querySelector('[data-progress-download]').addEventListener('click', async () => { status.textContent = await window.ProgressFile.download(); });
 
   panel.querySelector('[data-progress-upload]').addEventListener('change', async event => {
     const input = event.target;
@@ -67,6 +69,14 @@
     input.value = '';
   });
 
+  panel.querySelector('[data-progress-switch]').addEventListener('click', async () => {
+    const { done, message } = await window.ProgressFile.switchStudent();
+    if (done) render();
+    status.textContent = message;
+  });
+
+  // 按瀏覽器的上一頁回到總覽時，顯示最新的紀錄。
+  window.addEventListener('pageshow', event => { if (event.persisted) render(); });
   render();
   if (location.hash === '#progress-file') panel.scrollIntoView();
 })();

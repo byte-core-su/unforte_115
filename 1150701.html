@@ -56,7 +56,7 @@
         
         <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 md:p-10 mb-8 relative min-h-[500px] flex flex-col slide-up-fade">
             <h2 id="route-scratch-diagnostic" class="text-2xl font-bold text-slate-800 mb-2">積木大考驗</h2>
-            <p class="text-slate-500 font-light text-base mb-8 pb-6 border-b border-slate-100">先用 10 題了解自己的起點，包含 <strong class="text-emerald-600">5 題核心基本題</strong> 與 <strong class="text-indigo-600">5 題隨機進階題</strong>。滿 80 分可取得紀念證書；這是練習用診斷，不是正式作品評量，也不限制進入下一課。請選一題說明判斷理由，不只記住選項。</p>
+            <p class="text-slate-500 font-light text-base mb-8 pb-6 border-b border-slate-100">先用 10 題了解自己的起點，包含 <strong class="text-emerald-600">5 題核心基本題</strong> 與 <strong class="text-indigo-600">5 題隨機進階題</strong>。分數只計第一次就答對的題目，用來了解起點，不是作品成績。請選一題說明判斷理由，不只記住選項。</p>
             
             <div id="quiz-start-screen" class="flex-grow flex flex-col items-center justify-center text-center pb-8 slide-up-fade">
                 <div class="text-6xl mb-6 animate-bounce">🧩</div>
@@ -86,15 +86,6 @@
                 <p class="text-slate-500 mb-6 text-lg">你的最終得分是：<strong id="quiz-final-score" class="text-3xl text-indigo-600 mx-2">100</strong> 分</p>
                 <p id="quiz-result-msg" class="text-slate-600 font-medium mb-4 bg-slate-50 px-6 py-3 rounded-xl border border-slate-200"></p>
                 
-                <div id="quiz-cert-form" class="hidden flex-col items-center gap-3 w-full max-w-sm mx-auto mb-8 bg-amber-50 p-6 rounded-2xl border border-amber-200">
-                    <p class="text-sm font-bold text-amber-800 mb-1">輸入資料，領取專屬通關證書 🎓</p>
-                    <input type="text" id="cert-class" placeholder="班級 (例如: 六年甲班)" class="w-full border border-amber-300 rounded-lg p-2.5 text-sm text-center focus:outline-none focus:border-amber-500 font-bold text-slate-700">
-                    <input type="text" id="cert-seat" placeholder="座號 (例如: 15)" class="w-full border border-amber-300 rounded-lg p-2.5 text-sm text-center focus:outline-none focus:border-amber-500 font-bold text-slate-700">
-                    <input type="text" id="cert-name" placeholder="姓名 (例如: 王小明)" class="w-full border border-amber-300 rounded-lg p-2.5 text-sm text-center focus:outline-none focus:border-amber-500 font-bold text-slate-700">
-                    <p id="cert-error-msg" class="text-xs text-rose-500 font-bold hidden w-full text-left mt-1">⚠️ 請填寫完整的班級、座號與姓名喔！</p>
-                    <button onclick="generateQuizCertificate()" class="w-full bg-amber-500 text-white px-6 py-3 rounded-xl font-bold hover:bg-amber-600 shadow-sm transition-all mt-2">發出我的證書</button>
-                </div>
-
                 <div class="flex gap-4">
                     <button onclick="startQuiz()" class="bg-white border-2 border-indigo-200 text-indigo-600 px-6 py-2.5 rounded-full font-bold hover:bg-indigo-50 transition-all">再挑戰一次</button>
                     <a data-course-direction="next" href="1150702.html" class="bg-indigo-600 text-white px-6 py-2.5 rounded-full font-bold hover:bg-indigo-700 shadow-md transition-all hidden flex items-center" id="quiz-next-btn">前往 Lesson 2 ➔</a>
@@ -102,22 +93,6 @@
             </div>
         </div>
     </main>
-
-    <!-- Modal -->
-    <div id="cert-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-slate-900/60 backdrop-blur-sm transition-opacity opacity-0 rounded-3xl">
-        <div class="bg-white p-10 rounded-3xl shadow-2xl text-center border-4 border-amber-400 max-w-lg transform scale-90 transition-transform duration-500 mx-4" id="cert-content">
-            <div class="text-6xl mb-4">🏆</div>
-            <h2 class="text-3xl font-bold text-amber-600 mb-4">積木測驗完成</h2>
-            <div id="cert-student-info" class="hidden mb-6">
-                <div class="inline-block bg-indigo-50 border border-indigo-100 text-indigo-800 px-5 py-2.5 rounded-xl text-lg font-bold shadow-sm">
-                    <span id="cert-display-class"></span> <span class="mx-2 text-indigo-300">|</span> 座號：<span id="cert-display-seat"></span> <span class="mx-2 text-indigo-300">|</span> <span id="cert-display-name"></span>
-                </div>
-            </div>
-            <h3 class="text-xl font-bold text-slate-800 mb-4">積木大師 證書</h3>
-            <p class="text-slate-600 mb-8 text-sm leading-relaxed">選一題答錯或拿不準的題目，試著說說那塊積木有什麼用途。</p>
-            <button onclick="closeCertificate()" class="bg-amber-500 text-white px-8 py-3 rounded-full font-bold hover:bg-amber-600 shadow-md transition-all">收下證書並繼續</button>
-        </div>
-    </div>
 
     <script>
         const basicPool = [
@@ -337,66 +312,20 @@
             const emoji = document.getElementById('quiz-result-emoji');
             const title = document.getElementById('quiz-result-title');
             const msg = document.getElementById('quiz-result-msg');
-            const nextBtn = document.getElementById('quiz-next-btn');
-            const certForm = document.getElementById('quiz-cert-form');
-            const errorMsg = document.getElementById('cert-error-msg');
+            document.getElementById('quiz-next-btn').classList.remove('hidden');
 
-            certForm.classList.add('hidden');
-            nextBtn.classList.remove('hidden');
-            errorMsg.classList.add('hidden');
 
             if (finalScore >= 80) {
                 emoji.textContent = "🎉";
                 title.textContent = "積木測驗完成";
-                msg.textContent = "這次測驗達到 80 分，可以在這台裝置製作紀念證書。證書是選做，可以直接進入下一課。";
+                msg.textContent = "大部分的積木你都認得了。接著用積木排出你的第一個程式。";
                 msg.className = "text-emerald-600 font-bold mb-6 bg-emerald-50 px-6 py-3 rounded-xl border border-emerald-200";
-                
-                certForm.classList.remove('hidden');
-                certForm.classList.add('flex');
-                nextBtn.classList.remove('hidden');
-                
-                try { localStorage.setItem('unforte115_l1QuizPassed', 'true'); } catch(e){}
             } else {
                 emoji.textContent = "💪";
                 title.textContent = "積木測驗完成";
-                msg.textContent = "這次未達 80 分。可以先想想哪一類積木容易搞混，再做一次。";
+                msg.textContent = "有些積木還不熟，沒關係。想想哪一類容易搞混，接著在組裝程式時再認識它們。";
                 msg.className = "text-rose-600 font-bold mb-8 bg-rose-50 px-6 py-3 rounded-xl border border-rose-200";
             }
-        }
-
-        function generateQuizCertificate() {
-            const cls = document.getElementById('cert-class').value.trim();
-            const seat = document.getElementById('cert-seat').value.trim();
-            const name = document.getElementById('cert-name').value.trim();
-            const errorMsg = document.getElementById('cert-error-msg');
-
-            if (!cls || !seat || !name) {
-                errorMsg.classList.remove('hidden');
-                return;
-            }
-            errorMsg.classList.add('hidden');
-
-            document.getElementById('cert-student-info').classList.remove('hidden');
-            document.getElementById('cert-display-class').textContent = cls;
-            document.getElementById('cert-display-seat').textContent = seat;
-            document.getElementById('cert-display-name').textContent = name;
-            
-            document.getElementById('cert-modal').classList.remove('hidden');
-            void document.getElementById('cert-modal').offsetWidth;
-            document.getElementById('cert-modal').classList.add('opacity-100');
-            document.getElementById('cert-content').classList.remove('scale-90');
-            document.getElementById('cert-content').classList.add('scale-100');
-            
-            document.getElementById('quiz-cert-form').classList.add('hidden');
-            document.getElementById('quiz-cert-form').classList.remove('flex');
-            document.getElementById('quiz-next-btn').classList.remove('hidden');
-        }
-
-        function closeCertificate() {
-            document.getElementById('cert-modal').classList.remove('opacity-100');
-            document.getElementById('cert-content').classList.remove('scale-100');
-            document.getElementById('cert-content').classList.add('scale-90');
-            setTimeout(() => document.getElementById('cert-modal').classList.add('hidden'), 300);
         }
     </script>
 </body>

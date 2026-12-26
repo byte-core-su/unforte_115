@@ -842,8 +842,8 @@
             const formulaReveal = document.getElementById('poly-formula-reveal');
             const targetSides = polygonTask === 3 ? polygonChallenge : polygonTask === 2 ? 5 : 3;
 
-            if (!Number.isSafeInteger(nInput) || nInput < 3 || (guided && nInput > 20)) {
-                fb.textContent = guided ? '請在「重複執行」填入 3 到 20 的整數，代表要畫幾條邊。' : '多邊形至少需要 3 條邊，請填入整數。';
+            if (!Number.isSafeInteger(nInput) || nInput < 3 || nInput > 20) {
+                fb.textContent = guided ? '請在「重複執行」填入 3 到 20 的整數，代表要畫幾條邊。' : '邊數請填 3 到 20 的整數。';
                 fb.className = "bg-rose-500 text-white rounded-b-2xl p-4 text-sm font-bold transition-colors duration-300 text-center shadow-md";
                 if (guided) window.LessonRoute?.showTask?.('#poly-n');
                 return;

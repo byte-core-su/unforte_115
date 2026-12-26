@@ -711,8 +711,9 @@
         let mandalaChallengePassed = false;
 
         function newMandalaCase() {
-            const currentSides = getMandalaShape();
-            const currentCount = parseInt(document.getElementById('mandala-count').value) || 12;
+            const currentSides = mandalaRange(getMandalaShape()) ? getMandalaShape() : 4;
+            const typedCount = document.getElementById('mandala-count').valueAsNumber;
+            const currentCount = mandalaRange(typedCount) ? typedCount : 12;
             const sides = [3, 4, 5, 6, 7, 8].filter(value => value !== currentSides);
             const counts = [6, 8, 10, 12, 15, 18].filter(value => value !== currentCount);
             if (Math.random() < 0.5) {
@@ -725,6 +726,13 @@
             document.getElementById('mandala-feedback').textContent = '這次換了一個參數。先預測總邊數，再按「執行繪圖」。';
             document.getElementById('mandala-feedback').setAttribute('data-task-state', 'ready');
             document.getElementById('mandala-prediction').focus();
+        }
+        // 邊數和圖形數都是 3 到 36；超出範圍時畫不出來，要先請學生改，不能停在「正在畫」。
+        const mandalaRange = value => Number.isInteger(value) && value >= 3 && value <= 36;
+        function mandalaProblem() {
+            const select = document.getElementById('mandala-shape-select');
+            if (select.value === 'custom' && !mandalaRange(document.getElementById('mandala-shape-custom').valueAsNumber)) return ['#mandala-shape-custom', '邊數請填 3 到 36 的整數。'];
+            return mandalaRange(document.getElementById('mandala-count').valueAsNumber) ? null : ['#mandala-count', '圖形數請填 3 到 36 的整數。'];
         }
         const shapeNameMap = { 3: '三角形', 4: '方形', 5: '五邊形', 6: '六邊形' };
 
@@ -807,7 +815,8 @@
             const fb = document.getElementById('mandala-feedback');
             if(fb) {
                 fb.setAttribute('data-task-state', 'ready');
-                fb.textContent = `參數設定完畢！主程式將傳遞「正${shapeSides}邊形」與「X=${count}」給自訂積木。按「執行」開始畫。`;
+                const problem = mandalaProblem();
+                fb.textContent = problem ? problem[1] : `參數設定完畢！主程式將傳遞「正${shapeSides}邊形」與「X=${count}」給自訂積木。按「執行」開始畫。`;
                 fb.className = "bg-slate-700 text-white rounded-b-2xl p-4 text-sm font-medium transition-colors duration-300 text-center shadow-md";
             }
         }
@@ -824,7 +833,14 @@
             
             if(!countEl || !svg) return;
 
-            const count = parseInt(countEl.value) || 12;
+            const problem = mandalaProblem();
+            if (problem) {
+                fb.textContent = problem[1];
+                window.LessonRoute?.showTask?.(problem[0]);
+                document.querySelector(problem[0]).focus();
+                return;
+            }
+            const count = countEl.valueAsNumber;
             const shapeSides = getMandalaShape();
             
             if (mandalaChallenge && Number(document.getElementById('mandala-prediction').value) !== shapeSides * count) {
