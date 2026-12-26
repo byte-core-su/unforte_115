@@ -38,25 +38,8 @@ const drawing = name => ({
 });
 
 const tasks = [
-  // 各課共用：進階挑戰。答錯會換選項，再出現同一題就記得答案；連續兩題第一次答對才會通過。
-  { when: ['#adaptive-practice .adaptive-practice__check'], async run({ page }) {
-    const passed = await page.evaluate(() => {
-      const part = name => document.querySelector(`.adaptive-practice__${name}`), known = {};
-      for (let turn = 0; turn < 4000; turn++) {
-        const seen = known[part('prompt').textContent] ??= { wrong: [] };
-        const choices = [...document.querySelectorAll('.adaptive-practice__choices label')], textOf = label => label.querySelector('.adaptive-practice__choice-text').textContent;
-        const choice = choices.find(label => textOf(label) === seen.right) || choices.find(label => !seen.wrong.includes(textOf(label)));
-        choice.querySelector('input').click();
-        part('check').click();
-        const right = /答對/.test(part('feedback').textContent);
-        if (right) seen.right = textOf(choice); else seen.wrong.push(textOf(choice));
-        if (document.querySelector('#adaptive-practice').hasAttribute('data-lesson-activity')) return true;
-        if (part('check').disabled) part('next').click();
-      }
-      return false;
-    });
-    if (!passed) throw Error('進階挑戰一直沒有通過');
-  } },
+  // 各課共用：進階挑戰。讀畫面上的題目，用和網頁同一份題庫找出解答，再像學生一樣操作。
+  { when: ['#adaptive-practice .adaptive-practice__check', '#adaptive-practice .adaptive-practice__next'], run: tools => require('./practice.cjs').answer(tools, { slip: true }) },
   // 七年級第 1 課：總測驗。
   { when: ['#quiz-questions-container'], async run({ page, wait }) {
     const picked = [0, 0, 0];

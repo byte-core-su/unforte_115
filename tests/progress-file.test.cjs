@@ -6,18 +6,18 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'progress-file.js'), 'utf8');
 
 // 用最少的瀏覽器替身執行 progress-file.js；對話框另外在真的瀏覽器裡測試。
-function open(records = {}) {
+function open(records = {}, session = {}) {
   const methods = {
     getItem(key) { return Object.hasOwn(this, key) ? this[key] : null; }, setItem(key, value) { this[key] = String(value); }, removeItem(key) { delete this[key]; }
   };
-  const localStorage = Object.assign(Object.create(methods), records), files = [], names = [];
+  const localStorage = Object.assign(Object.create(methods), records), sessionStorage = Object.assign(Object.create(methods), session), files = [], names = [];
   const window = {};
   vm.runInNewContext(source, {
-    window, localStorage, Blob: class { constructor(parts) { files.push(parts.join('')); } },
+    window, localStorage, sessionStorage, location: { search: '' }, Blob: class { constructor(parts) { files.push(parts.join('')); } },
     URL: Object.assign(class extends URL {}, { createObjectURL: () => 'blob:x', revokeObjectURL() {} }),
     setTimeout() {}, document: { currentScript: { src: 'https://example.test/site/progress-file.js' }, createElement: () => ({ click() { names.push(this.download); } }) }
   });
-  return { ...window.ProgressFile, localStorage, files, names };
+  return { ...window.ProgressFile, localStorage, sessionStorage, files, names };
 }
 const plain = value => JSON.parse(JSON.stringify(value));
 const an = { className: '701', seat: '5', name: '小安' }, yi = { className: '702', seat: '9', name: '小乙' };
@@ -75,8 +75,8 @@ test('an opened but untouched Python Lab is not counted as progress', () => {
 test('older files without a name still load, and a wrong file changes nothing', () => {
   const old = JSON.stringify({ type: 'unforte-progress', version: 1, lessons: { '1150701.html': { energy: [5, 10] } }, game: {} });
   const keep = open(full), found = keep.inspect(old);
-  assert.match(found.owner, /沒有記錄姓名/); assert.equal(found.replaces, true); keep.apply(found);
-  assert.equal(keep.localStorage['pythonlab-v1'], full['pythonlab-v1'], '舊檔沒有 Python Lab，不能清掉現有紀錄');
+  assert.match(found.owner, /沒有記錄姓名/); assert.equal(found.replaces, true); assert.equal(found.other, true, '認不出是誰的檔案，不能和現有紀錄混在一起'); keep.apply(found);
+  assert.equal(keep.localStorage['pythonlab-v1'], undefined); assert.deepEqual(JSON.parse(keep.localStorage[lesson]), { energy: [5, 10] });
   for (const text of ['{oops', '{"a":1}', JSON.stringify({ type: 'unforte-progress', version: 1, lessons: { '../x.html': {} }, game: { evil: 'x' }, python: { steps: { 1: null } } })]) {
     const page = open(full); assert.throws(() => page.inspect(text), { name: 'Error' }, text); assert.deepEqual(plain(page.localStorage), full);
   }
@@ -113,7 +113,34 @@ test('every student record the site stores is cleared or listed here as safe to 
   const site = path.join(__dirname, '..'), found = new Set();
   const files = ['.', 'codegame', 'pythonlab'].flatMap(folder => fs.readdirSync(path.join(site, folder)).filter(name => /^(?!scratch_educators|spiral-blocks|1150702-blockly-trial).*\.(js|html)$/.test(name)).map(name => path.join(folder, name)));
   for (const file of files) for (const [, key] of fs.readFileSync(path.join(site, file), 'utf8').matchAll(/['"`]((?:unforte|codegame|pythonlab)[-_:.][^'"`$]*?v1[^'"`$]*|unforte115_[^'"`]*|unforte[-:][^'"`$]*restored)/g)) found.add(key);
-  const cleared = ['unforte:lesson:v1:', 'pythonlab-v1', 'codegame.student.v1', 'codegame.codehour.v1:', 'unforte-student-v1', 'unforte:ai:v1'];
+  const cleared = ['unforte:lesson:v1:', 'pythonlab-v1', 'codegame.student.v1', 'codegame.codehour.v1:', 'unforte-student-v1', 'unforte:ai:v1', 'unforte-last-active-v1'];
   const kept = ['unforte-progress-restored', 'pythonlab-chrome-v1', 'pythonlab-chrome-meta-v1', 'pythonlab-extension-v1', 'pythonlab-page-v1']; // 通知，和跟著 Chrome 帳號走的同步紀錄
   assert.deepEqual([...found].filter(key => !cleared.includes(key) && !kept.includes(key)), [], '新增的紀錄要在 clearStudent() 一起清除');
+});
+
+test('records nobody signed are replaced as a whole, never merged into a named file', () => {
+  const file = (() => { const page = open({ [lesson.replace('701', '702')]: '{"energy":[1,9]}' }); page.save(yi); return page.files[0]; })();
+  const page = open({ [lesson]: '{"energy":[9,10]}' }), found = page.inspect(file);
+  assert.deepEqual([found.other, found.replaces], [true, true]);
+  page.apply(found);
+  assert.equal(page.localStorage[lesson], undefined, '上一位沒登記姓名的紀錄混進來了');
+});
+
+test('a different name is questioned once before it can be used', () => {
+  const page = open({ [lesson]: '{"energy":[3,10]}', 'unforte-student-v1': JSON.stringify(an) });
+  assert.equal(page.identityWarning({ ...an, seat: '05' }), '', '座號補零是同一位');
+  assert.match(page.identityWarning(yi), /登記的是 701 班 5 號 小安.*換人使用/);
+  assert.equal(page.identityWarning(yi), '', '同一份資料再按一次才繼續');
+  assert.equal(open({ [lesson]: '{}' }).identityWarning(yi), '', '還沒登記過就直接用');
+});
+
+test('a new tab or a long pause asks whose record this is', () => {
+  const now = String(Date.now()), long = String(Date.now() - 9 * 60 * 1000), mine = { 'unforte-owner-ok': '1' };
+  assert.equal(open({}, {}).shouldAsk(), false, '沒有紀錄就直接開始');
+  assert.equal(open({ [lesson]: '{}', 'unforte-last-active-v1': now }, {}).shouldAsk(), true, '新的分頁要先確認');
+  assert.equal(open({ [lesson]: '{}', 'unforte-last-active-v1': now }, mine).shouldAsk(), false, '確認過就不再問');
+  assert.equal(open({ [lesson]: '{}', 'unforte-last-active-v1': long }, mine).shouldAsk(), true, '閒置太久要再確認');
+  const page = open({ [lesson]: '{}' }, {}); page.claim();
+  assert.equal(page.shouldAsk(), false);
+  assert.deepEqual({ ...open({ [lesson]: '{}', 'unforte-student-v1': JSON.stringify(an) }).ownerSummary(), time: '' }, { student: '701 班 5 號 小安', content: '七年級第 1 課', time: '' });
 });

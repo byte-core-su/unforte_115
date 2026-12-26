@@ -500,6 +500,9 @@ $('#certificate-form').addEventListener('submit', event => {
   const student = normalizeStudent({ className: $('#certificate-class').value, seat: $('#certificate-seat').value, name: $('#certificate-name').value });
   $('#certificate-seat').setCustomValidity(Number(student.seat) >= 1 ? '' : '座號請填 1～999。');
   if (!validStudent(student)) { $('#certificate-form').reportValidity(); return; }
+  // 填的姓名和這臺電腦登記的不同：先問清楚，不把別人的紀錄開成自己的證書。
+  const warning = window.ProgressFile?.identityWarning(student);
+  if (warning) { $('#certificate-intro').textContent = warning; return; }
   state.student = student;
   state.certificates[certificateLesson.id] = { ...student };
   save(); renderCertificate(); updateGuide();

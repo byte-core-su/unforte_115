@@ -666,13 +666,17 @@
       }
       download.addEventListener('click', async () => {
         if (merging && !record) return;
+        // 填的姓名和這份紀錄登記的不同：先問清楚，不把別人的進度開成自己的證明。
+        const learner = { className: classField?.value, seat: seatField?.value, name: nameField?.value };
+        const warning = merging ? '' : window.ProgressFile?.identityWarning(learner);
+        if (warning) { status.textContent = warning; return; }
         download.disabled = true;
         try {
           const output = merging ? record : proofs.createRecord(lesson.id, kind, {
             className: classField.value, seatNumber: seatField.value, name: nameField.value
           });
           await proofs.download(output, title);
-          if (!merging && !replaced) try { localStorage.setItem('unforte-student-v1', JSON.stringify({ className: classField.value.trim(), seat: seatField.value.trim(), name: nameField.value.trim() })); } catch { /* 下次再填一次。 */ }
+          if (!merging && !replaced) window.ProgressFile?.register(learner);
           status.textContent = '已產生 PNG。請保留下載的原始檔案。';
         } catch (error) {
           status.textContent = error.message;
@@ -943,6 +947,12 @@
       const options = part?.taskActions || step.taskActions || [];
       for (const action of [...options, ...(programAction ? [{ ...programAction, root: simulator }] : [])]) {
         if (action.when && !document.querySelector(action.when)) continue;
+        // 活動自己知道下一步要做什麼（例如進階挑戰）：直接問它。
+        if (action.next) {
+          const item = action.next();
+          if (!item || !usable(item.target)) continue;
+          return { ...(item.press ? press(item.target) : goTo(item.target, item.label)), say: item.say };
+        }
         if (action.wait) return { label: action.label, wait: true };
         if (action.fields) {
           const fields = [...book.content.querySelectorAll(action.fields)].filter(usable);
@@ -1392,6 +1402,7 @@
         ${atEnd() ? '' : renderProofActions()}
         ${!demo && current > 0 && storageAvailable ? `<details class="lesson-route__saved">
           <summary>本機進度</summary>
+          ${window.ProgressFile && window.LearningGuide?.overview ? `<p>這份紀錄的學生：<strong>${escapeHtml(window.ProgressFile.ownerSummary().student)}</strong>。不是你的話，請到<a href="${escapeHtml(window.LearningGuide.overview)}#progress-file">課程總覽按「換人使用」</a>。</p>` : ''}
           <p>同一瀏覽器可接續步驟、文字答案和積木草稿。已達標的活動會保留，其他做到一半的活動重新開啟後可能要再做一次。</p>
           ${window.LearningGuide?.overview ? `<p>重開機會清除紀錄的電腦，下課前請到<a href="${escapeHtml(window.LearningGuide.overview)}#progress-file">課程總覽下載進度檔</a>。</p>` : ''}
           <button type="button" data-action="restart">清除本課進度與草稿</button>

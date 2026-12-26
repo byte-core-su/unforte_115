@@ -17,6 +17,7 @@
   panel.setAttribute('aria-labelledby', 'progress-file-title');
   panel.innerHTML = `
     <h2 id="progress-file-title">我的闖關紀錄</h2>
+    <p data-progress-owner></p>
     <p class="course-overview__rank" data-progress-rank></p>
     <p data-progress-badges></p>
     <div class="course-overview__progress-actions">
@@ -48,6 +49,8 @@
       badge.textContent = done ? '🏁 已完成' : `⚡ ${energy[0]}／${energy[1]}`;
       card.querySelector('.course-overview__meta')?.append(badge);
     }
+    const { student, content } = window.ProgressFile.ownerSummary();
+    panel.querySelector('[data-progress-owner]').textContent = content ? `目前是這位學生的紀錄：${student}` : '目前沒有紀錄，可以直接開始。';
     const ratio = cards.length ? sum / cards.length : 0;
     const rank = ranks.findLast(([needed]) => ratio >= needed)[1];
     const next = ranks.find(([needed]) => ratio < needed);
@@ -77,6 +80,8 @@
 
   // 按瀏覽器的上一頁回到總覽時，顯示最新的紀錄。
   window.addEventListener('pageshow', event => { if (event.persisted) render(); });
+  // 別的分頁換人或讀回進度，或在這一頁確認「不是我」之後，重新載入。
+  window.addEventListener('storage', event => { if (event.key === 'unforte-progress-restored') location.reload(); });
   render();
   if (location.hash === '#progress-file') panel.scrollIntoView();
 })();

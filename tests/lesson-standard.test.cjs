@@ -55,7 +55,7 @@ test('every screen has an ordered list of what to press, and later buttons stay 
       const program = [part.completionAnchor, step.activity?.selector, part.activity?.selector, ...anchors].some(value => /block-program/.test(JSON.stringify(value) || ''));
       assert.ok(actions.length || program || step.fill || part.fill, `${where} 沒有寫操作順序 taskActions`);
       for (const action of actions) {
-        assert.ok(action.wait ? action.label && action.when : action.target, `${where} 的操作要有目標，等待要有條件`);
+        assert.ok(action.wait ? action.label && action.when : action.target || typeof action.next === 'function', `${where} 的操作要有目標，等待要有條件`);
         if (action.fields) assert.ok(action.target, `${where} 填完要有檢查按鈕`);
       }
     }
@@ -88,7 +88,7 @@ test('every main block program is passed the same way and offers the same help',
   });
 });
 
-test('every challenge ends with the same two-in-a-row practice', () => {
+test('every challenge ends with the same three-kind practice', () => {
   const expected = plain(routes[pages[0]].at(-2));
   every((page, steps) => {
     const practice = plain(steps.at(-2));
@@ -113,7 +113,7 @@ test('every exit ticket has checked blanks, one AI question and a submission', (
 
 test('every lesson page loads the same shared files and nothing but the font from outside', () => {
   const own = new Set(['quiz-verification.js', 'list-lesson.js', 'react-18.3.1.js', 'lucide-1.72.0.js', 'curriculum-labs.js', 'course-scenarios.js']);
-  const shared = html => [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(([, file]) => file).filter(file => !own.has(file)).sort();
+  const shared = html => [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(([, file]) => file.replace(/^practice-bank-[78]\.js$/, 'practice-bank.js')).filter(file => !own.has(file)).sort(); // 題庫依年級分成兩個檔案
   const expected = shared(read(pages[0]));
   assert.ok(expected.includes('ai-review.js') && expected.includes('lesson-tailwind.css'));
   every(page => {

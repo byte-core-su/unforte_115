@@ -485,7 +485,7 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
 #g8-search-trace li[data-compared] { border-color: var(--grade-primary); }
 #g8-search-trace li span, #g8-search-trace li small { font-size: .8rem; color: #475569; }
 
-/* Optional, session-only adaptive practice appended after each lesson. */
+/* 進階挑戰：十二課共用。左邊是積木程式，右邊作答、執行和看結果。 */
 .adaptive-practice {
   max-width: 72rem;
   margin: 2rem auto 3rem;
@@ -497,37 +497,111 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
   border-top: 5px solid var(--grade-primary);
   border-radius: var(--site-radius-lg);
   background: #fff;
-  padding: clamp(1.25rem, 3vw, 2rem);
+  padding: 1rem 1.25rem;
   box-shadow: var(--site-shadow);
   color: #334155;
 }
 /* 標題和進度排成一行，題目才能從第 1 頁開始。 */
-.adaptive-practice__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem 1rem; margin-bottom: .7rem; }
-.adaptive-practice h2 { margin: 0; color: var(--site-text); font-size: 1.3rem; font-weight: 800; }
-.adaptive-practice p { line-height: 1.7; }
-.adaptive-practice__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem 1rem; margin-block: .75rem 1rem; }
+.adaptive-practice__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; margin-bottom: .55rem; }
+.adaptive-practice h2 { margin: 0; color: var(--site-text); font-size: 1.2rem; font-weight: 800; }
+.adaptive-practice h3 { margin: 0 0 .3rem; color: #475569; font-size: .875rem; font-weight: 800; }
+.adaptive-practice p { line-height: 1.6; }
+.adaptive-practice__status { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; font-size: .875rem; font-weight: 700; }
+.adaptive-practice__status li { padding: .1rem .7rem; border: 1px dashed #94a3b8; border-radius: 999px; color: #475569; }
+.adaptive-practice__status li[aria-current] { border: 1px solid var(--grade-primary); background: var(--grade-soft); color: var(--grade-primary); }
+.adaptive-practice__status li[data-done] { border: 1px solid #15803d; background: #f0fdf4; color: #166534; }
+.adaptive-practice__work { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: .8rem 1.1rem; align-items: start; margin-top: .7rem; }
+.adaptive-practice[data-pair] .adaptive-practice__work { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
+.adaptive-practice[data-pair] .adaptive-practice__programs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.adaptive-practice__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem 1rem; margin-block: .75rem; }
+.adaptive-practice :is(.adaptive-practice__exercise, .adaptive-practice__done, .adaptive-practice__toolbar, .practice-stage, button)[hidden] { display: none; }
+.adaptive-practice__toolbar p { margin: 0; }
 .adaptive-practice__levels, .adaptive-practice__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.adaptive-practice__actions { margin-block: 1rem; }
+.adaptive-practice__actions { margin-block: .6rem; }
 .adaptive-practice button {
+  min-height: 2.6rem;
   border: 1px solid var(--grade-primary);
   border-radius: .7rem;
   background: #fff;
-  padding: .55rem .9rem;
+  padding: .45rem .9rem;
   color: var(--grade-primary);
   font-weight: 700;
   cursor: pointer;
 }
-.adaptive-practice button:hover { background: var(--grade-soft); }
+.adaptive-practice button:not(.adaptive-practice__check, .adaptive-practice__next):hover { background: var(--grade-soft); }
 .adaptive-practice button:disabled { opacity: .55; cursor: not-allowed; }
-.adaptive-practice .adaptive-practice__check, .adaptive-practice button[aria-pressed="true"] { background: var(--grade-primary); color: #fff; }
-.adaptive-practice__status { margin: 0; color: #475569; font-size: .875rem; font-weight: 600; }
-.adaptive-practice__focus { margin: 1rem 0; padding: .85rem 1rem; border: 1px solid var(--grade-border); border-radius: .85rem; background: var(--grade-soft); }
+.adaptive-practice :is(.adaptive-practice__check, .adaptive-practice__next) { background: var(--grade-primary); color: #fff; }
+.adaptive-practice__focus { margin: 1rem 0 0; padding: .85rem 1rem; border: 1px solid var(--grade-border); border-radius: .85rem; background: var(--grade-soft); }
 .adaptive-practice__focus-toggle { display: flex; align-items: flex-start; gap: .6rem; color: var(--site-text); font-weight: 700; cursor: pointer; }
 .adaptive-practice__focus-toggle input { flex-shrink: 0; width: 1.1rem; height: 1.1rem; margin-top: .25rem; accent-color: var(--grade-primary); }
 .adaptive-practice__focus p { margin: .5rem 0 0; font-size: .9rem; }
 .adaptive-practice__focus-notice { color: var(--grade-primary); font-weight: 700; }
-.adaptive-practice input:focus-visible { outline: 2px solid var(--grade-primary); outline-offset: 3px; }
-.adaptive-practice__exercise { min-width: 0; margin: 0; padding: 0; border: 0; }
+.adaptive-practice :is(input, select):focus-visible { outline: 2px solid var(--grade-primary); outline-offset: 2px; }
+
+/* 積木：顏色和積木實作平台相同，底色淡化、文字用深色，投影時才看得清楚。 */
+.practice-program ol { margin: 0; padding: 0; list-style: none; }
+.practice-block {
+  --block: #ffab19;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .15rem .35rem;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100% - var(--depth) * 1.3rem);
+  min-height: 2.1rem;
+  margin: 0 0 .16rem calc(var(--depth) * 1.3rem);
+  padding: .16rem .7rem;
+  border: 1px solid color-mix(in srgb, var(--block) 75%, #334155);
+  border-left-width: 7px;
+  border-radius: .4rem;
+  background: color-mix(in srgb, var(--block) 20%, white);
+  color: #1e293b;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.practice-block--event { --block: #ffbf00; border-radius: .9rem .9rem .4rem .4rem; }
+.practice-block--custom { --block: #ff6680; }
+.practice-block--motion { --block: #4c97ff; }
+.practice-block--looks { --block: #9966ff; }
+.practice-block--pen { --block: #0fbd8c; }
+.practice-block--variable { --block: #ff8c1a; }
+.practice-block--list { --block: #ff661a; }
+.practice-block--music { --block: #cf63cf; }
+.practice-block--sensing { --block: #5cb1d6; }
+.practice-block--hat { margin-top: .5rem; }
+.practice-block--differs { box-shadow: 0 0 0 3px #fde68a; }
+.practice-block:has(> [data-slot]) { background: color-mix(in srgb, var(--block) 32%, white); }
+.practice-block > span { overflow-wrap: anywhere; }
+.practice-block input[type="text"] { width: 4.2rem; min-height: 1.75rem; padding: 0 .3rem; border: 2px solid #1e293b; border-radius: 999px; background: #fff; color: #1e293b; font: inherit; text-align: center; }
+.practice-block select { max-width: 100%; min-height: 1.8rem; padding: 0 .2rem; border: 2px solid #1e293b; border-radius: .4rem; background: #fff; color: #1e293b; font: inherit; }
+.practice-block__full, .practice-program__same { display: none; }
+.practice-block label { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+.practice-block:has(label) { padding: 0; }
+.practice-block:has(label) > label { min-height: 2rem; padding: .16rem .7rem; }
+.practice-block input[type="radio"], .practice-choice input { flex: none; width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--grade-primary); }
+.practice-block:has(input:checked) { outline: 3px solid var(--grade-primary); outline-offset: 1px; }
+.practice-block__move { display: inline-flex; gap: .3rem; margin-inline-start: .4rem; }
+.adaptive-practice .practice-block__move button { min-width: 2.2rem; min-height: 1.8rem; padding: 0; line-height: 1; }
+.practice-choice { display: flex; align-items: center; gap: .55rem; min-height: 2.6rem; margin-bottom: .4rem; padding: .4rem .8rem; border: 1px solid var(--site-border); border-radius: .7rem; cursor: pointer; overflow-wrap: anywhere; }
+.practice-choice:has(input:checked) { border-color: var(--grade-primary); background: var(--grade-soft); }
+.practice-number { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-weight: 700; }
+.practice-number input { width: 8rem; min-height: 2.6rem; padding: 0 .7rem; border: 2px solid var(--grade-primary); border-radius: .7rem; background: #fff; color: var(--site-text); font: inherit; font-size: 1.15rem; }
+.adaptive-practice__choice-letter { flex: none; color: #475569; font-weight: 700; }
+.adaptive-practice__feedback { white-space: pre-line; margin: 0; outline: none; border-left: 4px solid var(--grade-primary); border-radius: .6rem; background: var(--grade-soft); padding: .5rem .85rem; overflow-wrap: anywhere; }
+.adaptive-practice__feedback[data-result="ok"] { border-color: #15803d; background: #f0fdf4; }
+.adaptive-practice__feedback[data-result="hint"], .adaptive-practice__feedback[data-result="shown"] { border-color: #b45309; background: #fffbeb; }
+.adaptive-practice__done { margin: .7rem 0; padding: .6rem .9rem; border-left: 4px solid #15803d; border-radius: .6rem; background: #f0fdf4; color: #166534; font-size: 1.05rem; font-weight: 700; outline: none; }
+.practice-stage { margin-top: .6rem; padding: .5rem .8rem; border: 1px solid var(--site-border); border-radius: .7rem; background: #f8fafc; }
+.practice-stage ul { margin: 0; padding: 0; list-style: none; line-height: 1.55; }
+.practice-stage li { overflow-wrap: anywhere; }
+.practice-stage li span { color: #475569; font-size: .9rem; }
+.practice-stage h4 { margin: .4rem 0 .15rem; color: #475569; font-size: .9rem; font-weight: 800; }
+.practice-stage__error { color: #b91c1c; font-weight: 700; }
+.practice-stage__drawing { display: block; width: 7.5rem; height: 7.5rem; margin: 0 auto .3rem; border-radius: .5rem; background: #fff; }
+.practice-stage__drawing line { stroke: #0b8f6a; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.adaptive-practice__instructions { margin: .9rem 0 0; color: #475569; font-size: .9rem; }
 /* Student prompts across guided activities, quizzes and written responses. */
 .lesson-question {
   display: block;
@@ -572,52 +646,25 @@ summary.lesson-question { display: list-item; }
   .quiz-keyword { text-decoration: underline; text-decoration-thickness: .14em; }
 }
 .curriculum-lab__questions .lesson-question { padding: .75rem .9rem; }
-.adaptive-practice__prompt {
-  display: block;
-  font-size: clamp(1.3rem, 1.1rem + 1vw, 1.85rem);
-  font-weight: 800;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-.adaptive-practice__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-top: .85rem; }
-.adaptive-practice__choices label {
-  display: flex;
-  align-items: flex-start;
-  gap: .55rem;
-  min-height: 2.85rem;
-  padding: .75rem .85rem;
-  border: 1px solid var(--site-border);
-  border-radius: .7rem;
-  cursor: pointer;
-  font-size: 1rem;
-  line-height: 1.55;
-}
-.adaptive-practice__choice-letter { flex: none; color: #475569; font-weight: 700; }
-.adaptive-practice__choice-text { min-width: 0; overflow-wrap: anywhere; }
-/* 找出錯誤：題幹較長，選項就是程式的四個步驟，由上往下排才讀得出順序。 */
-.adaptive-practice[data-kind="debug"] .adaptive-practice__prompt { font-size: 1.15rem; line-height: 1.6; }
-.adaptive-practice[data-kind="debug"] .adaptive-practice__choices { grid-template-columns: 1fr; gap: .4rem; }
-.adaptive-practice[data-kind="debug"] .adaptive-practice__choices label { min-height: 2.6rem; padding-block: .4rem; line-height: 1.45; }
-.adaptive-practice__choices label:has(input:checked) { border-color: var(--grade-primary); background: var(--grade-soft); }
-.adaptive-practice__choices input { flex: none; width: 1rem; height: 1rem; margin: .28rem 0 0; accent-color: var(--grade-primary); }
-.adaptive-practice__feedback { min-height: 3rem; border-left: 4px solid var(--grade-primary); border-radius: .6rem; background: var(--grade-soft); padding: .65rem .85rem; }
-.adaptive-practice__instructions, .adaptive-practice__note { color: #475569; font-size: .9rem; }
-.adaptive-practice__instructions { margin-top: 1rem; }
-.adaptive-practice__note { margin-bottom: 0; }
+.adaptive-practice .adaptive-practice__question { padding: .5rem .9rem; outline: none; }
+.adaptive-practice__prompt { display: block; font-size: 1.15rem; font-weight: 800; line-height: 1.55; overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
   .learning-guide { padding: 0 1rem; }
   .learning-guide__grid { grid-template-columns: 1fr; }
   .adaptive-practice { padding: 0 1rem; }
-  .adaptive-practice__choices { grid-template-columns: 1fr; }
   .adaptive-practice__card { padding: .8rem; }
   .adaptive-practice h2 { font-size: 1.05rem; }
-  .adaptive-practice__head { margin-bottom: .5rem; }
-  .adaptive-practice .adaptive-practice__question { padding: .6rem .75rem; }
-  .adaptive-practice__prompt { font-size: 1.15rem; line-height: 1.5; }
-  .adaptive-practice__choices { gap: .45rem; margin-top: .6rem; }
-  .adaptive-practice__choices label { min-height: 2.6rem; padding: .45rem .6rem; }
-  .adaptive-practice__actions { margin-block: .7rem; }
+  .adaptive-practice__status { font-size: .8rem; }
+  .adaptive-practice__status li { padding-inline: .5rem; }
+  .adaptive-practice__prompt { font-size: 1.05rem; line-height: 1.5; }
+  .adaptive-practice .adaptive-practice__question { padding: .45rem .7rem; }
+  .adaptive-practice .adaptive-practice__work, .adaptive-practice[data-pair] :is(.adaptive-practice__work, .adaptive-practice__programs) { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .practice-block { padding-inline: .5rem; font-size: .95rem; }
+  .practice-block__full:not(:empty) { display: block; flex-basis: 100%; font-size: .9rem; }
+  /* 手機上下排時，程式 B 只留不一樣的積木，不用來回捲動比對。 */
+  .practice-program[data-second] .practice-block:not(.practice-block--differs) { display: none; }
+  .practice-program__same { display: block; margin: .2rem 0 0; color: #475569; font-size: .9rem; }
 }
 .course-overview__energy { padding: .05rem .5rem; border-radius: 999px; background: #fef3c7; color: #78350f; font-weight: 700; }
 .course-overview__progress { margin-block: 0 1.5rem; padding: 1rem 1.25rem; border: 1px solid #f3d38a; border-radius: .85rem; background: #fffbeb; color: #451a03; line-height: 1.7; }
@@ -630,15 +677,11 @@ summary.lesson-question { display: list-item; }
 .course-overview__progress-actions label { font-weight: 700; }
 .course-overview__progress-actions input { max-width: 100%; margin-inline-start: .3rem; font-weight: 400; }
 
-/* 分頁顯示時：練習題要和標題同在第 1 頁，筆電矮螢幕再收緊一些。 */
+/* 分頁顯示時：題目要和標題同在第 1 頁，筆電矮螢幕再收緊一些。 */
 .lesson-book .adaptive-practice { margin-top: .3rem; margin-bottom: .3rem; }
 @media (max-height: 740px) {
-  .lesson-book .adaptive-practice__card { padding-top: .7rem; }
-  .lesson-book .adaptive-practice__head { margin-bottom: .4rem; }
-  .lesson-book .adaptive-practice .adaptive-practice__question { padding: .45rem .8rem; }
-  .lesson-book .adaptive-practice .adaptive-practice__prompt { font-size: 1.12rem; line-height: 1.5; }
-  .lesson-book .adaptive-practice .adaptive-practice__choices { gap: .3rem .6rem; margin-top: .45rem; }
-  .lesson-book .adaptive-practice .adaptive-practice__choices label { min-height: 2.45rem; padding-block: .3rem; line-height: 1.4; }
-  .lesson-book .adaptive-practice__actions { margin-block: .5rem; }
-  .lesson-book .adaptive-practice__feedback { padding-block: .45rem; }
+  .lesson-book .adaptive-practice__card { padding-top: .6rem; }
+  .lesson-book .adaptive-practice__head { margin-bottom: .35rem; }
+  .lesson-book .adaptive-practice__work { margin-top: .5rem; }
+  .lesson-book .adaptive-practice .practice-block { min-height: 1.95rem; }
 }

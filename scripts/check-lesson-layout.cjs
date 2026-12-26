@@ -12,6 +12,7 @@ const lessons = files.map(file => require(path.join('..', 'modules', file)));
 const desktop = { width: 1366, height: 840 };
 const phone = { width: 390, height: 720 };
 const narrow = { width: 320, height: 600 };
+const laptop = { width: 1366, height: 650 }; // 768 高的筆電扣掉瀏覽器工具列
 const viewport = '.lesson-book__viewport';
 const nextPage = '[data-book-next]';
 const continueStep = '[data-action="done"]';
@@ -38,6 +39,11 @@ function seedLesson({ anchor, submission }) {
       };
     }
   });
+}
+
+// 巡檢會連續開很多頁：當成已經確認過的同一位學生，才不會一直出現「這是你的紀錄嗎？」。
+function sameStudent() {
+  try { sessionStorage.setItem('unforte-owner-ok', '1'); localStorage.setItem('unforte-last-active-v1', String(Date.now())); } catch { /* 空白頁不能存。 */ }
 }
 
 async function frame(page) {
@@ -191,10 +197,42 @@ async function opening(page) {
   await onPage(page, ['[data-preview-seek]']);
 }
 
+// 三級、每一種題型都實際顯示一次：電腦上題目、程式和作答要在同一頁；手機先看到題目，積木不能超出畫面。
 async function practice(page) {
-  await place(page, '.adaptive-practice__check');
-  await onPage(page, ['.adaptive-practice__question', '.adaptive-practice__choices', '.adaptive-practice__check']);
-  assert.ok(await page.locator('.adaptive-practice__choices input').count() >= 2, '練習題沒有可選答案');
+  const wide = await page.evaluate(() => innerWidth >= 1024);
+  const [question, programs, check] = ['.adaptive-practice__question', '.adaptive-practice__programs', '.adaptive-practice__check'];
+  const combinations = await page.evaluate(() => Object.entries(PracticeQuestions.kindsByLevel).flatMap(([level, kinds]) => kinds.map(kind => [Number(level), kind])));
+  assert.equal(combinations.length, 16, '題型數量不對');
+  for (const [level, kind] of combinations) {
+    try {
+      await page.evaluate(([level, kind]) => AdaptivePractice.show(level, kind), [level, kind]);
+      await place(page, question);
+      await onPage(page, wide ? [question, programs, check] : [question]);
+      const spills = await page.evaluate(() => {
+        const card = document.querySelector('.adaptive-practice__card').getBoundingClientRect();
+        return [...document.querySelectorAll('.practice-block, .adaptive-practice__work :is(input, select, button, label)')].filter(item => item.getClientRects().length)
+          .filter(item => { const box = item.getBoundingClientRect(); return box.right > card.right - 6 || box.left < card.left + 6 || item.matches('input, select, button') && box.width < 16; }).map(item => item.textContent.trim() || item.tagName);
+      });
+      assert.deepEqual(spills, [], '積木或作答區超出畫面');
+      assert.ok(await page.locator('#adaptive-practice [data-answer]:visible, #adaptive-practice [data-move]:visible').count(), '沒有可以作答的地方');
+      if (!wide) { await place(page, check); await onPage(page, [check]); }
+      // 按下檢查以後，回饋一定要在畫面上。
+      await page.evaluate(() => {
+        for (const field of document.querySelectorAll('#adaptive-practice [data-answer]')) {
+          if (field.type === 'radio') field.checked ||= field === document.querySelector('#adaptive-practice [data-answer]');
+          else if (field.tagName === 'SELECT') field.selectedIndex = field.options.length - 1; else field.value = '77';
+        }
+        document.querySelector('.adaptive-practice__check').click();
+      });
+      // 分頁重新排版、再把回饋帶到眼前需要幾格畫面，電腦忙的時候會久一點。
+      for (let turn = 0; turn < 3; turn++) await frame(page);
+      await page.waitForFunction(() => {
+        const view = document.querySelector('.lesson-book__viewport').getBoundingClientRect(), box = document.querySelector('.adaptive-practice__feedback').getBoundingClientRect();
+        return box.top >= view.top - 2 && box.bottom <= view.bottom + 2;
+      }, null, { timeout: 3000 }).catch(() => {});
+      await onPage(page, ['.adaptive-practice__feedback']);
+    } catch (error) { throw Error(`第 ${level} 級 ${kind}：${error.message}`); }
+  }
 }
 
 async function submission(page) {
@@ -430,6 +468,7 @@ const standardCases = [...lessons.flatMap(({ entry }) => common.map(test => ({ e
 
 async function inspect(browser, origin, size, cases, fail, useAssets) {
   const context = await browser.newContext({ viewport: size, isMobile: size.width < 600, hasTouch: size.width < 600 });
+  await context.addInitScript(sameStudent);
   try {
     await useAssets(context);
     for (const { entry, name, check, anchor, submission } of cases) {
@@ -473,6 +512,7 @@ async function inspectHints(browser, origin, size, fail, useAssets) {
   const pages = ['1150702.html', '1150705.html', '1150803.html'];
   for (const entry of pages) {
     const context = await browser.newContext({ viewport: size });
+    await context.addInitScript(sameStudent);
     const page = await context.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
     try {
@@ -523,6 +563,7 @@ async function inspectHints(browser, origin, size, fail, useAssets) {
 
 async function inspectLabs(browser, origin, size, fail, useAssets) {
   const context = await browser.newContext({ viewport: size });
+  await context.addInitScript(sameStudent);
   const done = { levels: { 1: { code: 'x', verifiedAt: 1 }, 2: { code: 'x', verifiedAt: 1 } } };
   const python = steps => ({ 'pythonlab-v1': JSON.stringify({ completed: steps === 'exit' ? { 1: done } : {}, steps: steps ? { 1: { learn: true, demo: { changed: true }, guided: true } } : {} }) });
   const student = JSON.stringify({ name: '測試', studentId: '1', className: '701', source: '手動設定' });
@@ -555,6 +596,26 @@ async function inspectLabs(browser, origin, size, fail, useAssets) {
       } finally {
         await page.close();
       }
+    }
+    // 確認紀錄是誰的、換人使用：兩個對話框都要完整放進畫面，按鈕不能被切掉。
+    const owner = await context.newPage();
+    try {
+      await owner.goto(new URL('1150700.html', origin).href);
+      await owner.evaluate(() => {
+        for (const file of ['1150701', '1150702', '1150703', '1150801', '1150806']) localStorage.setItem(`unforte:lesson:v1:/${file}.html`, '{"energy":[1,9]}');
+        localStorage.setItem('unforte-student-v1', '{"className":"801","seat":"05","name":"巡檢測試"}');
+      });
+      await owner.evaluate(() => { window.ProgressFile.claim(); localStorage.setItem('unforte-last-active-v1', '1'); document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+      for (const title of ['這是你的紀錄嗎', '換下一位使用']) {
+        await owner.waitForFunction(title => document.querySelector('.progress-dialog h2')?.textContent.includes(title), title, { timeout: 3000 });
+        const outside = await owner.evaluate(() => [...document.querySelectorAll('.progress-dialog, .progress-dialog button')].filter(item => { const box = item.getBoundingClientRect(); return box.top < 0 || box.left < 0 || box.bottom > innerHeight + 1 || box.right > innerWidth + 1; }).map(item => item.textContent.trim().slice(0, 12)));
+        assert.deepEqual(outside, [], `「${title}」有內容超出畫面`);
+        if (title.startsWith('這是')) await owner.click('.progress-dialog [data-cancel]');
+      }
+    } catch (error) {
+      await fail(owner, '1150700', size, '確認紀錄是誰的', error, []);
+    } finally {
+      await owner.close();
     }
     // 筆電的高度：有 P1、P2 的關卡，排程式時不必捲動就看得到全部動作圖卡。
     if (size.width > 900) {
@@ -611,10 +672,13 @@ async function main() {
     await once(server, 'listening');
     const origin = `http://127.0.0.1:${server.address().port}/`;
     const useAssets = await loadLayoutAssets(origin, lessons.map(lesson => lesson.entry));
-    const results = await Promise.allSettled([
+    const challenges = standardCases.filter(test => test.check === practice);
+    // 只看進階挑戰：npm run check:layout -- practice
+    const results = await Promise.allSettled(process.argv.includes('practice') ? [laptop, desktop, phone, narrow].map(size => inspect(browser, origin, size, challenges, fail, useAssets)) : [
+      inspect(browser, origin, laptop, challenges, fail, useAssets),
       inspect(browser, origin, desktop, standardCases, fail, useAssets),
       inspect(browser, origin, phone, standardCases, fail, useAssets),
-      inspect(browser, origin, narrow, [standardCases.find(test => test.entry === '1150802.html' && test.check === opening),
+      inspect(browser, origin, narrow, [...challenges, standardCases.find(test => test.entry === '1150802.html' && test.check === opening),
         special.find(test => test.check === melody), ...special.filter(test => ['1150706.html', '1150806.html'].includes(test.entry) && test.name === '函式建立與組裝實測')], fail, useAssets),
       inspectLabs(browser, origin, desktop, fail, useAssets),
       inspectLabs(browser, origin, phone, fail, useAssets),

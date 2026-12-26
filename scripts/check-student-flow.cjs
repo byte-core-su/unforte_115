@@ -1,7 +1,7 @@
 // 像新學生一樣把 12 課從入口走到完成證明，再試先上第二節、進度檔、換人使用、CodeGame 和 Python Lab。
 // 用法：npm run check:flow　手機：加上 -- --phone
-// 只跑幾項：npm run check:flow -- 1150703 second numbers codegame python
-// （second 是先上第二節、進度檔和換人使用；numbers 是數字亂填）
+// 只跑幾項：npm run check:flow -- 1150703 second practice numbers codegame python
+// （second 是先上第二節、進度檔和換人使用；owner 是下一位沒按「換人使用」就打開；practice 是進階挑戰六種題型；numbers 是數字亂填）
 // 離堂題的 AI 判讀接到測試用的假後端，不會連到真的 Claude，也不花費額度。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,6 +13,7 @@ const { createPreviewServer } = require('./preview.cjs');
 const { loadLayoutAssets } = require('./lesson-layout-assets.cjs');
 const createBuilder = require('./student-flow/build-program.cjs');
 const { blanks, tasks } = require('./student-flow/lesson-tasks.cjs');
+const practice = require('./student-flow/practice.cjs');
 const { backend, good, junk } = require('../tests/fixtures/ai-backend.cjs');
 const solutions = require('../tests/fixtures/codegame-solutions.json');
 
@@ -29,6 +30,7 @@ const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'unforte-flow-'));
 async function openContext(browser, useAssets) {
   const context = await browser.newContext({ viewport: size, isMobile: phone, hasTouch: phone, acceptDownloads: true });
   await useAssets(context);
+  await context.addInitScript(practice.spy);
   const server = backend();
   if (endpoint) await context.route(endpoint, route => route.fulfill({
     contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
@@ -345,6 +347,191 @@ async function secondFirstThenMove(browser, tools) {
   } catch (error) { await capture(walk.page, '先上第二節', error); throw error; } finally { await walk.context.close(); await next?.close(); }
 }
 
+// 共用電腦：上一位沒有按「換人使用」就離開，下一位打開課程、CodeGame 或 Python Lab 都要先確認是誰的紀錄。
+async function nextStudent(browser, tools) {
+  const { context } = await openContext(browser, tools.useAssets);
+  const lesson = `${tools.origin}1150704.html`, stored = page => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('unforte:lesson:')).length);
+  let { page, errors } = await openPage(context, `${tools.origin}1150700.html`);
+  try {
+    const leave = page => page.evaluate(student => {
+      localStorage.setItem('unforte:lesson:v1:/1150701.html', '{"energy":[3,10]}');
+      localStorage.setItem('unforte:lesson:v1:/1150704.html', '{"previewSeen":true}');
+      localStorage.setItem('unforte-student-v1', JSON.stringify(student));
+      localStorage.setItem('unforte-last-active-v1', String(Date.now()));
+    }, student);
+    const open = page => page.locator('.progress-dialog');
+    assert.equal(await open(page).count(), 0, '新學生不該被問紀錄是誰的');
+    await leave(page);
+    await page.reload();
+    await page.waitForTimeout(300);
+    assert.equal(await open(page).count(), 0, '同一個分頁繼續用，不該一直問');
+    // 閒置超過 8 分鐘，畫面自己跳出確認。
+    await page.evaluate(() => localStorage.setItem('unforte-last-active-v1', String(Date.now() - 9 * 60000)));
+    await page.mouse.click(5, 5);
+    await page.waitForSelector('.progress-dialog');
+    assert.match(await open(page).innerText(), new RegExp(student.name), '沒有說明是誰的紀錄');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    assert.equal(await open(page).isVisible(), true, '按 Esc 就能跳過確認');
+    await page.click('.progress-dialog button[value="ok"]');
+    await page.reload();
+    await page.waitForTimeout(300);
+    assert.equal(await open(page).count(), 0, '確認過還一直問');
+    await page.close();
+    for (const url of [lesson, `${tools.origin}codegame/index.html`, `${tools.origin}pythonlab/index.html`]) {
+      ({ page, errors } = await openPage(context, url));
+      await page.waitForSelector('.progress-dialog', { timeout: 5000 }).catch(() => assert.fail(`${url} 沒有先確認是誰的紀錄`));
+      if (url !== lesson) { await page.close(); continue; }
+      // 不是我 → 沒勾選不能清除 → 先幫上一位存檔 → 清除，從空白開始。
+      await page.click('.progress-dialog [data-cancel]');
+      await page.waitForSelector('[data-rescue]');
+      await page.click('.progress-dialog [data-cancel]');
+      await page.waitForFunction(() => /這是你的紀錄嗎/.test(document.querySelector('.progress-dialog')?.textContent));
+      await page.click('.progress-dialog [data-cancel]');
+      await page.waitForSelector('[data-rescue]');
+      const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-rescue]')]);
+      assert.match(file.suggestedFilename(), /^unforte-progress-/);
+      await Promise.all([page.waitForNavigation(), page.click('.progress-dialog button[value="ok"]')]);
+      await page.waitForTimeout(700);
+      assert.equal(await open(page).count(), 0);
+      assert.equal(await stored(page), 0, '換人後還留著上一位的進度');
+      assert.equal(await page.evaluate(name => JSON.stringify(localStorage).includes(name), student.name), false, '換人後還留著上一位的姓名');
+      clean({ errors });
+      await leave(page);
+      await page.close();
+    }
+    // 證明上的姓名和登記的不同：要先提醒，不直接開立。
+    ({ page, errors } = await openPage(context, `${tools.origin}1150700.html`));
+    await page.click('.progress-dialog button[value="ok"]');
+    await page.click('[data-progress-download]');
+    await page.fill('[data-student="name"]', '別人');
+    await page.click('.progress-dialog button[value="ok"]');
+    assert.match(await open(page).innerText(), /登記的是/, '姓名不同卻沒有提醒');
+    clean({ errors });
+  } catch (error) { await capture(page, '換下一位使用', error); throw error; } finally { await context.close(); }
+}
+
+// 進階挑戰：每課每級每種題型都真的操作一次；再試三層提示、重新整理、再挑戰一輪和專注作答模式。
+async function challenge(browser, tools) {
+  const { context } = await openContext(browser, tools.useAssets);
+  try {
+    for (const lesson of lessons) {
+      const { page, errors } = await openPage(context, `${tools.origin}${lesson}.html?route=all`);
+      const total = await page.evaluate(() => Object.values(PracticeQuestions.kindsByLevel).flat().length);
+      assert.equal(total, 16);
+      // 一輪接一輪做，直到這一課六種題型都出現過。
+      const seen = new Set(), levels = page.locator('#adaptive-practice [data-level]');
+      for (let turn = 0; turn < 12 && (seen.size < 6 || turn < 3); turn++) {
+        for (const kind of await practice.answer({ page }, { slip: turn === 0 })) seen.add(kind);
+        await levels.nth((turn + 1) % 3).click();
+        assert.equal((await practice.look(page)).done.length, 0, `${lesson}：新的一輪沒有重新開始`);
+        // 從這裡開始的新一輪，要等三種題型都達標才算完成。
+        await page.evaluate(() => document.querySelector('#adaptive-practice').removeAttribute('data-lesson-activity'));
+      }
+      assert.equal(seen.size, 6, `${lesson}：十二輪只出現 ${[...seen]}`);
+      clean({ errors });
+      await page.close();
+    }
+    await hintsAndRecords(context, tools);
+  } finally { await context.close(); }
+}
+
+async function hintsAndRecords(context, tools) {
+  const { page, errors } = await openPage(context, `${tools.origin}1150704.html`);
+  try {
+    // 直接把紀錄放到進階挑戰這一步，用學生的畫面操作。
+    await page.evaluate(() => {
+      const key = `unforte:lesson:v1:${location.pathname}`;
+      sessionStorage.setItem('at', '1');
+      localStorage.setItem(key, JSON.stringify({ previewSeen: true }));
+    });
+    await page.addInitScript(() => {
+      let api;
+      Object.defineProperty(window, 'LessonRoute', { configurable: true, get: () => api, set(value) {
+        api = value;
+        const { start } = value;
+        value.start = config => {
+          if (sessionStorage.getItem('at')) {
+            sessionStorage.removeItem('at');
+            const current = config.steps.findIndex(step => step.anchors?.[0] === '#adaptive-practice'), version = JSON.stringify(config.steps.map(step => [step.title, step.anchors, Boolean(step.optional)]));
+            localStorage.setItem(`unforte:lesson:v1:${location.pathname}`, JSON.stringify({ previewSeen: true, route: { current, startAt: 1, version } }));
+          }
+          start(config);
+        };
+      } });
+    });
+    await page.reload();
+    await page.waitForTimeout(700);
+    const check = page.locator('#adaptive-practice .adaptive-practice__check'), next = page.locator('#adaptive-practice .adaptive-practice__next'), task = page.locator('[data-book-task]');
+    let state = await practice.look(page);
+    // 還沒作答、沒有改變就按檢查，不算答錯。
+    await check.click();
+    assert.doesNotMatch((await practice.look(page)).feedback, /提示 1/, '沒有作答就被算成答錯');
+    const seen = [];
+    for (let turn = 0; turn < 4; turn++) {
+      await practice.fill(page, state, true, turn);
+      await check.click();
+      const now = await practice.look(page);
+      seen.push(now.feedback);
+      if (turn < 3) assert.match(now.feedback, new RegExp(`提示 ${turn + 1}／3`), `第 ${turn + 1} 次答錯的提示不對：${now.feedback}`);
+      if (!turn) { await check.click(); assert.match((await practice.look(page)).feedback, /還沒有改變|和剛才一樣/, '同樣的答案再按一次，不能用掉下一層提示'); }
+    }
+    assert.equal(new Set(seen).size, 4, '三層提示和說明要不一樣');
+    state = await practice.look(page);
+    assert.ok(state.resolved && /一起看這一題怎麼做/.test(state.feedback) && state.next.includes('再做一題'), '提示用完後，要看說明再做同題型的新題');
+    await page.waitForFunction(() => /再做一題/.test(document.querySelector('[data-book-task]').textContent), null, { timeout: 3000 }).catch(() => assert.fail('頁尾沒有指出下一件事'));
+    await task.click();
+    const again = await practice.look(page);
+    assert.ok(again.kind === state.kind && again.key !== state.key, '沒有換成同題型的新題');
+    await practice.fill(page, again, false);
+    await check.click();
+    assert.equal((await practice.look(page)).done.length, 1);
+    // 重新整理後，達標的題型還在，而且換成別的題型。
+    await page.reload();
+    await page.waitForTimeout(700);
+    let back = await practice.look(page);
+    assert.ok(back.done.length === 1 && back.kind !== state.kind, '重新整理後，達標紀錄不見了');
+    // 還沒作答、答錯一次、改對等補測：重新整理都不能換掉指定的題型。
+    await page.reload();
+    await page.waitForTimeout(700);
+    assert.equal((await practice.look(page)).key, back.key, '還沒作答就重新整理，題目被換掉了');
+    await practice.fill(page, back, true);
+    await check.click();
+    await page.reload();
+    await page.waitForTimeout(700);
+    const wrong = await practice.look(page);
+    assert.ok(wrong.key === back.key && /提示 1／3/.test(wrong.feedback), '答錯後重新整理，題目或提示不見了');
+    await practice.fill(page, wrong, false);
+    await check.click();
+    assert.match((await practice.look(page)).feedback, /改對了/);
+    await page.reload();
+    await page.waitForTimeout(700);
+    const makeup = await practice.look(page);
+    assert.ok(makeup.kind === back.kind && makeup.key !== back.key && !makeup.resolved, '重新整理跳過了指定的補測題型');
+    back = makeup;
+    // 專注作答模式：離開 3 秒以上，還沒檢查過的題目會換掉，題型不變。
+    await page.evaluate(() => { const box = document.querySelector('.adaptive-practice__focus-enabled'); box.checked = true; box.dispatchEvent(new Event('change')); });
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await page.waitForTimeout(3300);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    const replaced = await practice.look(page);
+    assert.ok(replaced.key !== back.key && replaced.kind === back.kind && replaced.done.length === 1, '專注作答模式沒有換題，或動到達標紀錄');
+    await practice.answerRest({ page });
+    await page.reload();
+    await page.waitForTimeout(700);
+    assert.equal((await practice.look(page)).done.length, 3, '通過後重新整理，紀錄不見了');
+    assert.equal(await page.locator(`${done}`).isEnabled(), true, '通過後不能按下一步');
+    assert.equal(await page.locator('.adaptive-practice__question').isVisible(), false, '通過後重新整理，不能出現一題無法作答的題目');
+    assert.equal(await page.locator('.adaptive-practice__done').isVisible(), true, '通過後重新整理，沒有說明已經通過');
+    await page.locator('#adaptive-practice [data-level]').nth(1).click();
+    assert.equal(await page.locator('.adaptive-practice__question').isVisible(), true, '再挑戰一輪沒有出題');
+    assert.ok(!(await practice.look(page)).resolved, '再挑戰一輪的題目不能作答');
+    assert.equal(await page.evaluate(text => localStorage.getItem(`unforte:lesson:v1:${location.pathname}`).includes(text), state.prompt.slice(0, 12)), false, '題目和作答內容不該存下來');
+    clean({ errors });
+  } catch (error) { await capture(page, '進階挑戰', error); throw error; }
+}
+
 // 數字亂填：範圍外的值要請學生改，不能當掉、停在「正在畫」，或偷偷換成別的數字。
 async function carelessNumbers(browser, tools) {
   const fields = [
@@ -454,7 +641,7 @@ async function main() {
     await once(server, 'listening');
     const origin = `http://127.0.0.1:${server.address().port}/`, tools = { origin, useAssets: await loadLayoutAssets(origin) };
     const queue = [...lessons.map(lesson => [lesson, () => wholeLesson(browser, tools, lesson)]),
-      ['second', () => secondFirstThenMove(browser, tools)], ['numbers', () => carelessNumbers(browser, tools)], ['codegame', () => codeGame(browser, tools)], ['python', () => pythonLab(browser, tools)]]
+      ['second', () => secondFirstThenMove(browser, tools)], ['owner', () => nextStudent(browser, tools)], ['practice', () => challenge(browser, tools)], ['numbers', () => carelessNumbers(browser, tools)], ['codegame', () => codeGame(browser, tools)], ['python', () => pythonLab(browser, tools)]]
       .filter(([name]) => !chosen.length || chosen.includes(name));
     if (!queue.length) throw Error('沒有這個檢查項目。');
     const work = async () => {

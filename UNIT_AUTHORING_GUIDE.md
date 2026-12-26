@@ -38,6 +38,9 @@
 <script src="lesson-assessments.js" defer></script>
 <script src="learning-guides.js" defer></script>
 <script src="lesson-labels.js" defer></script>
+<script src="practice-blocks.js" defer></script>
+<script src="practice-bank-7.js" defer></script> <!-- 八年級改用 practice-bank-8.js -->
+<script src="practice-questions.js" defer></script>
 <script src="adaptive-practice.js" defer></script>
 <link rel="stylesheet" href="lesson-route.css">
 <script src="teacher-demo.js" defer></script>
@@ -94,7 +97,7 @@
 3. **每一步都有相同的引導**：要做什麼、至少一個提示、成果檢查重點。
 4. **每一步都由程式檢查**：探索至少有一題要答對，不能只按按鈕或看動畫。
 5. **積木實作的通過條件相同**：執行一次，再通過「比對檢查」。每課都有流程圖、白話說和測試資料。
-6. **挑戰的最後一步相同**：「結果預測」和「找出錯誤」輪流出現，連續兩題第一次就答對。新增課程時，兩種題型都要在 `adaptive-practice.js` 補三級題目，答案不能固定。
+6. **挑戰的最後一步相同**：六種題型每輪抽三種，三種都達標、至少一題動手改程式。新增課程時，在 `practice-bank-7.js` 或 `practice-bank-8.js` 每級補至少兩支程式，欄位說明寫在檔案開頭：只寫正確的積木、每塊可能寫錯的樣子、目標、概念提示和生活情境，六種題型與答案會自動產生。寫完執行 `node --test tests/practice-bank.test.cjs`，會用另一套執行方法核對每一題的答案。
 7. **離堂任務相同**：至少三格填空、一題 AI 判讀的說明、勾選繳交。
 8. **一次只有一個主要按鈕**：每個畫面都在該步驟的 `taskActions` 依順序列出要操作的元件。用 `answer(欄位, 檢查按鈕)` 表示先填再檢查，用 `press(按鈕)` 表示按下，用 `wait(說明, 條件)` 表示動畫播放中。頁尾只顯示下列其中一種：翻頁、現在要做的事、請稍等、前往下一步。重來、換題這類按鈕加進 `lesson-route.js` 的 `laterControls`，沒輪到以前會鎖住。版面檢查會逐頁確認主要按鈕只有一個。CodeGame 和 Python Lab 也用同一條規則，分別由 `codegame/lightbot.js` 的 `guideNow()` 和 `pythonlab/operation-guide.js` 決定。
 9. **載入的共用檔案相同**：除了字型，不從外部網站載入元件。補充內容放在 `teacherOnly`，只有教師的「全部展開」看得到。

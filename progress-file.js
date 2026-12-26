@@ -23,8 +23,20 @@
   const plainName = value => String(value ?? '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
   const seatNumber = value => value.replace(/^0+(?=\d)/, '');
   const samePerson = (a, b) => plainName(a.className) === plainName(b.className) && seatNumber(a.seat) === seatNumber(b.seat) && plainName(a.name) === plainName(b.name);
-  const describe = student => `${student.className} 班 ${student.seat} 號 ${student.name}`.replace(/班 班/, '班');
+  const describe = student => isComplete(student) ? `${student.className} 班 ${student.seat} 號 ${student.name}`.replace(/班 班/, '班') : '還沒登記姓名';
   const registered = () => { const student = cleanStudent(parse(read(studentKey))); return isComplete(student) ? student : null; };
+  // 填的資料和這臺電腦登記的不是同一位：先說明，同一份資料再按一次才繼續。回傳要給學生看的話，沒有問題時是空字串。
+  let warned = '';
+  function identityWarning(value) {
+    const student = cleanStudent(value), before = registered();
+    if (!before || samePerson(before, student) || warned === describe(student)) return '';
+    warned = describe(student);
+    return `這臺電腦的紀錄登記的是 ${describe(before)}。如果只是資料打錯，再按一次。如果那不是你，這不是你的紀錄，請到課程總覽按「換人使用」。`;
+  }
+  function register(value) {
+    const student = cleanStudent(value);
+    if (isComplete(student)) try { localStorage.setItem(studentKey, JSON.stringify(student)); } catch { /* 下次再填一次。 */ }
+  }
   function knownStudent() {
     const saved = registered();
     if (saved) return saved;
@@ -89,10 +101,10 @@
     link.href = URL.createObjectURL(blob);
     const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes()].map(part => String(part).padStart(2, '0')).join('');
     const label = [student.className, student.seat].map(part => part.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).join('-');
-    link.download = `unforte-progress-${label}-${stamp}.json`;
+    link.download = `${['unforte-progress', label, stamp].filter(Boolean).join('-')}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    try { localStorage.setItem(studentKey, JSON.stringify(student)); } catch { /* 下次再填一次。 */ }
+    register(student);
     return `已下載 ${describe(student)} 的紀錄：${summary}。請存到隨身碟或自己的雲端硬碟。${left}`;
   }
 
@@ -113,7 +125,8 @@
     const student = cleanStudent(data.student), time = new Date(data.savedAt);
     const known = isComplete(student) ? student : null, current = registered();
     const finished = lessons.filter(([, record]) => record.route?.finished === true).length;
-    const other = Boolean(known && current && !samePerson(known, current));
+    // 兩邊都登記過，而且是同一位，才接著原本的紀錄；認不出是誰的就整份換掉，不讓兩個人的混在一起。
+    const other = !(known && current && samePerson(known, current));
     const replaces = other ? hasAny() : lessons.some(([name]) => readLesson(name)) || Boolean(python && readPython()) || Boolean(game && Object.keys(game.entries).some(key => key !== gameStudentKey && read(key)));
     return { lessons, game, python, skipped, summary, student: known, current, other, replaces, finished,
       owner: known ? describe(known) : game?.student.name || inFile?.student?.name || '沒有記錄姓名（舊版的檔案）',
@@ -126,6 +139,7 @@
     localStorage.removeItem(gameStudentKey);
     localStorage.removeItem(guestKey);
     localStorage.removeItem(studentKey);
+    localStorage.removeItem(activeKey);
     // AI 判讀只留班級通行碼；匿名代號換一組，才不會和上一位算成同一個人。
     const ai = parse(read(aiKey));
     if (ai) localStorage.setItem(aiKey, JSON.stringify(ai.code ? { code: ai.code } : {}));
@@ -133,7 +147,7 @@
   // 通知其他分頁裡的課程、CodeGame、Python Lab 重新載入，才不會又存回舊的紀錄。
   const announce = () => localStorage.setItem('unforte-progress-restored', String(Date.now()));
 
-  // 讀回。檔案是另一位學生的，就把上一位的課程進度整個換掉，不讓兩個人的混在一起。
+  // 讀回。不能確定是同一位學生，就把原本的課程進度整個換掉，不讓兩個人的混在一起。
   function apply({ lessons, game, python, skipped, summary, student, other }) {
     if (other) clearStudent();
     for (const [name, record] of lessons) localStorage.setItem(prefix + folder + name, JSON.stringify(record));
@@ -141,8 +155,24 @@
     if (python) localStorage.setItem('pythonlab-v1', JSON.stringify(python));
     if (student) localStorage.setItem(studentKey, JSON.stringify(student));
     announce();
+    claim();
     return `已讀回 ${summary}，可以繼續闖關。${skipped}`;
   }
+
+  /* ----- 這份紀錄是誰的：開新分頁，或電腦閒置一段時間後，先確認是同一位學生才能繼續 ----- */
+  const activeKey = 'unforte-last-active-v1', ownerKey = 'unforte-owner-ok', idleLimit = 8 * 60 * 1000;
+  const lastActive = () => Number(read(activeKey)) || 0;
+  let touched = 0;
+  function touch() {
+    if (Date.now() - touched < 5000) return;
+    touched = Date.now();
+    try { localStorage.setItem(activeKey, String(touched)); } catch { /* 無法儲存時沒有紀錄可以混用。 */ }
+  }
+  const claimed = () => { try { return sessionStorage.getItem(ownerKey) === '1'; } catch { return true; } };
+  function claim() { touched = 0; touch(); try { sessionStorage.setItem(ownerKey, '1'); } catch { /* 同上。 */ } }
+  const teaching = () => { try { return /[?&](teacher=1|route=all)\b/.test(location.search) || sessionStorage.getItem('unforte115:teacher-demo') === '1'; } catch { return false; } };
+  // 要不要先問：有紀錄，而且這個分頁還沒確認過，或已經閒置太久。
+  const shouldAsk = () => hasAny() && (!claimed() || Date.now() - lastActive() > idleLimit);
 
   /* ----- 對話框：下載前確認是誰的，讀回前確認內容 ----- */
   const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -159,7 +189,8 @@
 .progress-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
 .progress-dialog button { min-height: 2.75rem; padding: .45rem 1rem; border: 1px solid #0e6677; border-radius: .6rem; background: #fff; color: #0e6677; font: inherit; font-weight: 700; cursor: pointer; }
 .progress-dialog button[value="ok"] { background: #0e6677; color: #fff; }`;
-  function ask(content, accept) {
+  // required：一定要選一個按鈕，按 Esc 不會關掉。
+  function ask(content, accept, { required = false, setup } = {}) {
     return new Promise(resolve => {
       const dialog = document.createElement('dialog');
       dialog.className = 'progress-dialog';
@@ -167,7 +198,13 @@
       dialog.innerHTML = `<style>${style}</style><form method="dialog" novalidate>${content}</form>`;
       dialog.querySelector('form').addEventListener('submit', event => { if (event.submitter?.value === 'ok' && !accept(dialog)) event.preventDefault(); });
       dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close('cancel')); // 不是送出鈕，按 Enter 才不會變成取消
-      dialog.addEventListener('close', () => { dialog.remove(); resolve(dialog.returnValue === 'ok'); });
+      if (required) dialog.addEventListener('cancel', event => event.preventDefault());
+      dialog.addEventListener('close', () => {
+        if (required && !dialog.returnValue) { dialog.showModal(); return; } // 連按兩次 Esc 時，瀏覽器會直接關掉
+        dialog.remove();
+        resolve(dialog.returnValue === 'ok');
+      });
+      setup?.(dialog);
       document.body.append(dialog);
       dialog.showModal();
     });
@@ -176,9 +213,10 @@
 
   async function download() {
     if (!hasAny()) return nothingYet;
-    const known = knownStudent(), before = registered();
+    const known = knownStudent();
     const field = (key, label, extra) => `<label>${label}<input type="text" data-student="${key}" value="${escape(known[key])}" maxlength="${limits[key]}" autocomplete="off" required ${extra}></label>`;
-    let warned = '', student;
+    let student;
+    warned = '';
     const agreed = await ask(`<h2 id="progress-dialog-title">這是誰的進度？</h2>
       <p>確認是你自己的資料，再按「下載」。</p>
       ${field('className', '班級', 'placeholder="例如 801"')}${field('seat', '座號', 'inputmode="numeric" placeholder="例如 05"')}${field('name', '姓名', '')}
@@ -188,12 +226,9 @@
       const warn = dialog.querySelector('.progress-dialog__warn');
       if (empty) { warn.textContent = '班級、座號、姓名都要填。'; empty.focus(); return false; }
       // 和上次登記的人不同：可能是打錯，也可能拿到別人的紀錄，再確認一次。
-      if (before && !samePerson(before, student) && warned !== describe(student)) {
-        warned = describe(student);
-        warn.textContent = `這臺電腦的紀錄登記的是 ${describe(before)}。如果只是資料打錯，再按一次「下載」。如果那不是你，請按「取消」。`;
-        return false;
-      }
-      return true;
+      const message = identityWarning(student);
+      if (message) warn.textContent = message;
+      return !message;
     });
     return agreed ? save(student) : '已取消，沒有下載。';
   }
@@ -204,7 +239,7 @@
       if (file.size > maxFileSize) throw new Error('檔案太大，請選「unforte-progress」開頭的檔案。');
       const found = inspect(await file.text());
       const row = (label, value) => value ? `<dt>${label}</dt><dd>${escape(value)}</dd>` : '';
-      const warning = found.other ? `這臺電腦現在是 ${describe(found.current)} 的紀錄。讀回後會換成檔案裡的這一位，原本的課程進度會消失。${found.replaces ? '需要保留的話，先取消，再下載一份。' : ''}`
+      const warning = found.other ? found.replaces || found.current ? `這臺電腦現在是${found.current ? ` ${describe(found.current)} 的紀錄` : '一份還沒登記姓名的紀錄'}。讀回後會整份換成檔案裡的，原本的課程進度會消失。${found.replaces ? '需要保留的話，先取消，再下載一份。' : ''}` : ''
         : found.replaces ? '這臺電腦已經有這些紀錄，讀回後會換成檔案裡的內容。' : '';
       const agreed = await ask(`<h2 id="progress-dialog-title">這是你的進度檔嗎？</h2>
         <dl>${row('學生', found.owner)}${row('儲存時間', found.savedAt)}${row('內容', found.summary)}${row('完成', found.finished ? `${found.finished} 課` : '')}</dl>
@@ -224,7 +259,8 @@
     const row = (label, value) => value ? `<dt>${label}</dt><dd>${escape(value)}</dd>` : '';
     const agreed = await ask(`<h2 id="progress-dialog-title">換下一位使用？</h2>
       <dl>${row('目前是', known ? describe(known) : '還沒登記姓名的紀錄')}${row('會清除', summary || '登記的姓名')}</dl>
-      <p class="progress-dialog__warn">清除後找不回來。上一位還沒下載的話，先按「取消」，再按「下載進度檔」。</p>
+      <p class="progress-dialog__warn">清除後找不回來。不確定上一位有沒有下載，就先幫他存一份。</p>
+      <p><button type="button" data-rescue>先下載上一位的紀錄</button> <span role="status" data-rescued></span></p>
       <label class="progress-dialog__check"><input type="checkbox" data-saved> 上一位已經下載，或不需要這份紀錄</label>
       <p class="progress-dialog__warn" role="alert" data-alert></p>${actions('清除，換我使用')}`, dialog => {
       const box = dialog.querySelector('[data-saved]');
@@ -232,11 +268,61 @@
       dialog.querySelector('[data-alert]').textContent = '先確認上一位的紀錄，再勾選。';
       box.focus();
       return false;
-    });
+    }, { setup: dialog => dialog.querySelector('[data-rescue]').addEventListener('click', () => {
+      dialog.querySelector('[data-rescued]').textContent = save(known || {});
+      dialog.querySelector('[data-saved]').checked = true;
+    }) });
     if (!agreed) return { done: false, message: '已取消，原本的紀錄沒有改變。' };
-    try { clearStudent(); announce(); } catch { return { done: false, message: '無法清除紀錄，請確認瀏覽器允許儲存資料。' }; }
+    try { clearStudent(); announce(); claim(); } catch { return { done: false, message: '無法清除紀錄，請確認瀏覽器允許儲存資料。' }; }
     return { done: true, message: `已清除上一位的紀錄，可以從第一課開始，或讀回你的進度檔。${synced ? 'Python Lab 正在使用 Chrome 同步，請先登出上一位的 Chrome 帳號。' : ''}` };
   }
 
-  window.ProgressFile = { download, restore, switchStudent, readLesson, save, inspect, apply, clearStudent };
+  // 目前的紀錄是誰的、做過哪些課、上次什麼時候用：讓學生認得出是不是自己的。
+  function ownerSummary() {
+    const files = Object.keys(readLessons()), done = [['7', '七'], ['8', '八']].flatMap(([grade, name]) => {
+      const numbers = files.filter(file => file[4] === grade).map(file => Number(file.slice(5, 7)));
+      return numbers.length ? `${name}年級第 ${numbers.join('、')} 課` : [];
+    });
+    const content = [...done, readGame() && 'CodeGame', readPython() && 'Python Lab'].filter(Boolean).join('；');
+    const time = lastActive();
+    return { student: registered() ? describe(registered()) : knownStudent().name || '還沒登記姓名', content, time: time ? new Date(time).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '' };
+  }
+
+  let asking = false;
+  async function confirmOwner() {
+    if (asking || !shouldAsk()) return;
+    asking = true;
+    const row = (label, value) => value ? `<dt>${label}</dt><dd>${escape(value)}</dd>` : '';
+    try {
+      for (;;) {
+        const { student, content, time } = ownerSummary();
+        const mine = await ask(`<h2 id="progress-dialog-title">這是你的紀錄嗎？</h2>
+          <dl>${row('學生', student)}${row('做過', content)}${row('上次使用', time)}</dl>
+          <p>選「不是我」，就會從空白的紀錄開始，不會和別人的混在一起。</p>
+          <div class="progress-dialog__actions"><button type="button" data-cancel>不是我，換我使用</button><button type="submit" value="ok">是我的，繼續</button></div>`, () => true, { required: true });
+        if (mine) { claim(); return; }
+        const { done } = await switchStudent();
+        if (!done) continue;
+        // 這一頁還留著上一位的內容：每一頁都會聽這個通知，不再存回去並重新載入。
+        window.dispatchEvent(new StorageEvent('storage', { key: 'unforte-progress-restored' }));
+        return;
+      }
+    } finally { asking = false; }
+  }
+  // 沒有紀錄時直接開始；教師示範和嵌在別頁裡的畫面不問。
+  function watchOwner() {
+    if (teaching() || window.top !== window) return;
+    if (!hasAny()) claim();
+    confirmOwner();
+    const active = () => { if (asking) return; if (shouldAsk()) confirmOwner(); else touch(); };
+    for (const type of ['pointerdown', 'keydown', 'wheel']) document.addEventListener(type, active, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && shouldAsk()) confirmOwner(); });
+    setInterval(() => { if (!document.hidden && shouldAsk()) confirmOwner(); }, 15000);
+  }
+  if (typeof document.addEventListener === 'function') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchOwner);
+    else watchOwner();
+  }
+
+  window.ProgressFile = { download, restore, switchStudent, readLesson, save, inspect, apply, clearStudent, identityWarning, register, ownerSummary, shouldAsk, claim };
 })();

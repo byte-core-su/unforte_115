@@ -13,7 +13,7 @@
 | `index.html`、`teacher-resources.html`、`course-map.css` | 上課首頁、教師備課頁及兩頁共用的樣式。 |
 | `curriculum-map.html`、`curriculum-map.css`、`curriculum-map.js` | 課程地圖頁：分年級的概念關聯圖與成果卡片，單元名稱與順序須與 `modules/` 一致。 |
 
-共用的 `course-scenarios.js`、`learning-guides.js`、`curriculum-labs.js`、`adaptive-practice.js`、`site-theme.css` 及圖片仍由原單元引用，不複製成十二套。模組的正式名稱以程式概念命名；單元內的故事名稱由情境設定控制。改主題時要檢查模組描述中是否仍有舊情境用語。
+共用的 `course-scenarios.js`、`learning-guides.js`、`curriculum-labs.js`、`practice-blocks.js`、`practice-bank-7.js`、`practice-bank-8.js`、`practice-questions.js`、`adaptive-practice.js`、`site-theme.css` 及圖片仍由原單元引用，不複製成十二套。模組的正式名稱以程式概念命名；單元內的故事名稱由情境設定控制。改主題時要檢查模組描述中是否仍有舊情境用語。
 
 ## 一份模組描述檔
 

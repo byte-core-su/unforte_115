@@ -56,7 +56,8 @@
   const num = (id, label, min, max) => ({ id, label, number: true, min, max });
   const pick = (id, label, ...options) => ({ id, label, options });
   const no = (at, say) => ({ at, say });
-  const near = (value, answer) => Math.abs(value - answer) < 0.06;
+  // 除得盡就要完全相同，除不盡才接受取到小數第 1 位。
+  const near = (value, answer) => Number.isInteger(answer) ? value === answer : Math.abs(value - answer) < 0.06;
   const searchList = [12, 7, 30, 5, 18];
   const melody = [60, 60, 64, 67, 65];
   function defense(edges, copies, width) {
@@ -198,12 +199,12 @@
     title: '進階挑戰',
     replaces: '換題練習',
     anchors: ['#adaptive-practice'],
-    taskActions: [press('#adaptive-practice .adaptive-practice__next', { when: '#adaptive-practice .adaptive-practice__check:disabled' }),
-      answer('#adaptive-practice .adaptive-practice__choices input', '#adaptive-practice .adaptive-practice__check')],
-    activity: achieved('#adaptive-practice', '「結果預測」和「找出錯誤」各一題，連續兩題都「第一次就答對」。答錯會重新計算，看完說明再換一題。'),
-    todo: `「結果預測」和「找出錯誤」各答對一題，而且連續兩題都是第一次就答對，就通過挑戰。沒把握就從「基礎」開始，先預測答案，再按「${labels.checkPrediction}」。`,
-    checks: ['兩種題型各一題，連續第一次就答對'],
-    hints: ['答錯會先給提示，可以[[同一題再試一次]]，再換新題重新累計。', '覺得太難就[[改選「基礎」]]，選級不影響通過。']
+    focusTarget: '#adaptive-practice:not([data-round-done]) .adaptive-practice__question, #adaptive-practice[data-round-done] .adaptive-practice__done',
+    taskActions: [{ next: () => window.AdaptivePractice?.task() }],
+    activity: achieved('#adaptive-practice', '三種題型都要達標，其中至少一題要動手改程式。第一次就答對，那種題型就達標。'),
+    todo: '一次做一題，完成三種不同的題型就通過挑戰。題型每次都不一樣，至少有一題要自己修改程式，再按「執行檢查」看結果。',
+    checks: ['三種題型都達標，至少一題動手改程式'],
+    hints: ['先圈出題目裡[[用顏色標出來的字]]，每一個都和一塊積木有關。', '答錯沒關係，提示會[[一層一層]]出現。改對以後，再做一題同題型的新題，確定自己真的懂了。']
   });
   const exit = () => ({
     title: '離堂任務',
