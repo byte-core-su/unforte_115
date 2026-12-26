@@ -233,6 +233,24 @@ async function practice(page) {
       await onPage(page, ['.adaptive-practice__feedback']);
     } catch (error) { throw Error(`第 ${level} 級 ${kind}：${error.message}`); }
   }
+  // 題目每次不同：再多抽一些，答對、三層提示和看說明的回饋都要放得進一頁，不能靠運氣通過。
+  const tall = await page.evaluate(async () => {
+    const root = document.querySelector('#adaptive-practice'), feedback = root.querySelector('.adaptive-practice__feedback'), check = root.querySelector('.adaptive-practice__check'), found = {};
+    const page = document.querySelector('.lesson-book__viewport').getBoundingClientRect().height;
+    for (const [level, kinds] of Object.entries(PracticeQuestions.kindsByLevel)) for (const kind of kinds) for (let turn = 0; turn < (kind === 'compare' ? 24 : 8); turn++) {
+      AdaptivePractice.show(Number(level), kind);
+      const options = [...root.querySelectorAll('[name="practice-answer"]')];
+      for (let step = 0; step < 4 && !check.disabled; step++) {
+        if (options.length) options[(turn + step) % options.length].checked = true;
+        else for (const field of root.querySelectorAll('[data-answer]')) if (field.tagName === 'SELECT') field.selectedIndex = (turn + step) % field.options.length; else field.value = String(70 + step);
+        check.click();
+        const { height } = feedback.getBoundingClientRect();
+        if (height > page - 4 && !(found[`${level} ${kind}`]?.height > height)) found[`${level} ${kind}`] = { height, text: feedback.textContent.slice(0, 60) };
+      }
+    }
+    return Object.entries(found).map(([name, { height, text }]) => `第 ${name}：回饋高 ${Math.round(height)}，一頁只有 ${Math.round(page)}（${text}…）`);
+  });
+  assert.deepEqual(tall, [], '回饋比一頁還長');
 }
 
 async function submission(page) {

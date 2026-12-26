@@ -184,19 +184,22 @@ test('whole-number answers do not accept decimals, and the reminder is not a wro
 });
 
 test('comparing two programs explains what differs, on which data, and why each one passes or fails', () => {
-  const goalAt = text => [...text.matchAll(/目標是「(.*?)」。/gs)].at(-1)[1];
   each((page, level, kind, where) => {
     if (kind !== 'compare') return;
     const random = rng(73 + level);
     for (let index = 0; index < 60; index++) {
-      const item = createQuestion(page, level, random, active, kind), text = item.explain(false), label = `${where}\n${text}`;
+      const item = createQuestion(page, level, random, active, kind), text = item.explain(false), stage = item.check(item.solution).stage, label = `${where}\n${text}\n${stage}`;
       assert.match(text, /不一樣的積木：程式 A 是「.+，程式 B 是「/, label);
-      const failed = [...text.matchAll(/程式 ([AB]) 的結果是「(.*?)」，沒有達成/gs)];
-      assert.deepEqual(failed.map(([, name]) => name).sort().join(''), { '只有程式 A': 'B', '只有程式 B': 'A', '兩個程式都可以': '', '兩個程式都不行': 'AB' }[item.solution], label);
-      // 不對的程式，寫出來的結果一定要和目標看得出差別。
-      for (const match of failed) assert.notEqual(match[2], goalAt(text.slice(0, match.index)), label);
-      const panels = item.check(item.solution).stage;
-      assert.ok(/程式 A/.test(panels) && /程式 B/.test(panels) && item.reviewStage() === panels, `${where}：要看得到兩個程式的執行結果`);
+      // 回饋太長時，最小的手機一頁放不下；詳細的結果放在執行結果區。
+      assert.ok(text.length <= 190, `${label}\n說明 ${text.length} 字`);
+      const failed = item.sides.filter(side => !side.fits);
+      assert.deepEqual(failed.map(side => side.name).sort().join(''), { '只有程式 A': 'B', '只有程式 B': 'A', '兩個程式都可以': '', '兩個程式都不行': 'AB' }[item.solution], label);
+      // 不對的程式，寫出來的結果一定要和目標看得出差別；達成的要一模一樣。
+      for (const side of item.sides) (side.fits ? assert.equal : assert.notEqual)(side.result, side.goal, label);
+      for (const name of ['A', 'B']) assert.match(stage, new RegExp(`程式 ${name}：(達成目標|沒有達成)`), label);
+      assert.match(stage, /目標<\/span> <strong>[^<]+/, label);
+      assert.doesNotMatch(stage, /undefined|NaN|\[\[/, label);
+      assert.equal(item.reviewStage(), stage, where);
     }
   });
 });

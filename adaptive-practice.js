@@ -264,10 +264,10 @@
     if (result.ok) {
       const done = !round.retry;
       say(`<strong>${done ? '第一次就答對，達標！' : '改對了！'}</strong> ${escapeHtml(current.explain(true))}${done ? passed(round) ? ' 三種題型都達標，挑戰通過！' : '' : ' 再做一題同題型的新題，第一次就答對才算達標。'}`, 'ok');
-      showStage(current.input === 'edit' && result.test > 1 ? `執行結果（${result.test} 組資料都通過）` : '執行結果', result.stage);
+      showStage(current.sides ? '兩個程式的執行結果' : current.input === 'edit' && result.test > 1 ? `執行結果（${result.test} 組資料都通過）` : '執行結果', result.stage);
     } else if (round.resolved) {
       say(`<strong>一起看這一題怎麼做。</strong> ${escapeHtml(current.explain(false))} 看懂以後，再做一題同題型的新題。`, 'shown');
-      showStage(current.pair ? '兩個程式的執行結果' : '正確的執行結果', current.reviewStage());
+      showStage(current.sides ? '兩個程式的執行結果' : '正確的執行結果', current.reviewStage());
     } else {
       showHint(result.note);
       say(feedback.innerHTML, 'hint');

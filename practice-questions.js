@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const node = typeof module !== 'undefined' && module.exports;
-  const { run, stage, show, describe, categoryOf } = node ? require('./practice-blocks.js') : window.PracticeBlocks;
+  const { run, stage, drawing, show, describe, categoryOf } = node ? require('./practice-blocks.js') : window.PracticeBlocks;
   const { active, plainPrompt, formatPrompt, escapeHtml } = node ? require('./course-scenarios.js') : window.CourseScenarios;
   const bank = node ? { ...require('./practice-bank-7.js'), ...require('./practice-bank-8.js') } : window.PracticeBank;
 
@@ -238,20 +238,27 @@
       const data = index => given({ ...program, model: { ...program.model, given: null } }, tests[index]) || (index ? '' : program.model.given?.(program.p) || '');
       // 兩個都不對，卻不是錯在同一組資料時，另一個用自己出錯的那一組說明，並放在後面。
       const apart = side => !fits[side] && !wrongAt[side].includes(at);
-      const says = (code, index = at) => outcome(program, program.execute(code, tests[index])), verdict = (name, side) => {
-        const index = apart(side) ? wrongAt[side][0] : at, code = [a, b][side];
-        return `${index === at ? '' : `換一組資料：${plainPrompt(data(index))}目標是「${says(right, index)}」。`}程式 ${name} ${fits[side] ? '的結果和目標一樣' : `的結果是「${says(code, index)}」，沒有達成`}。`;
-      };
+      // 每個程式各自的結果：放在執行結果區，和畫出來的圖一起看。
+      const sides = [a, b].map((code, side) => {
+        const index = apart(side) ? wrongAt[side][0] : at, state = program.execute(code, tests[index]);
+        return { name: 'AB'[side], fits: fits[side], apart: apart(side), data: plainPrompt(data(index)), goal: outcome(program, program.execute(right, tests[index])), result: outcome(program, state), segments: state.error ? [] : state.segments };
+      }).sort((x, y) => Number(x.apart) - Number(y.apart));
       const lines = a.flatMap((line, index) => line === b[index] ? [] : [index]), blocksOf = code => lines.slice(0, 3).map(index => quote(code[index])).join('、');
       return {
         prompt: `目標：${goalText(program)}。[[哪一個程式能達成目標]]？`, panels: [{ title: '程式 A', cells: cellsOf(a) }, { title: '程式 B', cells: cellsOf(b) }].map((panel, index) => ({ ...panel, cells: panel.cells.map((cell, line) => ({ ...cell, differs: a[line] !== b[line] && index >= 0 })) })),
         input: 'choice', choices: tool.shuffle(Object.values(texts)), solution: answer,
         third: `兩個程式只有標出來的積木不一樣。${data(at)}目標的結果是「${outcome(program, program.execute(right, test), { angles: false })}」。[[只看不一樣的地方]]，各走一遍。`,
-        reveal: `答案是「${answer}」。`, always: `\n不一樣的積木：程式 A 是${blocksOf(a)}，程式 B 是${blocksOf(b)}。${data(at) ? `\n用這組資料試：${plainPrompt(data(at))}` : ''}\n目標是「${says(right)}」。${[['A', 0], ['B', 1]].sort((x, y) => Number(apart(x[1])) - Number(apart(y[1]))).map(([name, side]) => `\n${verdict(name, side)}`).join('')}\n${fits[0] && fits[1] ? '寫法不同，結果一樣。' : ''}`,
-        pair: [a, b].map(code => program.execute(code, test))
+        reveal: `答案是「${answer}」。`, always: `\n不一樣的積木：程式 A 是${blocksOf(a)}，程式 B 是${blocksOf(b)}。\n${fits[0] && fits[1] ? '寫法不同，結果一樣。' : ''}`, sides
       };
     }
   };
+
+  // 程式比較的執行結果：先寫資料和目標，再分別看兩個程式做出什麼、有沒有達成。
+  function compared(sides) {
+    const line = (label, text) => `<li><span>${label}</span> <strong>${escapeHtml(text)}</strong></li>`;
+    const facts = ({ data, goal }) => `${data ? line('資料', data) : ''}${line('目標', goal)}`;
+    return `<ul>${facts(sides[0])}</ul>${sides.map(side => `<h4>程式 ${side.name}：${side.fits ? '達成目標' : '沒有達成'}</h4>${side.apart ? `<ul>${line('換一組', side.data)}${line('目標', side.goal)}</ul>` : ''}${side.segments.length ? drawing(side.segments) : ''}<ul>${line('結果', side.result)}</ul>`).join('')}`;
+  }
 
   // 提示用的試填數：離答案有一點距離，學生要自己判斷方向和大小。
   const guessNear = (value, random) => { const away = 2 + Math.floor(random() * 2); return random() < .5 && value - away > 0 ? value - away : value + away; };
@@ -314,7 +321,7 @@
     const text = plainPrompt(item.prompt), { names, tests } = program;
     const key = [kind, model.id, text, ...item.panels.flatMap(panel => panel.cells.map(cell => cell.parts.map(part => part.slot === undefined ? part : item.slots[part.slot]).join('')))].join('|');
     const looks = state => state ? stage(state, { vars: names.vars, lists: names.lists }) : '';
-    const result = item.pair ? item.pair.map((state, index) => `<h4>程式 ${'AB'[index]}</h4>${looks(state)}`).join('') : looks(item.after || program.execute(program.right, tests[0]));
+    const result = item.sides ? compared(item.sides) : looks(item.after || program.execute(program.right, tests[0]));
     // 答案是整數的空格不收小數；學生沒動過的原本數字不提醒，才不會洩漏錯在哪裡。
     const fraction = (value, slot) => value !== '' && !Number.isInteger(Number(value)) && Number.isInteger(Number(item.solution.values[slot])) && value !== String(item.slots[slot]);
     return {
