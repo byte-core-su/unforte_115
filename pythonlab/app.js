@@ -2,7 +2,7 @@ import { lessons, dictionary } from './course-data.js';
 import { verificationTests } from './challenge-data.js';
 import { retakes } from './retake-data.js';
 import { migrateCompletion, earnedStars, awardTier } from './progress.js';
-import { STEPS, CHALLENGE, stepOf, stepDone, stepOpen, unitDone, unitOpen, unitsDone, nextStep, nextPlace } from './unit-path.js';
+import { STEPS, CHALLENGE, stepOf, stepDone, unitDone, unitsDone, nextStep, nextPlace } from './unit-path.js';
 import { explainError, timeoutGuide } from './error-guide.js';
 import { compareOutput, visible } from './compare-output.js';
 import { errors, extensions } from './helper-data.js';
@@ -67,7 +67,6 @@ function save() {
   const label = $('#save-state');
   if (label) label.textContent = canSave ? '已自動儲存' : '無法自動儲存，請下載程式';
 }
-const isOpen = (id, key) => teacher || stepOpen(state, id, key);
 const steps = (id = currentLesson.id) => state.steps[id] ||= {};
 const isPractice = key => !['learn', 'exit'].includes(key);
 const draftKey = () => `${currentLesson.id}-${stepOf(currentStep).stage}`;
@@ -361,7 +360,7 @@ function closeTrace() {
 
 /* ----- 唯一的主要按鈕 ----- */
 function exitStatus() {
-  const saved = steps().exit, last = nextPlace(state) === null || currentLesson.id === lessons.length;
+  const saved = steps().exit, last = unitsDone(state) === lessons.length;
   if (stepDone(state, currentLesson.id, 'exit')) return { settled: true, last };
   const send = $('#exit [data-action="ai-review"]'), field = $('#exit [data-ai-answer]'), row = $('#exit [data-ai-code-row]');
   if (!field) return { canSend: false };
@@ -370,8 +369,12 @@ function exitStatus() {
 }
 function guideNow() {
   if (!isPractice(currentStep)) {
+    // 可以先寫離堂題：前面還有步驟沒做，就先回去做，還不能領證書。
+    if (currentStep === 'exit' && stepDone(state, currentLesson.id, 'exit') && !unitDone(state, currentLesson.id)) {
+      return { kind: 'next', action: 'go-missing', label: `回去做「${stepOf(nextStep(state, currentLesson.id)).name}」`, text: '離堂題寫好了。這個單元還有步驟沒做。' };
+    }
     if (currentStep === 'exit' && stepDone(state, currentLesson.id, 'exit') && state.certificates[currentLesson.id]) {
-      const place = nextPlace(state);
+      const place = nextPlace(state, currentLesson.id);
       return place ? { kind: 'next', action: 'go-next', label: place.step === 'star3' ? '開始進階挑戰' : `前往第 ${place.unit} 單元`, text: '這個單元完成了！' }
         : { kind: 'next', action: 'home', label: '回課程總覽', text: '全部完成了！' };
     }
@@ -407,7 +410,8 @@ function runGuide() {
   if (action === 'learned') { steps().learn = true; save(); goStep('demo'); }
   if (action === 'next-step') goStep(followingStep());
   if (action === 'finish') openCertificate(currentLesson);
-  if (action === 'go-next') { const place = nextPlace(state); location.hash = `unit=${place.unit}&step=${place.step}`; }
+  if (action === 'go-missing') goStep(nextStep(state, currentLesson.id));
+  if (action === 'go-next') { const place = nextPlace(state, currentLesson.id); location.hash = `unit=${place.unit}&step=${place.step}`; }
   if (action === 'home') location.hash = '';
   if (action === 'retry') { worker?.terminate(); worker = null; startWorker(); }
   if (action === 'run' || action === 'check' || action === 'trace') { if (ready && !busy) ({ run: runCode, check: checkCode, trace: startTrace })[action](); }
@@ -421,7 +425,7 @@ function runGuide() {
   if (action === 'exit-later') $('#exit [data-action="ai-later"]').click();
 }
 function followingStep() {
-  if (currentStep === 'star3') { const place = nextPlace(state); return place ? { unit: place.unit, step: place.step } : null; }
+  if (currentStep === 'star3') { const place = nextPlace(state, currentLesson.id); return place ? { unit: place.unit, step: place.step } : null; }
   return STEPS[STEPS.findIndex(step => step.key === currentStep) + 1].key;
 }
 function goStep(step) {
@@ -491,7 +495,7 @@ function renderCertificate() {
   $('#certificate-view').hidden = $('#certificate-edit').hidden = $('#certificate-continue').hidden = false;
   $('#certificate-form').hidden = true;
   $('#certificate-intro').textContent = '可以擷取下方畫面了。';
-  $('#certificate-continue').textContent = nextPlace(state) && !teacher ? '完成，繼續下一個 →' : '回到課程';
+  $('#certificate-continue').textContent = nextPlace(state, lesson.id) && !teacher ? '完成，繼續下一個 →' : '回到課程';
   $('#certificate-view').scrollIntoView({ block: 'nearest' });
   $('#certificate-continue').focus({ preventScroll: true });
 }
@@ -513,7 +517,7 @@ $('#certificate-edit').addEventListener('click', () => {
 });
 $('#close-certificate').addEventListener('click', () => $('#certificate-dialog').close());
 $('#certificate-continue').addEventListener('click', () => {
-  const place = nextPlace(state);
+  const place = nextPlace(state, certificateLesson.id);
   $('#certificate-dialog').close();
   if (place && !teacher) location.hash = `unit=${place.unit}&step=${place.step}`;
 });
@@ -525,24 +529,24 @@ $('#certificate-dialog').addEventListener('close', () => {
 /* ----- 首頁 ----- */
 const starText = id => { const stars = earnedStars(state.completed[id]); return '★'.repeat(stars) + '☆'.repeat(3 - stars); };
 function renderHome() {
-  const place = nextPlace(state), done = unitsDone(state), started = done > 0 || nextStep(state, 1) !== 'learn';
+  const place = nextPlace(state, state.recent?.unit >= 1 && state.recent.unit <= lessons.length ? state.recent.unit : 1), done = unitsDone(state), started = done > 0 || place?.step !== 'learn';
   const label = !place ? '全部完成了' : place.step === 'star3' ? `進階挑戰：第 ${place.unit} 單元` : `${started ? '繼續' : '開始'}第 ${place.unit} 單元・${stepOf(place.step).name}`;
-  main.innerHTML = `<section class="hero"><div><p class="eyebrow">Python 互動課程</p><h1>從積木思考，<br>走向你的<span>第一行程式。</span></h1><p class="description">12 個單元，每單元 6 步。程式都先放好了，從改一個地方開始。</p>${place ? `<a class="button primary" href="#unit=${place.unit}&step=${place.step}">${escape(label)} <span aria-hidden="true">→</span></a>` : `<p class="hero-done">${label}！可以回看任何一個單元。</p>`}</div><div class="hero-code"><div class="window-bar"><span class="dots" aria-hidden="true">●●●</span><span>my_first_python.py</span></div><pre><span class="code-comment"># 從改一句話開始</span>\nname = <span class="code-string">"小安"</span>\nprint(<span class="code-string">"哈囉"</span>, name)</pre><div class="hero-console">&gt; 哈囉 小安</div></div></section><div class="home-content"><div class="section-heading"><h2>12 個單元，依序開放</h2><div class="progress-summary">已完成 <strong>${done} / ${lessons.length}</strong> 單元</div></div><section class="lesson-grid" aria-label="課程單元">${lessons.map(lesson => {
-    const open = teacher || unitOpen(state, lesson.id), complete = unitDone(state, lesson.id), current = place?.unit === lesson.id;
+  main.innerHTML = `<section class="hero"><div><p class="eyebrow">Python 互動課程</p><h1>從積木思考，<br>走向你的<span>第一行程式。</span></h1><p class="description">12 個單元，每單元 6 步。程式都先放好了，從改一個地方開始。</p>${place ? `<a class="button primary" href="#unit=${place.unit}&step=${place.step}">${escape(label)} <span aria-hidden="true">→</span></a>` : `<p class="hero-done">${label}！可以回看任何一個單元。</p>`}</div><div class="hero-code"><div class="window-bar"><span class="dots" aria-hidden="true">●●●</span><span>my_first_python.py</span></div><pre><span class="code-comment"># 從改一句話開始</span>\nname = <span class="code-string">"小安"</span>\nprint(<span class="code-string">"哈囉"</span>, name)</pre><div class="hero-console">&gt; 哈囉 小安</div></div></section><div class="home-content"><div class="section-heading"><h2>12 個單元，全部開放</h2><div class="progress-summary">已完成 <strong>${done} / ${lessons.length}</strong> 單元</div></div><section class="lesson-grid" aria-label="課程單元">${lessons.map(lesson => {
+    const complete = unitDone(state, lesson.id), current = place?.unit === lesson.id;
     const step = complete ? 'learn' : nextStep(state, lesson.id);
-    const inner = `<div class="card-top"><span class="unit-number">${pad(lesson.id)}</span><span class="star-score" aria-label="${earnedStars(state.completed[lesson.id])} 星">${starText(lesson.id)}</span></div><h3>${escape(lesson.title)}</h3><p>${escape(lesson.subtitle)}</p><p class="card-state">${complete ? '✓ 已完成，可以回看' : !open ? '🔒 完成前一單元後開放' : current ? `做到：${stepOf(step).name}` : `還差：${stepOf(step).name}`}</p>`;
-    return `<div class="lesson-card${open ? '' : ' is-locked'}${current ? ' is-current' : ''}">${open ? `<a href="#unit=${lesson.id}&step=${step}">${inner}</a>` : inner}${complete || state.certificates[lesson.id] ? `<button type="button" class="card-certificate" data-certificate="${lesson.id}">通關證書</button>` : ''}</div>`;
-  }).join('')}</section><p class="home-note">12 個單元都完成後，會開放三星的進階挑戰。進度是練習紀錄，並非正式成績。</p></div>`;
+    const inner = `<div class="card-top"><span class="unit-number">${pad(lesson.id)}</span><span class="star-score" aria-label="${earnedStars(state.completed[lesson.id])} 星">${starText(lesson.id)}</span></div><h3>${escape(lesson.title)}</h3><p>${escape(lesson.subtitle)}</p><p class="card-state">${complete ? '✓ 已完成，可以回看' : step === 'learn' && !stepDone(state, lesson.id, 'exit') ? '還沒開始' : `接著做：${stepOf(step).name}`}</p>`;
+    return `<div class="lesson-card${current ? ' is-current' : ''}"><a href="#unit=${lesson.id}&step=${step}">${inner}</a>${complete || state.certificates[lesson.id] ? `<button type="button" class="card-certificate" data-certificate="${lesson.id}">通關證書</button>` : ''}</div>`;
+  }).join('')}</section><p class="home-note">可以從任何一個單元開始；第一次學，建議從第 1 單元依序做。進度是練習紀錄，並非正式成績。</p></div>`;
   document.title = 'Python Lab｜Python 互動學習';
   chromeSync?.refresh();
 }
 
 /* ----- 單元 ----- */
 function renderSteps() {
-  const id = currentLesson.id, list = teacher || stepOpen(state, id, 'star3') ? [...STEPS, CHALLENGE] : STEPS;
-  $('#unit-steps').innerHTML = list.map((step, index) => {
-    const open = isOpen(id, step.key), done = stepDone(state, id, step.key);
-    return `<li><button type="button" data-step="${step.key}" ${step.key === currentStep ? 'aria-current="step"' : ''} ${done ? 'data-done' : ''} ${open ? '' : 'disabled'}><span aria-hidden="true">${done ? '✓' : index + 1}</span>${step.name}</button></li>`;
+  const id = currentLesson.id;
+  $('#unit-steps').innerHTML = [...STEPS, CHALLENGE].map((step, index) => {
+    const done = stepDone(state, id, step.key);
+    return `<li><button type="button" data-step="${step.key}" ${step.key === currentStep ? 'aria-current="step"' : ''} ${done ? 'data-done' : ''}><span aria-hidden="true">${done ? '✓' : index + 1}</span>${step.name}</button></li>`;
   }).join('');
   $('#unit-steps [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -783,14 +787,9 @@ function route() {
   if (busy) cancelExecution('已切換步驟，本次執行已停止。', false);
   for (const dialog of ['#certificate-dialog', '#operation-dialog', '#settings-dialog']) if ($(dialog).open) $(dialog).close();
   const params = new URLSearchParams(location.hash.slice(1)), id = Number(params.get('unit'));
-  let lesson = lessons.find(item => item.id === id), step = params.get('step');
+  const lesson = lessons.find(item => item.id === id);
+  let step = params.get('step');
   if (lesson && !stepOf(step)) step = nextStep(state, id) || 'learn'; // 舊網址用 stage，直接帶到目前進度。
-  if (lesson && !isOpen(id, step)) {
-    // 還沒開放的步驟，帶回目前該做的地方。
-    const place = teacher || unitOpen(state, id) ? { unit: id, step: nextStep(state, id) || 'learn' } : nextPlace(state);
-    history.replaceState(null, '', `#unit=${place.unit}&step=${place.step}`);
-    lesson = lessons[place.unit - 1]; step = place.step;
-  }
   currentLesson = lesson;
   currentStep = lesson ? step : 'learn';
   errorLine = null;

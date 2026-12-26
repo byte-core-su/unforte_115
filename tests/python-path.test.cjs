@@ -13,33 +13,47 @@ const python = requests => {
 const star = tier => ({ [tier]: { code: 'x', verifiedAt: 1 } });
 const finished = { completed: { levels: star(2) }, steps: { learn: true, demo: { changed: true }, guided: true, exit: { status: 'pass' } } };
 
-test('units and steps open in order, and an empty exit ticket never finishes a unit', async () => {
-  const { STEPS, stepOpen, unitOpen, unitDone, nextStep, nextPlace } = await load('unit-path.js');
-  const fresh = { completed: {}, steps: {} };
-  assert.deepEqual(STEPS.filter(step => stepOpen(fresh, 1, step.key)).map(step => step.key), ['learn']);
-  assert.equal(unitOpen(fresh, 2), false);
-  assert.equal(stepOpen(fresh, 12, 'star1'), false, '不能直接跳到最後一單元');
-  assert.deepEqual(nextPlace(fresh), { unit: 1, step: 'learn' });
-  const two = { completed: { 1: { levels: { ...star(1), ...star(2) } } }, steps: { 1: { exit: { status: '', text: '' } } } };
-  assert.equal(nextStep(two, 1), 'exit');
-  assert.equal(unitOpen(two, 2), false, '離堂題沒完成，下一單元不開放');
-  two.steps[1].exit = { status: 'retry' };
-  assert.equal(unitDone(two, 1), false);
-  for (const status of ['pass', 'later', 'care']) { two.steps[1].exit = { status }; assert.equal(unitOpen(two, 2), true, status); }
-  assert.equal(stepOpen(two, 1, 'star3'), false, '進階挑戰要等 12 單元完成');
-  const all = { completed: {}, steps: {} };
-  for (let id = 1; id <= 12; id++) { all.completed[id] = finished.completed; all.steps[id] = finished.steps; }
-  assert.equal(stepOpen(all, 1, 'star3'), true);
-  assert.deepEqual(nextPlace(all), { unit: 1, step: 'star3' });
+const today = tier => ({ [tier]: { code: 'x', verifiedAt: Date.parse('2027-01-05T09:00:00+08:00') } });
+
+test('every unit, step and challenge is open, and nothing in the page can lock them again', () => {
+  const app = fs.readFileSync(path.join(root, 'pythonlab/app.js'), 'utf8'), shell = ['app.js', 'index.html', 'pythonlab.css'].map(file => fs.readFileSync(path.join(root, 'pythonlab', file), 'utf8')).join('\n');
+  assert.doesNotMatch(shell, /is-locked|unitOpen|stepOpen|依序開放|前一單元|才會開下一步|會開放三星/);
+  assert.match(app, /\[\.\.\.STEPS, CHALLENGE\]\.map/, '三星挑戰要一直看得到');
 });
 
-test('stars earned before the ordered path stay available', async () => {
-  const { unitOpen, stepOpen, stepDone, nextPlace } = await load('unit-path.js');
+test('the suggested next step starts from the unit the student chose, and an empty exit ticket never finishes a unit', async () => {
+  const { unitDone, nextStep, nextPlace } = await load('unit-path.js');
+  const fresh = { completed: {}, steps: {} };
+  assert.deepEqual(nextPlace(fresh), { unit: 1, step: 'learn' });
+  assert.deepEqual(nextPlace(fresh, 5), { unit: 5, step: 'learn' });
+  const two = { completed: { 1: { levels: { ...star(1), ...star(2) } } }, steps: { 1: { exit: { status: '', text: '' } } } };
+  assert.equal(nextStep(two, 1), 'exit');
+  two.steps[1].exit = { status: 'retry' };
+  assert.equal(unitDone(two, 1), false);
+  for (const status of ['pass', 'later', 'care']) { two.steps[1].exit = { status }; assert.equal(unitDone(two, 1), true, status); }
+  assert.deepEqual(nextPlace(two, 1), { unit: 2, step: 'learn' });
+  // 最後一單元做完，回頭找前面沒做的。
+  const late = { completed: { 12: finished.completed }, steps: { 12: finished.steps } };
+  assert.deepEqual(nextPlace(late, 12), { unit: 1, step: 'learn' });
+  // 只寫離堂題，不算完成單元。
+  const exitOnly = { completed: {}, steps: { 5: { exit: { status: 'pass' } } } };
+  assert.deepEqual([unitDone(exitOnly, 5), nextStep(exitOnly, 5)], [false, 'learn']);
+  const all = { completed: {}, steps: {} };
+  for (let id = 1; id <= 12; id++) { all.completed[id] = finished.completed; all.steps[id] = finished.steps; }
+  assert.deepEqual(nextPlace(all, 7), { unit: 7, step: 'star3' });
+});
+
+test('working on a later unit first never marks an earlier exit question as done', async () => {
+  const { stepDone, nextPlace } = await load('unit-path.js');
+  const free = { completed: { 1: { levels: today(2) }, 5: { levels: today(2) } }, steps: { 1: {}, 5: { exit: { status: 'pass' } } } };
+  assert.equal(stepDone(free, 1, 'exit'), false);
+  assert.deepEqual(nextPlace(free, 5), { unit: 6, step: 'learn' });
+  // 依序開放時的舊紀錄，以及同步過來、本來就沒有離堂資料的星星，維持原本的判斷。
   const old = { completed: { 1: { levels: star(2) }, 2: { levels: star(2) }, 5: { levels: star(3) } }, steps: {} };
-  assert.equal(unitOpen(old, 5), true);
-  assert.equal(stepOpen(old, 5, 'star3'), true);
-  assert.equal(stepDone(old, 1, 'exit'), true, '後面單元已有星星時，不用補寫以前沒有的離堂題');
+  assert.equal(stepDone(old, 1, 'exit'), true, '不用補寫以前沒有的離堂題');
   assert.deepEqual(nextPlace(old), { unit: 3, step: 'learn' });
+  const synced = { completed: { 1: { levels: { 2: { verified: true, achievedAt: Date.parse('2027-01-05T09:00:00+08:00') } } }, 2: { levels: { 1: { verified: true, achievedAt: Date.parse('2027-01-05T10:00:00+08:00') } } } }, steps: {} };
+  assert.equal(stepDone(synced, 1, 'exit'), true);
 });
 
 test('seeing the solution leads to a changed task that the solution cannot pass', async () => {

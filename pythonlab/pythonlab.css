@@ -17,8 +17,6 @@ dialog#dictionary-dialog[open]{display:flex;flex-direction:column;overflow:hidde
 @media(max-width:520px){.topbar{flex-wrap:wrap}.topbar nav{margin-left:auto;gap:9px;flex-wrap:wrap}.topbar nav button{font-size:11px}#operation-dialog{padding:18px}.operation-steps{padding-left:20px}.operation-steps strong{font-size:14px}.operation-steps p{font-size:12px}}
 
 /* 單一路線：尚未開啟的單元與下一步 */
-.lesson-card.is-locked { opacity: .55; cursor: not-allowed; }
-.lesson-card.is-locked:hover { transform: none; box-shadow: none; }
 
 [data-course-home][hidden] { display: none; }
 
@@ -68,7 +66,7 @@ dialog#dictionary-dialog[open]{display:flex;flex-direction:column;overflow:hidde
 
 /* 首頁單元卡 */
 .lesson-card { position: relative; padding: 0; }
-.lesson-card > a, .lesson-card.is-locked { display: block; padding: 20px; }
+.lesson-card > a { display: block; padding: 20px; }
 .lesson-card.is-current { border: 2px solid #f97316; }
 .card-state { margin: 12px 0 0; font-size: 14px; font-weight: 700; color: #326686; }
 .lesson-card.is-current .card-state { color: #9a3412; }
@@ -88,7 +86,6 @@ body.in-unit { height: 100dvh; display: flex; flex-direction: column; overflow: 
 .unit-steps button span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #d3e3ee; font-size: 13px; font-weight: 700; }
 .unit-steps button[data-done] span { background: #15803d; color: #fff; }
 .unit-steps button[aria-current] { border-color: #3776ab; background: #fff; color: #1f4f76; font-weight: 700; }
-.unit-steps button:disabled { cursor: not-allowed; opacity: .5; }
 .unit-time { flex-shrink: 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .unit-page { flex: 1; min-height: 0; overflow: auto; }
 .unit-learn, .unit-exit { width: min(900px, 100%); margin: 0 auto; padding: 28px 20px; }

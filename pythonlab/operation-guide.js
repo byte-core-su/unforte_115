@@ -29,7 +29,7 @@ export function mainAction({ step, activity, code, input, demo = {}, passed = fa
     if (ran) return act('edit', '改一個地方', demo.same ? '結果和原本一樣，沒有變化。再改別的地方試試。' : `改${needsInput ? '輸入資料或' : ''}程式的一個地方，讓結果和原本不一樣。`);
     return act('run', '執行程式', '改好了，執行看看結果有沒有不一樣。');
   }
-  if (passed && !retake && (!tested || tested.ok)) return next('next-step', step === 'guided' ? '挑戰初階' : step === 'star1' ? '挑戰進階' : step === 'star2' ? '寫離堂題' : '看下一個挑戰', '這一步通過了。');
+  if (passed && !retake && (!tested || tested.ok)) return next('next-step', step === 'guided' ? '挑戰初階' : step === 'star1' ? '挑戰進階' : step === 'star2' ? '寫離堂題' : '繼續下一個', '這一步通過了。');
   if (tested && !tested.ok) return act('edit', '修改程式', '看紅色說明裡第一個不同的地方，改一處再執行。');
   if (failed) return failed;
   if (ran) return act('check', '驗證任務', '程式跑得動了。按「驗證任務」，用好幾組資料檢查對不對。');

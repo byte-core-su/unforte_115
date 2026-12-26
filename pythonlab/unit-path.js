@@ -1,4 +1,4 @@
-// 單元的固定順序：看懂 → 示範 → 引導 → 初階 → 進階 → 離堂。前一步完成才開下一步，前一單元完成才開下一單元。
+// 建議順序：看懂 → 示範 → 引導 → 初階 → 進階 → 離堂。單元、步驟和三星挑戰全部開放，這裡只決定「做到哪裡」和「建議接著做什麼」。
 import { earnedStars } from './progress.js';
 
 export const STEPS = [
@@ -14,6 +14,10 @@ export const UNITS = 12;
 export const stepOf = key => [...STEPS, CHALLENGE].find(step => step.key === key);
 const settledExit = exit => ['pass', 'care', 'later'].includes(exit?.status);
 const stars = (state, id) => earnedStars(state.completed?.[id]);
+// 全部開放以後，先做後面的單元，不能代表前面的離堂題寫過了。
+const OPENED_AT = Date.parse('2026-12-27T00:00:00+08:00');
+const orderedStar = (state, id) => stars(state, id) > 0 && Object.values(state.completed[id].levels).some(({ code, verified, achievedAt, verifiedAt }) =>
+  (verified === true && typeof code !== 'string') || new Date(achievedAt || verifiedAt || 0).getTime() < OPENED_AT);
 const record = (state, id) => state.steps?.[id] || {};
 
 export function stepDone(state, id, key) {
@@ -24,24 +28,16 @@ export function stepDone(state, id, key) {
   if (key === 'guided') return earned >= 1 || steps.guided === true;
   if (key === 'demo') return earned >= 1 || steps.guided === true || steps.demo?.changed === true;
   if (key === 'learn') return earned >= 1 || steps.learn === true || Boolean(steps.demo) || steps.guided === true;
-  // 舊紀錄和跨電腦同步沒有離堂資料：後面的單元已經有星星，就當作做過。
-  if (key === 'exit') return settledExit(steps.exit) || (earned >= 2 && Array.from({ length: UNITS - id }, (_, i) => id + 1 + i).some(later => stars(state, later) > 0));
+  // 依序開放時的舊紀錄和跨電腦同步沒有離堂資料：後面的單元已經有那時的星星，就當作做過。
+  if (key === 'exit') return settledExit(steps.exit) || (earned >= 2 && Array.from({ length: UNITS - id }, (_, i) => id + 1 + i).some(later => orderedStar(state, later)));
   return false;
 }
 export const unitDone = (state, id) => STEPS.every(step => stepDone(state, id, step.key));
-// 以前自由選單元時拿到的星星仍保留，所以有星星的單元維持開放。
-export const unitOpen = (state, id) => id === 1 || unitDone(state, id - 1) || stars(state, id) > 0;
 export const unitsDone = state => Array.from({ length: UNITS }, (_, i) => i + 1).filter(id => unitDone(state, id)).length;
-export function stepOpen(state, id, key) {
-  if (key === 'star3') return stepDone(state, id, key) || unitsDone(state) === UNITS;
-  if (!unitOpen(state, id)) return false;
-  const at = STEPS.findIndex(step => step.key === key);
-  return at >= 0 && (stepDone(state, id, key) || STEPS.slice(0, at).every(step => stepDone(state, id, step.key)));
-}
 export const nextStep = (state, id) => STEPS.find(step => !stepDone(state, id, step.key))?.key || null;
-// 首頁只給一個方向：先接著做還沒完成的單元，全部完成後才是進階挑戰。
-export function nextPlace(state) {
-  for (let id = 1; id <= UNITS; id++) if (!unitDone(state, id)) return { unit: id, step: nextStep(state, id) };
-  for (let id = 1; id <= UNITS; id++) if (!stepDone(state, id, 'star3')) return { unit: id, step: 'star3' };
-  return null;
+// 首頁和頁尾只給一個方向：從學生選的單元開始往後找還沒完成的，找到最後再回頭；全部完成後才建議進階挑戰。
+export function nextPlace(state, from = 1) {
+  const order = Array.from({ length: UNITS }, (_, i) => (from - 1 + i) % UNITS + 1);
+  const unfinished = order.find(id => !unitDone(state, id)), challenge = order.find(id => !stepDone(state, id, 'star3'));
+  return unfinished ? { unit: unfinished, step: nextStep(state, unfinished) } : challenge ? { unit: challenge, step: 'star3' } : null;
 }

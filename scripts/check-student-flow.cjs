@@ -586,7 +586,8 @@ async function codeGame(browser, tools) {
 }
 
 async function pythonLab(browser, tools) {
-  const { context } = await openContext(browser, tools.useAssets), { page, errors } = await openPage(context, `${tools.origin}pythonlab/index.html`);
+  const { context } = await openContext(browser, tools.useAssets);
+  let { page, errors } = await openPage(context, `${tools.origin}pythonlab/index.html`);
   try {
     const guide = () => page.evaluate(() => `${document.querySelector('#main-action')?.textContent}｜${document.querySelector('#guide-text')?.textContent}`);
     const go = async () => {
@@ -597,7 +598,30 @@ async function pythonLab(browser, tools) {
     const write = code => page.evaluate(code => { const field = document.querySelector('#code'); field.value = code; field.dispatchEvent(new Event('input', { bubbles: true })); }, code);
     const stars = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pythonlab-v1'))?.completed?.[1]?.levels || {}).length);
     await page.waitForTimeout(600);
-    await page.click('.hero .button');
+    // 新學生：12 個單元、每一步和三星挑戰都點得進去。
+    assert.equal(await page.locator('.lesson-card > a').count(), 12, 'Python Lab 還有單元沒開放');
+    await page.locator('.lesson-card > a').nth(11).click();
+    for (const step of ['demo', 'guided', 'star1', 'star2', 'exit', 'star3', 'learn']) {
+      await page.locator(`#unit-steps [data-step="${step}"]`).click();
+      await page.waitForFunction(step => location.hash === `#unit=12&step=${step}` && document.querySelector('#unit-steps [aria-current]')?.dataset.step === step, step, { timeout: 3000 }).catch(() => assert.fail(`第 12 單元的 ${step} 點不進去`));
+    }
+    // 先寫完離堂題：主要按鈕要帶回沒做的步驟，不能按了沒反應。
+    await page.evaluate(() => { location.hash = ''; });
+    await page.waitForSelector('.hero .button');
+    assert.match(await page.locator('.hero .button').innerText(), /第 12 單元/, '首頁沒有接著學生選的單元');
+    await page.close();
+    // 從首頁放好紀錄再進去；在 Python Lab 裡改，離開時會被它自己的存檔蓋掉。
+    ({ page, errors } = await openPage(context, `${tools.origin}index.html`));
+    await page.evaluate(() => {
+      localStorage.setItem('pythonlab-v1', JSON.stringify({ steps: { 5: { exit: { status: 'pass', text: '因為每次重複都會把數字加進總和' } } } }));
+      localStorage.setItem('unforte-last-active-v1', String(Date.now()));
+      sessionStorage.setItem('unforte-owner-ok', '1');
+    });
+    await page.goto(`${tools.origin}pythonlab/index.html#unit=5&step=exit`);
+    await page.waitForFunction(() => /回去做/.test(document.querySelector('#main-action')?.textContent || ''), null, { timeout: 4000 }).catch(async () => assert.fail(`先寫離堂題以後，沒有帶回沒做的步驟：${await guide()}`));
+    await page.click('#main-action');
+    await page.waitForFunction(() => location.hash === '#unit=5&step=learn', null, { timeout: 3000 });
+    await page.evaluate(() => { location.hash = 'unit=1&step=learn'; });
     await page.waitForTimeout(400);
     // 讀概念 → 預測 → 執行示範 → 逐行看。
     await go();
