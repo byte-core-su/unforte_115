@@ -1,0 +1,53 @@
+// 給老師看的文件要和系統的實際行為一致；改了流程卻忘了改教案時，這裡會擋下來。
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const CourseScenarios = require('../course-scenarios.js');
+
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const catalog = { window: {} };
+vm.runInNewContext(read('lesson-labels.js'), catalog);
+vm.runInNewContext(read('lesson-assessments.js'), catalog);
+const context = { location: { pathname: '/' }, document: undefined, console };
+context.window = { LessonLabels: catalog.window.LessonLabels, LessonAssessments: catalog.window.LessonAssessments, CourseScenarios, LessonRoute: { start() {} } };
+vm.createContext(context);
+for (const file of ['block-program-tasks.js', 'block-studio.js', 'block-program.js', 'lesson-routes.js']) vm.runInContext(read(file), context);
+const { LessonRoutes: routes } = context.window;
+const plans = { 7: read('LESSON_PLAN_GRADE_7.md'), 8: read('LESSON_PLAN_GRADE_8.md') };
+const unit = (grade, lesson) => plans[grade].split(/^### 第 \d 課.*$/m)[lesson].split(/^## /m)[0];
+const at = (page, anchor) => routes[page].findIndex(step => (step.anchors || []).some(item => (item.up || item) === anchor));
+
+test('teacher documents do not describe behaviour the site no longer has', () => {
+  const pages = ['README.md', 'LESSON_PLAN_GRADE_7.md', 'LESSON_PLAN_GRADE_8.md', 'CURRICULUM_ALIGNMENT.md', 'STUDENT_RECORDS.md', 'COURSE_CONTENT_ANALYSIS.md', 'teacher-resources.html', 'ai-setup.html', 'student-records.html', 'student-record-g7-05.html', 'curriculum-alignment.html', 'lesson-plan-grade-7.html', 'lesson-plan-grade-8.html', '1150700.html', 'pythonlab/README.md'];
+  const outdated = /重新整理會從第一步|不保存姓名|勾完這一步|可勾選完成標準|僅七年級第 1、2 課|依序開放、全部必做|都完成後，才?會?開放三星|不形成通關門檻|進階學生(再|建立)|選做自訂積木|頁末自訂積木呼叫順序|整行換成上面產生的那一行。<\/li>\s*<li>[^<]*const endpoint = ''/;
+  for (const page of pages) assert.doesNotMatch(read(page), outdated, page);
+});
+
+test('grade 7 custom blocks are something everyone tries but nobody is graded on', () => {
+  for (const lesson of [5, 6]) {
+    // 系統的積木實作要求建立函式，教案就要寫明全班都做、但不列入達標。
+    assert.ok(routes[`115070${lesson}.html`].some(step => /建立「.+」函式/.test(step.todo || '')), `第 ${lesson} 課`);
+    assert.match(unit(7, lesson), /自訂積木/);
+    assert.match(unit(7, lesson), /不列入(七年級)?達標/);
+  }
+  assert.match(read('CURRICULUM_ALIGNMENT.md'), /資 P-IV-4 .*七年級第 5、6 課為提前體驗，不列入達標/);
+});
+
+test('the plans describe activities in the order students meet them', () => {
+  assert.ok(at('1150706.html', '#curriculum-lab') < at('1150706.html', '#block-program'));
+  const six = unit(7, 6);
+  assert.ok(six.indexOf('資料分析活動') < six.indexOf('一鍵啟動'), '七年級第 6 課先分析資料，再排程式');
+  // 呼叫順序的排列活動不在學生路線，教案要寫明只在教師示範出現。
+  assert.equal(at('1150806.html', '#curriculum-lab'), -1);
+  assert.match(unit(8, 6), /只在教師示範/);
+});
+
+test('the AI setup page works whether or not an address is already filled in', () => {
+  const page = read('ai-setup.html');
+  assert.match(read('ai-review.js'), /^\s*const endpoint = '/m);
+  assert.match(page, /const endpoint =<\/code> 開頭的那一行/);
+  assert.match(page, /一定要換成自己的/);
+});

@@ -167,7 +167,7 @@ for (const grade of [7, 8]) {
   for (let lesson = 1; lesson <= 6; lesson++) assert.match(html, new RegExp(`<a href="#lesson-${lesson}">第 ${lesson} 課</a>`));
   assert.match(html, /<h2 id="section-4">評量方式<\/h2>/);
   assert.match(html, /4：能遷移與改良/);
-  assert.match(html, /網頁不保存姓名或成績/);
+  assert.match(html, /姓名和進度只存在學生自己的瀏覽器/);
   assert.match(html, /<div class="lesson-table-scroll"><table>/);
 
   const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]));
