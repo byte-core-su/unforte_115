@@ -4,7 +4,10 @@
     const $ = id => document.getElementById(id), groups = ['基礎', '程序', '迴圈', '除錯', '條件'];
     const actions = { forward: ['↑', '前進'], left: ['↶', '左轉'], right: ['↷', '右轉'], jump: ['⇧', '跳躍'], light: ['☀', '點燈'], p1: ['P1', '程序 1'], p2: ['P2', '程序 2'], ifgreen: ['◆?', '如果綠'], ifpurple: ['●?', '如果紫'] };
     const colorNames = { green: '綠色', purple: '紫色' };
+    const teacherView = window.TeacherDemo.isOn();
     let storage; try { storage = window.localStorage; } catch { storage = null; }
+    // 教師示範從空白開始，紀錄只留在這一頁，不會讀到或改到這臺電腦上學生的紀錄。
+    if (teacherView) { const memory = new Map(); storage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => { memory.set(key, value); } }; }
     const { guides, demos } = window.CodeGameGuides;
     const store = new window.CodeGameProgress.ProgressStore(storage, levels), renderer = new window.CodeGameRenderer.Renderer($('game-board'));
     function normalizeStudent(value) {
@@ -31,7 +34,6 @@
         cancelled: () => status('未放入圖卡，原指令仍保留。')
     });
     // 關卡列表可回看已開放的關卡，通過前一關才開啟下一關。
-    const teacherView = window.TeacherDemo.isOn();
     document.querySelector('.level-panel').hidden = !teacherView;
     document.body.classList.toggle('teacher-route', teacherView);
     function levelOpen(item) { const index = levels.indexOf(item); return teacherView || index <= 0 || Boolean(record.levels[levels[index - 1].id]?.completed) || Boolean(record.levels[item.id]?.completed) || record.opened.includes(item.id); }
@@ -48,7 +50,7 @@
     const openedWith = recordStamp(), reloadIfReplaced = () => { if (replaced || recordStamp() === openedWith) return; replaced = true; location.reload(); };
     window.addEventListener('storage', event => { if (event.key === 'unforte-progress-restored') reloadIfReplaced(); });
     window.addEventListener('pageshow', reloadIfReplaced); // 按瀏覽器的上一頁回來時
-    function save() { if (replaced) return; const ok = store.save(student, record); $('save-status').textContent = ok ? '進度儲存於此瀏覽器' : '無法儲存；請下載紀錄備份'; $('save-status').classList.toggle('error', !ok); window.dispatchEvent(new CustomEvent('codegame:progress', { detail: exportData() })); }
+    function save() { if (replaced) return; const ok = store.save(student, record); $('save-status').textContent = teacherView ? '示範中，不會存檔' : ok ? '進度儲存於此瀏覽器' : '無法儲存；請下載紀錄備份'; $('save-status').classList.toggle('error', !ok); window.dispatchEvent(new CustomEvent('codegame:progress', { detail: exportData() })); }
     function status(message, tone = '') { $('game-status').textContent = message; $('game-status').className = `game-status ${tone}`; }
     function stop() { clearTimeout(timeout); timeout = null; autoplay = false; $('run-program').textContent = machine?.status === 'running' ? '繼續執行' : '執行程式'; updateGuide(); }
     function reset(message = '拖曳或點選圖卡，排好後執行程式。') { machine = new Machine(level, entry().programs); stop(); renderer.set(level, machine.snapshot()); updateBoard(); renderPrograms(); status(message); updateGuide(); }
@@ -409,7 +411,7 @@
     $('download-certificate').addEventListener('click', () => paintCertificate().toBlob(blob => { if (blob) download(blob, `codegame-${safeName(student.studentId)}-certificate.png`); }, 'image/png'));
     if (teacherView) {
         const badge = document.createElement('div'); badge.className = 'teacher-demo-badge'; badge.setAttribute('role', 'status');
-        badge.innerHTML = '教師示範模式：全部開啟 <button type="button">結束示範</button>';
+        badge.innerHTML = '教師示範模式：不會存檔 <button type="button">結束示範</button>';
         badge.querySelector('button').addEventListener('click', window.TeacherDemo.end);
         document.body.append(badge);
     }

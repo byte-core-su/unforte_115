@@ -28,10 +28,12 @@ function readStoredState(key) {
   state.completed = migrateCompletion(state.completed);
   return state;
 }
+// 教師示範從空白開始，紀錄只留在這一頁，不會讀到或改到這臺電腦上學生的紀錄。
+const teacher = window.TeacherDemo.isOn();
 let state = emptyState();
 let canSave = true;
 let chromeSync = null;
-try {
+if (!teacher) try {
   if (localStorage.getItem('pythonlab-storage-mode') === 'chrome') storageKey = syncStorageKey;
   state = readStoredState(storageKey);
 } catch { canSave = false; }
@@ -53,19 +55,19 @@ let trace = null; // 逐行執行：{ steps, at, output, error, truncated, code 
 let traceTimer;
 const main = $('#main');
 const attempts = new Map(); // 每一步最近一次執行和驗證的結果
-const teacher = window.TeacherDemo.isOn();
 const pad = id => String(id).padStart(2, '0');
 
 /* ----- 進度與草稿 ----- */
+const saveText = () => teacher ? '示範中，不會存檔' : canSave ? '已自動儲存' : '無法自動儲存，請下載程式';
 let replaced = false; // 紀錄剛被進度檔取代：重新載入前不能再把舊的存回去
 function save() {
   if (replaced) return;
   learningClock.checkpoint();
-  try { localStorage.setItem(storageKey, JSON.stringify(state)); canSave = true; }
+  if (!teacher) try { localStorage.setItem(storageKey, JSON.stringify(state)); canSave = true; }
   catch { canSave = false; }
   if (canSave) chromeSync?.schedule(state);
   const label = $('#save-state');
-  if (label) label.textContent = canSave ? '已自動儲存' : '無法自動儲存，請下載程式';
+  if (label) label.textContent = saveText();
 }
 const steps = (id = currentLesson.id) => state.steps[id] ||= {};
 const isPractice = key => !['learn', 'exit'].includes(key);
@@ -471,7 +473,7 @@ function openCertificate(lesson) {
   certificateReturnFocus = document.activeElement;
   certificateLesson = lesson;
   let known = {};
-  try { known = JSON.parse(localStorage.getItem('unforte-student-v1')) || {}; } catch { /* 沒有登記過就留白。 */ }
+  if (!teacher) try { known = JSON.parse(localStorage.getItem('unforte-student-v1')) || {}; } catch { /* 沒有登記過就留白。 */ }
   const student = normalizeStudent(state.certificates[lesson.id] || (state.student?.name ? state.student : known));
   $('#certificate-class').value = student.className;
   $('#certificate-seat').value = student.seat;
@@ -571,7 +573,7 @@ function practicePage(lesson) {
   const title = activity.title.replace(/^(觀察|引導|初階|進階|終極)：/, '');
   return `<section class="unit-page unit-practice" data-view="task"><div class="view-tabs" role="group" aria-label="切換畫面"><button type="button" data-view-tab="task" aria-pressed="true">任務</button><button type="button" data-view-tab="code" aria-pressed="false">程式</button><button type="button" data-view-tab="result" aria-pressed="false">結果</button></div>
 <div class="unit-task" data-pane="task"><p class="eyebrow">${inRetake() ? '初階・換條件' : { demo: '示範・先看懂', guided: '引導・動手改', star1: '初階・一星', star2: '進階・二星', star3: '進階挑戰・三星' }[currentStep]}</p><h2>${escape(title)}</h2>${currentStep === 'demo' ? `<pre class="demo-code" aria-label="示範程式">${escape(activity.starter)}</pre>` : `<p class="task">${escape(activity.task)}</p>${inRetake() ? '<p class="retake-note">看過參考解答，所以多做這一題。完成就有一星。</p>' : ''}`}<ol id="task-list" class="task-list"></ol><div id="hints" class="hints"></div></div>
-<div class="unit-code" data-pane="code"><div id="editor" class="editor-panel"><div class="editor-toolbar"><span class="file-name">unit_${pad(lesson.id)}.py</span><span id="runtime-text" role="status"></span><span id="save-state">${canSave ? '已自動儲存' : '無法自動儲存，請下載程式'}</span></div><div class="editor-wrap"><div id="line-numbers" class="line-numbers" aria-hidden="true"></div><textarea id="code" class="code-editor" aria-label="程式區" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off">${escape(draft.code)}</textarea></div><div class="editor-actions"><button type="button" id="run" class="button primary">▶ 執行程式</button><button type="button" id="trace-run" class="button">逐行執行</button>${activity.tests.length ? '<button type="button" id="check" class="button blue">✓ 驗證任務</button>' : '<button type="button" id="check" hidden></button>'}<button type="button" id="stop" class="button" hidden>■ 停止</button><span class="editor-more"><button type="button" id="reset-code">還原</button><button type="button" id="download">下載 .py</button></span></div></div>
+<div class="unit-code" data-pane="code"><div id="editor" class="editor-panel"><div class="editor-toolbar"><span class="file-name">unit_${pad(lesson.id)}.py</span><span id="runtime-text" role="status"></span><span id="save-state">${saveText()}</span></div><div class="editor-wrap"><div id="line-numbers" class="line-numbers" aria-hidden="true"></div><textarea id="code" class="code-editor" aria-label="程式區" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off">${escape(draft.code)}</textarea></div><div class="editor-actions"><button type="button" id="run" class="button primary">▶ 執行程式</button><button type="button" id="trace-run" class="button">逐行執行</button>${activity.tests.length ? '<button type="button" id="check" class="button blue">✓ 驗證任務</button>' : '<button type="button" id="check" hidden></button>'}<button type="button" id="stop" class="button" hidden>■ 停止</button><span class="editor-more"><button type="button" id="reset-code">還原</button><button type="button" id="download">下載 .py</button></span></div></div>
 <div id="trace" class="trace" hidden><div class="trace-heading"><strong id="trace-title" role="status"></strong><span id="trace-where"></span></div><div class="trace-body"><ol id="trace-code" class="trace-code"></ol><div class="trace-side"><table><caption>變數現在的值</caption><tbody id="trace-vars"></tbody></table><p class="trace-out-title">目前的輸出</p><pre id="trace-output"></pre></div></div><div class="trace-actions"><button type="button" id="trace-prev" class="button">上一行</button><button type="button" id="trace-next" class="button primary">下一行</button><button type="button" id="trace-play" class="button">自動播放</button><button type="button" id="trace-close" class="button">關閉</button></div></div>
 <div class="input-panel" ${input ? '' : 'hidden'}><div class="input-heading"><label for="stdin">輸入資料：一行對應一次 input()</label><button type="button" id="use-input">放入範例</button></div><textarea id="stdin" rows="3" spellcheck="false">${escape(draft.input ?? activity.input)}</textarea></div></div>
 <div class="unit-result" data-pane="result"><h3>執行結果</h3><pre id="output" class="output" tabindex="-1" data-empty>執行後會顯示在這裡。</pre><div id="feedback" class="feedback" role="status" tabindex="-1" hidden></div></div></section>`;
@@ -806,7 +808,7 @@ function route() {
 window.addEventListener('hashchange', route);
 if (teacher) {
   const badge = document.createElement('div'); badge.className = 'teacher-demo-badge'; badge.setAttribute('role', 'status');
-  badge.innerHTML = '教師示範模式：全部開啟 <button type="button">結束示範</button>';
+  badge.innerHTML = '教師示範模式：不會存檔 <button type="button">結束示範</button>';
   badge.querySelector('button').addEventListener('click', window.TeacherDemo.end);
   document.body.append(badge);
 }
@@ -826,7 +828,7 @@ await new Promise(resolve => {
 {
   const script = document.createElement('script');
   script.src = new URL('../progress-file.js', import.meta.url).href;
-  script.onload = () => { $('#progress-file').hidden = !window.ProgressFile; };
+  script.onload = () => { $('#progress-file').hidden = teacher || !window.ProgressFile; };
   document.head.append(script);
 }
 const reloadProgress = () => { replaced = true; location.reload(); };
@@ -875,7 +877,8 @@ function localProgressAvailable() {
       .some(key => Object.keys(local[key]).length > 0);
   } catch { return false; }
 }
-chromeSync = mountChromeSync({ readState: snapshotState, replaceState: showSyncedState,
+if (teacher) for (const row of [$('#chrome-progress'), $('#reset-progress').closest('section')]) row.hidden = true; // 這些設定會動到學生的紀錄。
+else chromeSync = mountChromeSync({ readState: snapshotState, replaceState: showSyncedState,
   isSyncStorage: () => storageKey === syncStorageKey,
   localProgressAvailable,
   localAlreadyImported: () => state.localImported,

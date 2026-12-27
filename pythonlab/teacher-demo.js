@@ -24,7 +24,9 @@
     const url = new URL(location.href);
     url.searchParams.delete('teacher');
     if (showAll()) url.searchParams.delete('route');
-    location.replace(url.href);
+    // 網址有 # 時，location.replace 只會跳到同一頁的位置，不會重新載入。
+    history.replaceState(null, '', url.href);
+    location.reload();
   }
 
   function toggle() {

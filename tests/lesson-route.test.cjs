@@ -771,10 +771,11 @@ for (const file of ['lesson-route.js', 'course-home.js', 'codegame/lightbot.js',
   assert.match(read(file), /window\.TeacherDemo/);
 }
 const storage = new Map();
-let replaced;
+let replaced, reloads = 0;
 const demo = {
   window: {}, URL, URLSearchParams,
-  location: { search: '?example=empty&route=all', href: 'https://example.test/1150803.html?example=empty&route=all#energy-trace', replace(url) { replaced = url; } },
+  location: { search: '?example=empty&route=all', href: 'https://example.test/1150803.html?example=empty&route=all#energy-trace', reload() { reloads += 1; } },
+  history: { replaceState(state, title, url) { replaced = url; } },
   sessionStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
 };
 vm.runInNewContext(read('teacher-demo.js'), demo);
@@ -783,6 +784,7 @@ assert.equal(demo.window.TeacherDemo.showAll(), true);
 demo.window.TeacherDemo.end();
 assert.equal(storage.size, 0);
 assert.equal(replaced, 'https://example.test/1150803.html?example=empty#energy-trace');
+assert.equal(reloads, 1, '網址有 # 時，結束示範也要重新載入');
 for (const folder of ['codegame', 'pythonlab']) {
   assert.ok(read(`${folder}/teacher-demo.js`).endsWith(read('teacher-demo.js')));
   assert.match(read(`${folder}/index.html`), /src="teacher-demo\.js"/);

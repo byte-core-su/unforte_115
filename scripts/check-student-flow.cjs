@@ -1,7 +1,7 @@
 // 像新學生一樣把 12 課從入口走到完成證明，再試先上第二節、進度檔、換人使用、CodeGame 和 Python Lab。
 // 用法：npm run check:flow　手機：加上 -- --phone
-// 只跑幾項：npm run check:flow -- 1150703 second practice numbers codegame python
-// （second 是先上第二節、進度檔和換人使用；owner 是下一位沒按「換人使用」就打開；practice 是進階挑戰六種題型；numbers 是數字亂填）
+// 只跑幾項：npm run check:flow -- 1150703 second practice numbers codegame python demo
+// （second 是先上第二節、進度檔和換人使用；owner 是下一位沒按「換人使用」就打開；practice 是進階挑戰六種題型；numbers 是數字亂填；demo 是老師在學生電腦上示範）
 // 離堂題的 AI 判讀接到測試用的假後端，不會連到真的 Claude，也不花費額度。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -683,6 +683,69 @@ async function pythonLab(browser, tools) {
   } catch (error) { await capture(page, 'PythonLab', error); throw error; } finally { await context.close(); }
 }
 
+// 老師在學生的電腦上示範：做了什麼都不能存下來，也不能讀到或改到學生的紀錄。
+async function teacherDemo(browser, tools) {
+  const { context } = await openContext(browser, tools.useAssets);
+  const { page, errors } = await openPage(context, `${tools.origin}index.html`);
+  try {
+    const owner = { name: '陳小華', studentId: '110203', className: '702', source: '手動設定' };
+    await page.evaluate(owner => {
+      localStorage.setItem('codegame.student.v1', JSON.stringify(owner));
+      localStorage.setItem(`codegame.codehour.v1:${JSON.stringify([owner.className, owner.studentId])}`, JSON.stringify({ version: 1, currentLevel: '1-2', levels: {}, demos: [], opened: [] }));
+      localStorage.setItem('pythonlab-v1', JSON.stringify({ drafts: { '1-2': { code: 'print("學生的程式")', input: '' } } }));
+      localStorage.setItem('unforte-student-v1', JSON.stringify({ className: '702', seat: '3', name: '陳小華' }));
+      localStorage.setItem('unforte:lesson:v1:/1150705.html', JSON.stringify({ route: { current: 1, startAt: 1 }, note: '學生的紀錄' }));
+    }, owner);
+    const saved = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([key]) => key !== 'unforte:ai:v1').sort()));
+    const before = await saved();
+    const untouched = async place => assert.equal(await saved(), before, `示範${place}時改到了學生的紀錄`);
+    await page.goto(`${tools.origin}teacher-resources.html`);
+    await page.click('#teacher-demo-toggle');
+
+    await page.goto(`${tools.origin}1150705.html`);
+    await page.waitForSelector('.lesson-route__demo', { state: 'attached' });
+    const nodes = page.locator('.lesson-route__nodes button');
+    assert.ok(await nodes.count() > 4, '示範時不能直接跳到各步驟');
+    for (let index = 0; index < await nodes.count(); index++) { await nodes.nth(index).evaluate(node => node.click()); await page.waitForTimeout(120); }
+    await untouched('課程');
+
+    await page.goto(`${tools.origin}codegame/index.html`);
+    await page.waitForTimeout(400);
+    assert.doesNotMatch(await page.locator('body').innerText(), /陳小華/, 'CodeGame 示範時讀到學生的資料');
+    await page.evaluate(() => { document.querySelector('#run-speed').innerHTML = '<option value="30">快</option>'; window.LightbotLearning.setStudent({ name: '老師', studentId: 'T1', className: '示範' }); });
+    if (await page.locator('.slot[data-section=main][data-index="0"]').isHidden()) await page.locator('.level-panel button:visible').first().click();
+    while (await page.evaluate(() => document.querySelector('#demo-dialog').open)) { await page.click('#demo-next'); await page.waitForTimeout(120); }
+    await page.click('.slot[data-section=main][data-index="0"]');
+    for (const command of solutions['1-1'].main) await page.click(`#command-palette [data-command=${command}]`);
+    await page.click('#run-program');
+    await page.waitForFunction(() => document.querySelector('#total-complete').textContent.trim().startsWith('1 '), null, { timeout: 20000 }).catch(() => assert.fail('CodeGame 示範時不能過關'));
+    assert.match(await page.locator('#save-status').textContent(), /不會存檔/);
+    await untouched(' CodeGame ');
+
+    await page.goto(`${tools.origin}pythonlab/index.html#unit=1&step=guided`);
+    await page.waitForSelector('#code', { state: 'attached' });
+    assert.doesNotMatch(await page.inputValue('#code'), /學生的程式/, 'Python Lab 示範時讀到學生的程式');
+    await page.evaluate(() => { const field = document.querySelector('#code'); field.value = 'print("老師的示範")'; field.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('#unit-steps [data-step="star2"]').click();
+    await page.waitForTimeout(200);
+    await page.locator('#unit-steps [data-step="guided"]').click();
+    await page.waitForFunction(() => /老師的示範/.test(document.querySelector('#code')?.value || ''), null, { timeout: 3000 }).catch(() => assert.fail('Python Lab 示範時切換步驟，剛寫的程式不見了'));
+    assert.match(await page.locator('#save-state').textContent(), /不會存檔/);
+    assert.deepEqual(await page.evaluate(() => ['#progress-file', '#chrome-progress', '#reset-progress'].map(id => { document.querySelector('#settings-dialog').open || document.querySelector('#settings-dialog').showModal(); return document.querySelector(id).getClientRects().length; })), [0, 0, 0], '示範時還看得到會動到學生紀錄的設定');
+    await page.evaluate(() => document.querySelector('#settings-dialog').close());
+    await page.waitForTimeout(5500); // 計時每 5 秒存一次。
+    await untouched(' Python Lab ');
+
+    // 結束示範：接回學生自己的紀錄。
+    await page.locator('.teacher-demo-badge button').click();
+    await page.waitForFunction(() => !document.querySelector('.teacher-demo-badge') && document.querySelector('#unit-steps'));
+    const mine = page.getByRole('button', { name: '是我的，繼續' });
+    if (await mine.isVisible().catch(() => false)) await mine.click();
+    assert.match(await page.evaluate(() => localStorage.getItem('pythonlab-v1')), /學生的程式/, '結束示範後，學生的程式不見了');
+    clean({ errors });
+  } catch (error) { await capture(page, '教師示範', error); throw error; } finally { await context.close(); }
+}
+
 async function capture(page, name, error) {
   const image = path.join(folder, `${name}.png`);
   await page.screenshot({ path: image, timeout: 4000 }).then(() => { error.message += `\n截圖 ${image}`; }, () => {});
@@ -698,7 +761,7 @@ async function main() {
     await once(server, 'listening');
     const origin = `http://127.0.0.1:${server.address().port}/`, tools = { origin, useAssets: await loadLayoutAssets(origin) };
     const queue = [...lessons.map(lesson => [lesson, () => wholeLesson(browser, tools, lesson)]),
-      ['second', () => secondFirstThenMove(browser, tools)], ['owner', () => nextStudent(browser, tools)], ['practice', () => challenge(browser, tools)], ['numbers', () => carelessNumbers(browser, tools)], ['codegame', () => codeGame(browser, tools)], ['python', () => pythonLab(browser, tools)]]
+      ['second', () => secondFirstThenMove(browser, tools)], ['owner', () => nextStudent(browser, tools)], ['practice', () => challenge(browser, tools)], ['numbers', () => carelessNumbers(browser, tools)], ['codegame', () => codeGame(browser, tools)], ['python', () => pythonLab(browser, tools)], ['demo', () => teacherDemo(browser, tools)]]
       .filter(([name]) => !chosen.length || chosen.includes(name));
     if (!queue.length) throw Error('沒有這個檢查項目。');
     const work = async () => {
