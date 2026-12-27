@@ -51,3 +51,24 @@ test('the AI setup page works whether or not an address is already filled in', (
   assert.match(page, /const endpoint =<\/code> 開頭的那一行/);
   assert.match(page, /一定要換成自己的/);
 });
+
+test('the class guide on the teacher page names buttons that really exist', () => {
+  const page = read('teacher-resources.html');
+  const guide = page.match(/<section id="class-guide"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(guide);
+  assert.match(page, /<a href="#class-guide">上課操作<\/a>/);
+  assert.equal((guide.match(/<h3>/g) || []).length, 5, '上課前、開始上課、上課中、離堂任務、下課前');
+  const system = ['course-energy.js', 'progress-file.js', 'learning-guides.js', 'lesson-route.js', 'block-program.js', 'ai-review.js', 'adaptive-practice.js', 'teacher-resources.html'].map(read).join('\n').replace(guide, '');
+  const speech = new Set(['我以為會怎樣，實際怎樣']); // 學生要說的話，不是畫面上的字。
+  const names = [...guide.replace(/<[^>]+>/g, '').matchAll(/「([^」]+)」/g)].map(([, name]) => name).filter(name => !speech.has(name));
+  assert.ok(names.length > 15);
+  for (const name of names) assert.ok(system.includes(name), `系統裡找不到「${name}」`);
+  assert.match(guide, /unforte-progress/);
+});
+
+test('grade 8 lesson 3 collects the program every student has to build', () => {
+  assert.ok(at('1150803.html', '#block-program') > 0 || routes['1150803.html'].some(step => /總和與平均/.test(step.title)));
+  assert.ok(require('../modules/g8-03.json').evidence.some(item => /積木程式/.test(item)));
+  assert.match(unit(8, 3), /採證重點\*\*：學生組裝的加總與平均程式/);
+  assert.doesNotMatch(plans[7] + plans[8] + read('CURRICULUM_ALIGNMENT.md'), /頁末/);
+});

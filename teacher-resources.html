@@ -18,6 +18,7 @@
             <h1>教師備課</h1>
             <nav class="home-nav" aria-label="頁面導覽">
                 <a href="#course-map">課程地圖</a>
+                <a href="#class-guide">上課操作</a>
                 <a href="#grade-resources">教材下載</a>
                 <a href="#shared-resources">共用資源</a>
                 <a href="ai-setup.html">AI 設定</a>
@@ -108,7 +109,7 @@
                         <a href="1150802.html">教材</a>
                         <a href="student-record-g8-02.html">紀錄表</a>
                     </div></li>
-                    <li><a class="teacher-map__lesson" href="1150803.html"><span class="map-step-number">03</span><div><h4>清單統計：總和與平均</h4><p>累加 · 平均 · 空清單 · 建議 2 節</p><!-- map-evidence --><div class="map-evidence"><strong>必交項目</strong><ul class="evidence-list" role="list"><li>多筆、單筆、空清單三種案例的追蹤表，記下每輪累計值、總和、筆數和平均</li></ul></div><!-- /map-evidence --></div><span class="map-step-arrow" aria-hidden="true">↗</span></a><div class="teacher-map__links" role="group" aria-label="第 3 課資源">
+                    <li><a class="teacher-map__lesson" href="1150803.html"><span class="map-step-number">03</span><div><h4>清單統計：總和與平均</h4><p>累加 · 平均 · 空清單 · 建議 2 節</p><!-- map-evidence --><div class="map-evidence"><strong>必交項目</strong><ul class="evidence-list" role="list"><li>多筆、單筆、空清單三種案例的追蹤表，記下每輪累計值、總和、筆數和平均</li><li>一份計算總和與平均的積木程式</li></ul></div><!-- /map-evidence --></div><span class="map-step-arrow" aria-hidden="true">↗</span></a><div class="teacher-map__links" role="group" aria-label="第 3 課資源">
                         <a href="lesson-plan-grade-8.html#lesson-3">教案</a>
                         <a href="1150803.html">教材</a>
                         <a href="student-record-g8-03.html">紀錄表</a>
@@ -140,6 +141,74 @@
             </article>
         </section>
         <!-- /teacher-course-map -->
+
+        <section id="class-guide" class="teacher-prep__card class-guide" aria-labelledby="class-guide-title">
+            <h2 id="class-guide-title">上課操作</h2>
+            <p class="class-guide__lead">從上課前到下課，照順序做就可以。第一次使用時，先自己走完一課。</p>
+            <ol class="class-guide__steps">
+                <li>
+                    <h3>上課前</h3>
+                    <ul>
+                        <li>在自己的電腦按<a href="#teacher-demo">開啟教師示範模式</a>，把今天的課走一次。</li>
+                        <li>有用 AI 判讀時，準備好<strong>班級通行碼</strong>，也就是<a href="ai-setup.html#claude">設定時</a>自訂的 <code>CLASS_CODE</code>。</li>
+                        <li>電腦重開機會清除資料時，請學生帶隨身碟，或先確認能登入自己的雲端硬碟。</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>開始上課</h3>
+                    <ul>
+                        <li>學生從<a href="index.html">課程首頁</a>選年級，在課程總覽找到「我的闖關紀錄」。</li>
+                        <li>有進度檔的學生，先按<strong>「讀回進度檔」</strong>，選檔名開頭是 <code>unforte-progress</code> 的檔案，核對姓名後讀回。</li>
+                        <li>接著點今天的單元。有紀錄就接續上次的步驟；沒有紀錄時按「開始第一節」；要上第二節，先按「本步下一頁」，再按「開始第二節」。</li>
+                        <li>出現「這是你的紀錄嗎？」時，看清楚姓名。不是自己的，就按「不是我，換我使用」。</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>上課中</h3>
+                    <ul>
+                        <li>請學生看右下角：<strong>「現在要做」</strong>是這一刻要做的事，完成後才會變成<strong>「下一步」</strong>。</li>
+                        <li>積木排不出來時，按<strong>「給我一個提示」</strong>。提示分三層，一次看一層，不會直接說出答案。</li>
+                        <li>看完三層仍卡住，請學生說出「我以為會怎樣，實際怎樣」，再由老師示範。</li>
+                        <li>看提示和重試都不扣能量，可以放心多試。</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>離堂任務</h3>
+                    <ul>
+                        <li>填好空格，按「檢查答案」。</li>
+                        <li>有用 AI 判讀時，再用自己的話寫一句說明，輸入通行碼，按「請 AI 看看」。</li>
+                        <li>按<strong>「複製這段答案」</strong>，貼到班級平台並附上必交成果，再勾選「已到班級平台繳交」。</li>
+                        <li>網站無法得知學生是否真的繳交，請以班級平台為準。標示「待老師確認」的說明，要由老師看過。</li>
+                    </ul>
+                </li>
+                <li>
+                    <h3>下課前</h3>
+                    <ul>
+                        <li>回到課程總覽，按<strong>「下載進度檔」</strong>，填班級、座號和姓名。</li>
+                        <li>把檔案存到隨身碟或雲端硬碟，確認找得到再關機。</li>
+                    </ul>
+                    <p class="class-guide__warn"><strong>最重要的一步：</strong>電腦有還原卡時，沒有下載就關機，紀錄找不回來。</p>
+                </li>
+            </ol>
+            <h3 id="class-guide-trouble">遇到狀況時</h3>
+            <div class="class-guide__table" tabindex="0" role="region" aria-labelledby="class-guide-trouble">
+                <table>
+                    <thead><tr><th scope="col">看到的情況</th><th scope="col">怎麼處理</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">畫面上是別人的紀錄</th><td>到課程總覽按「換人使用」。不確定上一位有沒有存檔時，先按「先下載上一位的紀錄」，再清除。</td></tr>
+                        <tr><th scope="row">忘了下載，紀錄不見了</th><td>無法復原。老師確認學生上過第一節時，可以直接選「開始第二節」。</td></tr>
+                        <tr><th scope="row">第一節缺席</th><td>先選「開始第二節」跟上進度，完成後再按「補做第一節」。</td></tr>
+                        <tr><th scope="row">AI 忙碌，或次數用完</th><td>按「先往下做，交給老師看」就能繼續，不會卡住。老師再看學生貼到班級平台的說明。</td></tr>
+                        <tr><th scope="row">通行碼不對</th><td>檢查有沒有打錯字，大小寫不影響。AI 沒有回應的其他原因，見<a href="ai-setup.html#trouble">排除問題</a>。</td></tr>
+                        <tr><th scope="row">按鈕是灰色，按不下去</th><td>前面還有事沒做完。看右下角「現在要做」，不要先重新整理。</td></tr>
+                        <tr><th scope="row">切換視窗回來，題目換了</th><td>進階挑戰開了「專注作答模式」。需要查資料時先關閉，已達標的題型不受影響。</td></tr>
+                        <tr><th scope="row">Python Lab 不能執行</th><td>第一次執行要連網下載 Python。確認網路後，重新整理再試。</td></tr>
+                        <tr><th scope="row">在學生電腦上示範後，進度沒有存</th><td>示範模式還開著。按「結束示範」，再讓學生繼續做。</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="class-guide__note">示範 12 課時不會留下學習紀錄。CodeGame 和 Python Lab 在示範時仍會存檔，請用自己的電腦示範。</p>
+        </section>
 
         <section id="grade-resources" aria-labelledby="grade-resources-title">
             <h2 id="grade-resources-title" class="teacher-prep__heading">各年級教案與教材</h2>
