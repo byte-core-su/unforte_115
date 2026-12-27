@@ -506,6 +506,9 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
 .adaptive-practice h2 { margin: 0; color: var(--site-text); font-size: 1.2rem; font-weight: 800; }
 .adaptive-practice h3 { margin: 0 0 .3rem; color: #475569; font-size: .875rem; font-weight: 800; }
 .adaptive-practice p { line-height: 1.6; }
+.adaptive-practice p.adaptive-practice__extra { margin: 0 auto 0 0; padding: .15rem .8rem; border-radius: 999px; background: #15803d; color: #fff; font-size: .9rem; font-weight: 800; }
+.adaptive-practice .adaptive-practice__work :is(input, select)[aria-invalid][data-answer] { border: 2px solid #b91c1c; background: #fef2f2; }
+.adaptive-practice__open { color: #991b1b; font-size: .875rem; font-weight: 800; white-space: nowrap; }
 .adaptive-practice__status { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; font-size: .875rem; font-weight: 700; }
 .adaptive-practice__status li { padding: .1rem .7rem; border: 1px dashed #94a3b8; border-radius: 999px; color: #475569; }
 .adaptive-practice__status li[aria-current] { border: 1px solid var(--grade-primary); background: var(--grade-soft); color: var(--grade-primary); }
@@ -514,7 +517,7 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
 .adaptive-practice[data-pair] .adaptive-practice__work { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
 .adaptive-practice[data-pair] .adaptive-practice__programs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
 .adaptive-practice__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem 1rem; margin-block: .75rem; }
-.adaptive-practice :is(.adaptive-practice__exercise, .adaptive-practice__done, .adaptive-practice__toolbar, .practice-stage, button)[hidden] { display: none; }
+.adaptive-practice :is(.adaptive-practice__exercise, .adaptive-practice__extra, .adaptive-practice__status, .adaptive-practice__done, .adaptive-practice__toolbar, .practice-stage, button)[hidden] { display: none; }
 .adaptive-practice__toolbar p { margin: 0; }
 .adaptive-practice__levels, .adaptive-practice__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .adaptive-practice__actions { margin-block: .6rem; }

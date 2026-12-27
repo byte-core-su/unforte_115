@@ -204,6 +204,51 @@ test('comparing two programs explains what differs, on which data, and why each 
   });
 });
 
+test('working-backwards hints talk about what the blank really is', () => {
+  const expected = [[/^總和改變 .*第 __ 項/, /項次.*內容/], [/第 __ 項|^(第幾個|項次)設為 __$/, /項次/], [/^插入 __|^替換 .*為 __$/, /內容.*不是項次/], [/^重複直到 .*第 項次 項 ＝ __/, /內容.*不是項次/], [/^重複直到/, /什麼時候停/],
+    [/^重複 __/, /重複的次數/], [/[＋－×÷] __|__ [＋－×÷]/, /算式/], [/（.*__.*）/, /自訂積木/], [/^如果/, /條件/], [/設為 __$|^面向 __/, /一開始的值/], [/改變 __$|^(移動|右轉|左轉) __/, /每做一次/], [/^輸入/, /變數|門檻/]];
+  const met = new Set();
+  each((page, level, kind, where) => {
+    if (kind !== 'reverse') return;
+    const random = rng(79 + level);
+    for (let index = 0; index < 60; index++) {
+      const item = createQuestion(page, level, random, active, kind), cell = item.panels[0].cells.find(({ parts }) => parts.some(part => typeof part !== 'string'));
+      const line = cell.parts.map(part => typeof part === 'string' ? part : '__').join(''), rule = expected.findIndex(([pattern]) => pattern.test(line)), label = `${where}\n${line}\n${item.hints.join('\n')}`;
+      assert.ok(rule >= 0, label);
+      met.add(rule);
+      assert.match(item.hints[0], expected[rule][1], label);
+      // 加減乘除只在空格真的放進算式時才提。
+      assert.equal(/加的往回/.test(item.hints[0]), rule === 6, label);
+      // 試填的例子要跑得出結果；填項次的題目不能問「大一點還是小一點」的數。
+      assert.doesNotMatch(item.hints[2], /停不下來|「」|（空的）|才能計算|undefined|NaN/, label);
+      if (/項次/.test(item.hints[0]) && !/不是項次/.test(item.hints[0])) assert.doesNotMatch(item.hints[2], /要填大一點/, label);
+      const [answer] = item.solution.values;
+      if (Number(answer) >= 10 && !item.prompt.includes(answer)) for (const hint of item.hints.slice(0, 2)) assert.ok(!(hint.match(/\d+(\.\d+)?/g) || []).includes(answer), `${label}\n提示直接說出 ${answer}`);
+    }
+  });
+  assert.equal(met.size, expected.length, '每一種空格都要檢查到');
+});
+
+test('an unfinished answer says exactly which places are still open', () => {
+  let menus = 0, numbers = 0;
+  each((page, level, kind, where) => {
+    const random = rng(83 + level);
+    for (let index = 0; index < samples; index++) {
+      const item = createQuestion(page, level, random, active, kind);
+      if (item.input !== 'edit' || item.panels[0].move) continue;
+      const full = item.solution.values;
+      for (const slot of full.keys()) {
+        assert.deepEqual(item.check({ values: full.with(slot, '') }).open, [slot], where);
+        if (item.options[slot]) menus += 1;
+        else { numbers += 1; assert.deepEqual(item.check({ values: full.with(slot, '八') }).open, [slot], where); assert.deepEqual(item.check({ values: full.with(slot, '1.7') }).open, [slot], where); }
+      }
+      assert.deepEqual(item.check({ values: full.map(() => '') }).open, [...full.keys()], where);
+      assert.equal(item.check({ values: full }).open, undefined, where);
+    }
+  });
+  assert.ok(menus > 50 && numbers > 50);
+});
+
 test('hints come in three layers and never give the answer away', () => {
   each((page, level, kind, where) => {
     const random = rng(43 + level);

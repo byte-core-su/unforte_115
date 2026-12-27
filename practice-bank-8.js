@@ -187,7 +187,7 @@
         goal: p => `從第 1 項開始找到[[座號 ${p.seat}]]，把他從候選刪掉，說出他原本在[[第幾項]]`,
         ask: { text: '最後說出的項次', of: said },
         life: (p, r) => { const list = distinct(r, 6, 101, 160), seat = list[r.int(2, 5) - 1]; return { L: '取餐號碼', list, seat, story: `取餐號碼從前面排到後面。[[${seat} 號]]來取餐了，從第 1 個開始找到他，[[從清單刪掉]]，並說出他排在[[第幾個]]` }; },
-        hint: p => `${p.seat} 是清單裡的內容，項次是他排在第幾個，兩個不一樣。`, rule: '先一項一項找到他在第幾項，再用同一個項次刪除。' },
+        hint: '座號是清單裡的內容，項次是他排在第幾個，兩個不一樣。', rule: '先一項一項找到他在第幾項，再用同一個項次刪除。' },
       { id: 'until', level: 2, vars: () => ['項次'], lists: p => [p.L, p.done], watch: p => ['say', p.done],
         draw: r => { const n = r.int(6, 9); return { L: '候選', done: '已選', n, list: distinct(r, n, 1, 40), m: r.int(3, n - 2) }; },
         tests: p => seeds.map(seed => ({ seed, start: { [p.L]: p.list } })), given: p => `${p.L}有 [[${p.n} 項]]，${p.done}是空的。`,

@@ -85,7 +85,7 @@ test('answers stay on the page: nothing is sent, and only the results are saved'
   const source = ['practice-blocks.js', 'practice-bank-7.js', 'practice-bank-8.js', 'practice-questions.js', 'adaptive-practice.js'].map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
   assert.doesNotMatch(source, /localStorage|sessionStorage|fetch\(|XMLHttpRequest|sendBeacon|eval\(|new Function/);
   const [saved] = source.match(/write\('practice', \{[^}]+\}/), [now] = source.match(/const now = \{ kind: round[^}]+\}/);
-  assert.deepEqual(saved.match(/(\w+)(?=:|,| \}|\})/g).filter(word => word !== 'round'), ['level', 'level', 'done', 'done', 'recent', 'recent', 'seen', 'now']);
+  assert.deepEqual(saved.match(/(\w+)(?=:|,| \}|\})/g).filter(word => word !== 'round'), ['level', 'level', 'done', 'done', 'recent', 'recent', 'seen', 'now', 'cleared', 'extra']);
   assert.deepEqual(now.match(/\w+(?=:|, seed|, avoid|, wrong)/g).filter((word, at, all) => all.indexOf(word) === at), ['kind', 'seed', 'avoid', 'wrong', 'retry', 'resolved']);
 });
 

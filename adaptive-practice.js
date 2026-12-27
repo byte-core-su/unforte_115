@@ -105,6 +105,7 @@
    <div data-book-unit>
     <div class="adaptive-practice__head">
       <h2>進階挑戰：三種題型各過一關</h2>
+      <p class="adaptive-practice__extra" hidden></p>
       <ol class="adaptive-practice__status" aria-label="本輪達標的題型"></ol>
     </div>
     <div class="adaptive-practice__exercise">
@@ -126,10 +127,10 @@
       </div>
     </div>
    </div>
-    <p class="adaptive-practice__done" hidden>三種題型都達標，挑戰通過！可以按「下一步」繼續上課。</p>
+    <p class="adaptive-practice__done" hidden></p>
     <div class="adaptive-practice__toolbar" hidden>
-      <p>想再練習，選一個難度，會換新的題型：</p>
-      <div class="adaptive-practice__levels" role="group" aria-label="選擇難度，再挑戰一輪">
+      <p>想多練習，可以選一個難度加練，不影響本課達標：</p>
+      <div class="adaptive-practice__levels" role="group" aria-label="選擇加練的難度">
         ${labels.map((label, index) => `<button type="button" data-level="${index + 1}">${label}</button>`).join('')}
       </div>
     </div>
@@ -149,6 +150,7 @@
   const store = () => window.LessonRoute?.activity;
   const exercise = find('.adaptive-practice__exercise'), doneNote = find('.adaptive-practice__done');
   let round = newRound(), current, order, lastTry, seen = {}, seed = 0, avoid = '', stored = false;
+  let cleared = false, extra = false; // cleared：本課已達標；extra：正在加練，或剛完成加練
 
   const fields = () => [...section.querySelectorAll('[data-answer]')];
   // 用全形數字或全形負號輸入也算數；整塊積木的文字不能轉換。
@@ -158,15 +160,20 @@
     if (current.input === 'number') return typed(find('.practice-number input'));
     return find('[data-answer]:checked')?.value ?? '';
   }
-  // 只存難度、題型和出題種子，不存題目和作答內容。
+  // 只存難度、題型、出題種子和是否已達標，不存題目和作答內容。
   const save = () => {
     stored = true;
     const now = { kind: round.kind, seed, avoid, wrong: round.wrong, retry: round.retry, resolved: round.resolved };
-    store()?.write('practice', { level: round.level, done: round.done, recent: round.recent, seen, now });
+    store()?.write('practice', { level: round.level, done: round.done, recent: round.recent, seen, now, cleared, extra });
   };
 
   function showStatus() {
     const now = round.done.length;
+    find('.adaptive-practice__extra').hidden = !cleared;
+    find('.adaptive-practice__extra').textContent = extra ? `本課已達標｜加練 ${now}／${GOAL}` : '本課已達標';
+    status.setAttribute('aria-label', extra ? '加練完成的題型' : '本輪達標的題型');
+    status.hidden = cleared && extra && exercise.hidden;
+    doneNote.textContent = extra ? '這一輪加練完成！本課已經達標，可以按「下一步」繼續上課。' : '三種題型都達標，挑戰通過！可以按「下一步」繼續上課。';
     status.innerHTML = Array.from({ length: GOAL }, (_, index) => {
       const kind = round.done[index], active = index === now && !round.resolved || index === now && round.retry;
       return `<li${kind ? ' data-done' : active ? ' aria-current="step"' : ''}>${kind ? `✓ ${kinds[kind].name}` : active ? kinds[round.kind].name : `第 ${index + 1} 種`}</li>`;
@@ -191,6 +198,30 @@
     showQuestion(item);
     if (stored) save();
   }
+  // 選單要選積木，空格要填數字：依還沒完成的格子說明要做什麼。
+  const gaps = open => {
+    const menus = open.filter(slot => current.options[slot]).length, numbers = open.length - menus;
+    return [menus && `在 ${menus} 個選單裡選積木`, numbers && `在 ${numbers} 個空格填數字`].filter(Boolean).join('，並');
+  };
+  // 直接在還沒完成的格子旁邊標示，學生改了就拿掉。
+  function markOpen(targets, note) {
+    clearOpen();
+    for (const field of targets) {
+      field.setAttribute('aria-invalid', 'true');
+      const tip = document.createElement('span');
+      tip.className = 'adaptive-practice__open';
+      tip.textContent = note(field);
+      (field.nextElementSibling?.matches('.practice-block__full') ? field.nextElementSibling : field).after(tip);
+    }
+  }
+  function clearOpen(field) {
+    for (const item of field ? [field] : fields()) {
+      item.removeAttribute('aria-invalid');
+      item.parentElement.querySelectorAll('.adaptive-practice__open').forEach(tip => tip.remove());
+    }
+  }
+  for (const type of ['input', 'change']) section.addEventListener(type, event => { if (event.target.getAttribute?.('aria-invalid')) clearOpen(event.target); });
+
   function showQuestion(item) {
     const { kind } = round;
     current = item;
@@ -206,7 +237,7 @@
     check.textContent = checkLabels[item.input];
     check.disabled = check.hidden = false;
     next.hidden = true;
-    feedback.textContent = round.wrong ? '' : { edit: item.panels[0].move ? '移動積木，排好後按「執行檢查」。' : item.slots?.includes('') ? '填好空格，再按「執行檢查」。' : '先找出寫錯的積木，改好再按「執行檢查」。', pick: '點選寫錯的那一塊積木。', number: `想好答案再填，然後按「${checkLabels.number}」。`, choice: '選一個答案，再按「檢查答案」。' }[item.input];
+    feedback.textContent = round.wrong ? '' : { edit: item.panels[0].move ? '移動積木，排好後按「執行檢查」。' : item.slots?.includes('') ? `${gaps(item.slots.flatMap((value, slot) => value === '' ? [slot] : []))}，再按「執行檢查」。` : '先找出寫錯的積木，改好再按「執行檢查」。', pick: '點選寫錯的那一塊積木。', number: `想好答案再填，然後按「${checkLabels.number}」。`, choice: '選一個答案，再按「檢查答案」。' }[item.input];
     feedback.removeAttribute('data-result');
     if (round.wrong) showHint();
     showStage('現在的執行結果', item.start);
@@ -257,13 +288,23 @@
       // 手機上回饋可能在畫面下方：等分頁重新排好，再帶到眼前。
       requestAnimationFrame(() => requestAnimationFrame(() => window.LessonRoute?.showTask?.(feedback)));
     };
-    if (result.blank) { say(formatPrompt(result.whole ? '這裡要填[[整數]]，不能有小數。改好再檢查，這次不算答錯。' : current.input === 'edit' ? '還有空格沒填好。空格要填[[數字]]，可以是一位數、兩位數或更大的數；負數前面加「-」。' : current.input === 'number' ? '答案請填[[數字]]，可以是一位數、兩位數或更大的數；負數前面加「-」。' : '先選一個答案，再檢查。'), 'blank'); return; }
+    clearOpen();
+    if (result.blank) {
+      const open = current.input === 'edit' ? result.open.map(slot => find(`[data-slot="${slot}"]`)) : current.input === 'number' ? [find('.practice-number input')] : [];
+      const digits = '可以是一位數、兩位數或更大的數；負數前面加「-」。';
+      markOpen(open, field => field.tagName === 'SELECT' ? '← 還沒選' : result.whole ? '← 要填整數' : field.value.trim() ? '← 只能填數字' : '← 還沒填');
+      say(formatPrompt(result.whole ? '標示的地方要填[[整數]]，不能有小數。改好再檢查，這次不算答錯。'
+        : current.input === 'edit' ? `還有 [[${open.length} 個地方]]沒完成，已經標出來了：請${gaps(result.open)}。${result.open.every(slot => current.options[slot]) ? '' : `數字${digits}`}`
+        : current.input === 'number' ? `答案請填[[數字]]，${digits}` : current.input === 'pick' ? '還沒選。先點選[[寫錯的那一塊積木]]，再檢查。' : '還沒選。先[[選一個答案]]，再檢查。'), 'blank');
+      if (open[0]) requestAnimationFrame(() => requestAnimationFrame(() => window.LessonRoute?.showTask?.(open[0]))); // 帶到第一個還沒完成的地方
+      return;
+    }
     if (JSON.stringify(reply) === lastTry) { say(formatPrompt(current.input === 'edit' ? '程式[[還沒有改變]]。先改一個地方，再執行檢查。' : '答案和剛才一樣。先看提示，[[換一個答案]]再檢查。'), 'blank'); return; }
     lastTry = JSON.stringify(reply);
     round = grade(round, result.ok);
     if (result.ok) {
       const done = !round.retry;
-      say(`<strong>${done ? '第一次就答對，達標！' : '改對了！'}</strong> ${escapeHtml(current.explain(true))}${done ? passed(round) ? ' 三種題型都達標，挑戰通過！' : '' : ' 再做一題同題型的新題，第一次就答對才算達標。'}`, 'ok');
+      say(`<strong>${done ? extra ? '第一次就答對！' : '第一次就答對，達標！' : '改對了！'}</strong> ${escapeHtml(current.explain(true))}${done ? passed(round) ? extra ? ' 三種題型都答對，這一輪加練完成！' : ' 三種題型都達標，挑戰通過！' : '' : ` 再做一題同題型的新題，第一次就答對才算${extra ? '完成' : '達標'}。`}`, 'ok');
       showStage(current.sides ? '兩個程式的執行結果' : current.input === 'edit' && result.test > 1 ? `執行結果（${result.test} 組資料都通過）` : '執行結果', result.stage);
     } else if (round.resolved) {
       say(`<strong>一起看這一題怎麼做。</strong> ${escapeHtml(current.explain(false))} 看懂以後，再做一題同題型的新題。`, 'shown');
@@ -282,6 +323,7 @@
   next.addEventListener('click', () => { newQuestion(); window.LessonRoute?.showTask?.(find('.adaptive-practice__question')); });
 
   function finish() {
+    cleared = true;
     toolbar.hidden = false;
     section.setAttribute('data-lesson-activity', '');
   }
@@ -295,10 +337,12 @@
     const level = Number(event.target.dataset.level);
     if (![1, 2, 3].includes(level)) return;
     round = { ...newRound(level, round.done.length ? round.done : round.recent), kind: round.kind };
+    extra = true;
     toolbar.hidden = true;
     showDone(false);
     newQuestion();
     save();
+    window.LessonRoute?.showTask?.(find('.adaptive-practice__question')); // 難度按鈕在最下面，選好後帶回題目
   });
 
   const focusMode = createFocusMode({
@@ -336,10 +380,11 @@
     show(level, kind) { round = newRound(level); newQuestion(kind); },
     task() {
       if (!stored) save(); // 學生走到這一步，看到題目就先記下來，重新整理不會換掉
+      if (cleared) return null; // 已達標：頁尾只指向「下一步」，加練由學生自己決定
       if (round.resolved) return next.hidden ? null : { target: next, press: true, say: '看完說明，再做下一題。' };
       const say = round.wrong ? '看清楚提示，改一個地方，再檢查一次。' : says[current.kind];
       const all = fields(), reply = response(), blank = current.input === 'pick' || current.input === 'choice' ? reply === '' && all[0] : all.find(field => !field.value.trim());
-      if (blank) return { say, target: current.input === 'pick' ? programs.querySelector('ol') : blank.closest('.practice-choice') ? choices : blank, label: { pick: '點選寫錯的積木', choice: '選擇答案', number: '填寫答案', edit: '填好空格' }[current.input] };
+      if (blank) return { say, target: current.input === 'pick' ? programs.querySelector('ol') : blank.closest('.practice-choice') ? choices : blank, label: { pick: '點選寫錯的積木', choice: '選擇答案', number: '填寫答案', edit: blank.tagName === 'SELECT' ? '選一塊積木' : '填數字' }[current.input] };
       if (JSON.stringify(reply) === lastTry) return { say, target: current.input === 'edit' ? programs.querySelector('[data-answer], [data-move]:not(:disabled)') : current.input === 'pick' ? programs.querySelector('ol') : all[0].closest('.practice-choice') ? choices : all[0], label: current.input !== 'edit' ? '改選答案' : current.panels[0].move ? '移動積木' : '修改程式' };
       return { target: check, press: true, say };
     }
@@ -354,6 +399,13 @@
     round = back.round;
     seen = saved.seen && typeof saved.seen === 'object' ? saved.seen : {};
     stored = true;
+    extra = saved.extra === true;
+    // 加練到一半重新整理：本課仍然是已達標。
+    if (saved.cleared === true || store().finished?.('#adaptive-practice')) {
+      cleared = true;
+      section.setAttribute('data-lesson-activity', '');
+      if (!passed(round)) extra = true;
+    }
     if (passed(round)) { round = { ...round, resolved: true }; finish(); showDone(true); showStatus(); return; }
     const item = back.seed ? createQuestion(page, round.level, seeded(back.seed), undefined, round.kind, { avoid: [back.avoid].filter(Boolean) }) : null;
     if (!item) { newQuestion(); return; }

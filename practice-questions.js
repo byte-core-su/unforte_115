@@ -8,16 +8,33 @@
 
   // hands：學生要真的改程式或填參數，再執行驗證。每輪至少一題。
   const kinds = {
-    predict: { name: '結果預測', hint: '從第一塊積木開始，一塊一塊照順序做，把變數現在的值寫下來。' },
+    predict: { name: '結果預測', hint: '從第一塊積木開始，一塊一塊照順序做，每做一步就把現在的結果寫下來。' },
     debug: { name: '找出錯誤', hint: '把目標從頭唸一遍，每唸到一件事，就找出負責那件事的積木來對。' },
     fix: { name: '程式修正', hands: true, hint: '先比對「目標」和「現在的執行結果」差在哪裡，再找是哪一塊造成的。' },
-    reverse: { name: '逆向推理', hands: true, hint: '從結果往回推：把程式倒著走一遍，加的變成減，乘的變成除。' },
+    reverse: { name: '逆向推理', hands: true, hint: '先看目標，再從最後一塊積木往回想：空格要是多少，結果才會剛好一樣？' },
     transfer: { name: '情境遷移', hands: true, hint: '先在題目裡圈出數字和條件，再想每一個要放進哪一塊積木。' },
     compare: { name: '程式比較', hint: '分開看：先照程式 A 走一遍，再照程式 B 走一遍，各自和目標比。' }
   };
   // 各級會出現的題型。情境遷移和程式比較要先看懂一支程式才做得來，所以從標準級開始。
   const kindsByLevel = { 1: ['predict', 'debug', 'fix', 'reverse'], 2: Object.keys(kinds), 3: Object.keys(kinds) };
   const labels = ['基礎', '標準', '挑戰'];
+
+  // 逆向推理的第一層提示：看空格在積木裡負責什麼。填項次的題目和加減乘除無關，不能用同一句話。
+  const blankRoles = [
+    ['sumItem', /改變 .*第 __ 項/, '空格填的是[[項次]]，加進去的卻是那一項的[[內容]]，兩個不一樣。先想總和還差多少。'],
+    ['place', /^(插入|替換) .*第 __ 項/, '空格填的是[[項次]]，也就是要放在第幾個位置，不是清單的內容。先看目標讀的是哪一項，再想要放在哪裡。'],
+    ['index', /第 __ 項|^(第幾個|項次|位置)設為 __$/, '空格填的是[[項次]]，也就是排在第幾個，不是那一項的內容。先找到想要的那一個，再數它的位置；清單中途改變過，就用改變後的樣子數。'],
+    ['content', /^插入 __|^替換 .*為 __$/, '空格填的是要放進清單的[[內容]]，不是項次。想一想：目標看到的數，是從清單的哪一項讀出來的？'],
+    ['stopItem', /^重複直到 .*第 .+ 項 ＝ __$/, '空格填的是清單裡的[[內容]]，不是項次。先想程式停在哪一項，目標才會成立。'],
+    ['stop', /^重複直到/, '這一格決定[[什麼時候停]]。先想停下來的那一刻，條件左邊的數是多少。'],
+    ['condition', /^如果/, '這一格是[[條件的分界]]。先想哪些數要符合、哪些不要，結果才會和目標一樣。'],
+    ['times', /^重複 __ 次/, '這一格是[[重複的次數]]。先看每重複一次，結果會改變多少，再想要幾次才會到目標。'],
+    ['formula', /[＋－×÷] __|__ [＋－×÷]/, '這一格會放進[[算式]]一起算。先算出其他部分是多少，再從目標往回推：加的往回是減，乘的往回是除。'],
+    ['pass', /（.*__.*）/, '這個數會[[傳進自訂積木]]。先看自訂積木拿這個數做什麼，再從目標往回推。'],
+    ['each', /^(移動|右轉|左轉) __|改變 __$/, '這一格是[[每做一次改變多少]]。先看這塊積木一共做幾次，再想每次要多少才會到目標。'],
+    ['start', /設為 __$|^面向 __/, '這一格是[[一開始的值]]。先看後面的積木一共改變了多少，再從目標往回推。']
+  ];
+  const roleOf = text => blankRoles.find(([, pattern]) => pattern.test(text)) || ['other', null, undefined];
 
   const tools = random => {
     const int = (low, high) => low + Math.floor(random() * (high - low + 1));
@@ -188,11 +205,11 @@
         if (!mark.text && (goal === null || goal === undefined || goal === '') || near.some(number => reached(fill(number)))) continue;
         const lead = line.length - line.trimStart().length, slots = [''], source = line.trim();
         const cell = { ...plainCell(line), parts: [source.slice(0, mark.from - lead), { slot: 0 }, source.slice(mark.to - lead)].filter(part => part !== '') };
-        const guess = guessNear(Number(value), random), tried = program.execute(fill(guess));
+        const [role, , hint] = roleOf(`${source.slice(0, mark.from - lead)}__${source.slice(mark.to - lead)}`);
         return edit(program, {
           cells: cellsOf(right).with(mark.at, cell), code: fill(''), slots, reached, tests: mark.text ? tests : tests.slice(0, 1),
           prompt: `${given(program, tests[0])}${mark.text || `想讓[[${model.ask.text}是 ${show(goal)}]]`}，空格要填多少？`,
-          third: `先試一個數：如果填 ${guess}，結果是「${mark.text ? outcome(program, tried, { angles: false }) : tried.error || show(askOf(program, tried))}」，和目標差多少？[[要填大一點還是小一點]]？`,
+          hint, role, third: tryHint(program, { mark, role, goal, value: Number(value), line, fill }, random),
           told: `空格要填 ${value}。`, solution: { values: [value] }
         });
       }
@@ -263,6 +280,24 @@
   // 提示用的試填數：離答案有一點距離，學生要自己判斷方向和大小。
   const guessNear = (value, random) => { const away = 2 + Math.floor(random() * 2); return random() < .5 && value - away > 0 ? value - away : value + away; };
 
+  // 逆向推理的第三層提示：試填一個數給學生看。試的數要能正常執行，問法要符合空格的意思。
+  function tryHint(program, { mark, role, goal, value, line, fill }, random) {
+    const said = state => mark.text ? outcome(program, state, { angles: false }) : show(askOf(program, state) ?? ''), wanted = mark.text ? said(program.execute(program.right)) : show(goal);
+    if (role === 'stopItem') return `停下來的時候，${program.model.ask.text}要是 ${wanted}。對著清單數一數，那時候看到的是[[哪一項的內容]]？`;
+    // 轉角題：線畫出來看不出差多少，改算一共轉了幾度。
+    const turn = mark.text && /^\s*右轉/.test(line), times = mark.text && role === 'times' && program.right[mark.at + 1] && program.right.find(row => /^\s*右轉 \d/.test(row));
+    const count = turn && program.right.slice(0, mark.at).findLast(row => /^\s*重複 \d+ 次/.test(row));
+    const first = guessNear(value, random), away = first > value ? 1 : -1, tries = [first, value - 2 * away, value - 3 * away, value + 3 * away, value + 2 * away, value - 4 * away, value - away, value + away].filter(number => number > 0);
+    if (count || times) { const degrees = Number((turn ? count : times).match(/\d+/)[0]) * tries[0]; return `先試一個數：如果填 ${tries[0]}，一共會轉 ${show(degrees)} 度，比轉一圈的 360 度[[多還是少]]？`; }
+    const works = number => { const state = program.execute(fill(number)), text = said(state); return !state.error && text !== '' && !/（空的）/.test(text) && text !== wanted; };
+    const guess = tries.find(works);
+    if (guess === undefined) return ['index', 'place'].includes(role) ? '從第 1 項開始，一項一項念出[[項次和內容]]，念到想要的那一個就停。' : '從最小的數開始，[[一個一個試走]]，把每次的結果寫下來和目標比。';
+    const result = `先試一個${['index', 'place', 'sumItem'].includes(role) ? '位置' : '數'}：如果填 ${guess}，結果是「${said(program.execute(fill(guess)))}」，`;
+    if (['index', 'place'].includes(role)) return `${result}不是目標。要的位置在它的[[前面還是後面]]？`;
+    if (role === 'sumItem') return `${result}和目標差多少？要換成內容[[大一點還是小一點]]的那一項？`;
+    return `${result}${mark.text ? '和目標比一比，' : '和目標差多少？'}[[要填大一點還是小一點]]？`;
+  }
+
   // 逆向推理的另一種：程式不變，推回「要輸入多少」。least 代表要找剛好能達成的最小值。
   function reverseInput(program, { at, label, least }, random) {
     const { model, p, right, tests } = program, answers = tests[0].answers;
@@ -276,7 +311,7 @@
     return edit(program, {
       cells: [{ category: 'sensing', depth: 0, parts: [`輸入${label}`, { slot: 0 }] }, ...cellsOf(right)], code: null, slots: [''], feed: values => feed(Number(values[0])), extra: 1,
       reached: (_, given) => reached(Number(given[0].answers[at])),
-      hint: least ? '先找出門檻，再想[[剛好達到]]門檻的是哪一個數。' : undefined,
+      hint: least ? '先找出門檻，再想[[剛好達到]]門檻的是哪一個數。' : '輸入的數會[[存進變數]]。先找出哪幾塊積木用到它，再從目標往回推。',
       prompt: `${others}想讓[[${model.ask.text}是「${show(goal)}」]]，${label}${least ? '[[最少]]' : ''}要輸入多少？`,
       third: least ? `先試兩個數：輸入 ${value + 3} 是「${show(valueOf(value + 3))}」，輸入 ${Math.max(0, value - 3)} 是「${show(valueOf(Math.max(0, value - 3)))}」。[[剛好變成「${show(goal)}」]]的是哪一個數？`
         : `先試一個數：如果輸入 ${guess}，結果是「${show(valueOf(guess))}」，和目標差多少？[[要大一點還是小一點]]？`,
@@ -331,8 +366,12 @@
       check(response) {
         if (item.input === 'edit') {
           const values = response.values.map(value => String(value ?? '').trim());
-          if (values.some((value, slot) => value === '' || !item.options[slot] && !/^-?\d+(\.\d+)?$/.test(value))) return { blank: true };
-          if (values.some((value, slot) => !item.options[slot] && fraction(value, slot))) return { blank: true, whole: true };
+          // open：還沒完成的是哪幾格，畫面才能直接標出來。
+          const slotsWhere = test => values.flatMap((value, slot) => test(value, slot) ? [slot] : []);
+          const open = slotsWhere((value, slot) => value === '' || !item.options[slot] && !/^-?\d+(\.\d+)?$/.test(value));
+          if (open.length) return { blank: true, open };
+          const broken = slotsWhere((value, slot) => !item.options[slot] && fraction(value, slot));
+          if (broken.length) return { blank: true, whole: true, open: broken };
           const code = item.assemble({ ...response, values }), feed = item.feed(values), ok = item.passes(code, feed);
           const at = ok ? 0 : Math.max(0, feed.length < 2 ? 0 : feed.findIndex((test, index) => !same(program.result(program.execute(code, test)), program.wanted[index])));
           const test = feed[at], state = program.execute(code, test);

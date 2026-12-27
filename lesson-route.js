@@ -168,6 +168,14 @@
       if (demo) return undefined;
       try { return JSON.parse(localStorage.getItem(lessonKey()))?.activities?.[name]; } catch { return undefined; }
     },
+    // 學生是不是已經走過這個活動所在的步驟。
+    finished(anchor) {
+      if (demo) return false;
+      try {
+        const record = JSON.parse(localStorage.getItem(lessonKey())), at = JSON.parse(record.version).findIndex(([, anchors]) => anchors?.includes(anchor));
+        return at >= 0 && record.current > at;
+      } catch { return false; }
+    },
     write(name, value) {
       if (demo || replaced) return;
       try {

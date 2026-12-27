@@ -527,6 +527,39 @@ async function hintsAndRecords(context, tools) {
     await page.locator('#adaptive-practice [data-level]').nth(1).click();
     assert.equal(await page.locator('.adaptive-practice__question').isVisible(), true, '再挑戰一輪沒有出題');
     assert.ok(!(await practice.look(page)).resolved, '再挑戰一輪的題目不能作答');
+    // 加練：本課仍是已達標，頁尾只指向「下一步」；重新整理、做到一半都一樣。
+    const extra = async (count, when) => {
+      assert.match(await page.locator('.adaptive-practice__extra').innerText(), new RegExp(`本課已達標｜加練 ${count}／3`), `${when}：沒有說明本課已達標`);
+      assert.equal(await page.locator('#adaptive-practice[data-lesson-activity]').count(), 1, `${when}：達標紀錄被加練蓋掉了`);
+      assert.equal(await page.locator(done).isEnabled(), true, `${when}：加練時不能按下一步`);
+    };
+    await extra(0, '開始加練');
+    await practice.answerRest({ page, until: 1 });
+    await extra(1, '加練一題');
+    await page.reload();
+    await page.waitForTimeout(700);
+    await extra(1, '加練到一半重新整理');
+    assert.equal(await page.locator('.adaptive-practice__question').isVisible(), true, '加練到一半重新整理，題目不見了');
+    await practice.answerRest({ page });
+    await extra(3, '加練完成');
+    await page.reload();
+    await page.waitForTimeout(700);
+    await extra(3, '加練完成後重新整理');
+    // 還沒完成的地方要直接標出來：選單說要選積木，空格說要填數字。
+    for (const [level, kind] of [[2, 'transfer'], [1, 'reverse'], [1, 'predict']]) {
+      await page.evaluate(([level, kind]) => AdaptivePractice.show(level, kind), [level, kind]);
+      await page.evaluate(() => { document.querySelector('.adaptive-practice__exercise').hidden = false; });
+      await check.click();
+      const open = await page.evaluate(() => ({
+        fields: [...document.querySelectorAll('#adaptive-practice [data-answer]')].map(field => [field.tagName, field.getAttribute('aria-invalid'), field.parentElement.querySelector('.adaptive-practice__open')?.textContent]),
+        text: document.querySelector('.adaptive-practice__feedback').textContent, result: document.querySelector('.adaptive-practice__feedback').dataset.result }));
+      const menus = open.fields.filter(([tag]) => tag === 'SELECT').length;
+      assert.ok(open.result === 'blank' && open.fields.length && open.fields.every(([tag, marked, tip]) => marked === 'true' && tip === (tag === 'SELECT' ? '← 還沒選' : '← 還沒填')), `${kind} 沒有標出還沒完成的地方：${JSON.stringify(open)}`);
+      assert.equal(/選單/.test(open.text), menus > 0, `${kind} 的說明和欄位不符：${open.text}`);
+      assert.equal(/數字/.test(open.text), menus < open.fields.length, `${kind} 的說明和欄位不符：${open.text}`);
+      await practice.fill(page, await practice.look(page), false);
+      assert.equal(await page.locator('.adaptive-practice__open').count(), 0, '填好以後，標示沒有拿掉');
+    }
     assert.equal(await page.evaluate(text => localStorage.getItem(`unforte:lesson:v1:${location.pathname}`).includes(text), state.prompt.slice(0, 12)), false, '題目和作答內容不該存下來');
     clean({ errors });
   } catch (error) { await capture(page, '進階挑戰', error); throw error; }

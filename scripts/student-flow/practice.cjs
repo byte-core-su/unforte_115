@@ -64,12 +64,12 @@ async function enter(page, state, wrong, turn = 0) {
 }
 
 // 做完一輪。slip：第一題故意答錯一次，確認提示、改對、同題型的新題都照順序出現。
-async function answer({ page }, { slip = false, rest = false } = {}) {
+async function answer({ page }, { slip = false, rest = false, until = 3 } = {}) {
   const kinds = [], before = rest ? (await look(page)).done.length : 0;
   let hands = 0, retry = '';
   for (let turn = 0; turn < 12; turn++) {
     let state = await look(page);
-    if (state.passed) break;
+    if (state.done.length >= until) break;
     if (state.resolved) { await page.locator('#adaptive-practice .adaptive-practice__next').click(); await page.waitForTimeout(60); state = await look(page); }
     const check = page.locator('#adaptive-practice .adaptive-practice__check'), where = state.label;
     if (retry) assert.equal(state.kind, retry, `${where}：改對以後應該再做同題型的新題`);
@@ -91,18 +91,18 @@ async function answer({ page }, { slip = false, rest = false } = {}) {
     await fill(page, state, false);
     await check.click();
     const result = await look(page);
-    assert.match(result.feedback, /第一次就答對，達標/, `${where}：正確答案沒有通過\\n${state.prompt}\\n${JSON.stringify(state.solution)}\\n${result.feedback}`);
+    assert.match(result.feedback, /第一次就答對/, `${where}：正確答案沒有通過\\n${state.prompt}\\n${JSON.stringify(state.solution)}\\n${result.feedback}`);
     if (state.kind !== 'compare') assert.ok(result.stage, `${where}：看不到執行結果`);
     kinds.push(state.kind);
     hands += state.hands ? 1 : 0;
     retry = '';
     assert.equal(result.done.length, before + kinds.length, `${where}：達標紀錄不對`);
   }
-  const { passed } = await look(page);
-  assert.ok(passed && before + kinds.length === 3, `進階挑戰沒有通過：${kinds}`);
-  if (!before) assert.ok(hands > 0, `這一輪沒有動手題：${kinds}`);
+  const { passed, done } = await look(page);
+  assert.ok((passed || until < 3) && done.length === until && before + kinds.length === until, `進階挑戰沒有通過：${kinds}`);
+  if (!before && until === 3) assert.ok(hands > 0, `這一輪沒有動手題：${kinds}`);
   return kinds;
 }
 // 接著做完這一輪剩下的題型。
-const answerRest = tools => answer(tools, { rest: true });
+const answerRest = ({ page, until }) => answer({ page }, { rest: true, until });
 module.exports = { spy, look, fill, answer, answerRest };
