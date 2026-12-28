@@ -375,6 +375,7 @@ async function nextStudent(browser, tools) {
     await page.waitForTimeout(200);
     assert.equal(await open(page).isVisible(), true, '按 Esc 就能跳過確認');
     await page.click('.progress-dialog button[value="ok"]');
+    await open(page).waitFor({ state: 'detached' }); // 對話框關好，才會記下已經確認過
     await page.reload();
     await page.waitForTimeout(300);
     assert.equal(await open(page).count(), 0, '確認過還一直問');
@@ -700,7 +701,8 @@ async function teacherDemo(browser, tools) {
     const before = await saved();
     const untouched = async place => assert.equal(await saved(), before, `示範${place}時改到了學生的紀錄`);
     await page.goto(`${tools.origin}teacher-resources.html`);
-    await page.click('#teacher-demo-toggle');
+    await page.click('#class-guide [data-demo-toggle]');
+    assert.ok(await page.locator('[data-demo-state]').isVisible(), '開啟示範以後，畫面沒有說明目前是示範中');
 
     await page.goto(`${tools.origin}1150705.html`);
     await page.waitForSelector('.lesson-route__demo', { state: 'attached' });

@@ -8,16 +8,19 @@ if (!document.querySelector('#teacher-resources') && /^#(?:teacher-resources|gra
   location.replace(`teacher-resources.html${location.search}${location.hash}`);
 }
 
-const demoToggle = document.querySelector('#teacher-demo-toggle');
+const demoToggles = document.querySelectorAll('[data-demo-toggle]');
 const teacher = window.TeacherDemo;
 function renderDemo() {
   const on = teacher.isOn();
-  demoToggle.setAttribute('aria-pressed', String(on));
-  demoToggle.textContent = on ? '結束教師示範模式' : '開啟教師示範模式';
-  demoToggle.classList.toggle('is-on', on);
+  for (const button of demoToggles) {
+    button.setAttribute('aria-pressed', String(on));
+    button.textContent = on ? '結束教師示範模式' : '開啟教師示範模式';
+    button.classList.toggle('is-on', on);
+  }
+  document.querySelectorAll('[data-demo-state]').forEach(note => { note.hidden = !on; });
 }
-if (demoToggle && teacher) {
-  demoToggle.addEventListener('click', () => {
+if (demoToggles.length && teacher) {
+  for (const button of demoToggles) button.addEventListener('click', () => {
     teacher.toggle();
     renderDemo();
   });

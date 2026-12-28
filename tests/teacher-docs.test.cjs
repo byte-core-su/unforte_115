@@ -58,7 +58,7 @@ test('the class guide on the teacher page names buttons that really exist', () =
   assert.ok(guide);
   assert.match(page, /<a href="#class-guide">上課操作<\/a>/);
   assert.equal((guide.match(/<h3>/g) || []).length, 5, '上課前、開始上課、上課中、離堂任務、下課前');
-  const system = ['course-energy.js', 'progress-file.js', 'learning-guides.js', 'lesson-route.js', 'block-program.js', 'ai-review.js', 'adaptive-practice.js', 'teacher-resources.html'].map(read).join('\n').replace(guide, '');
+  const system = ['course-energy.js', 'progress-file.js', 'learning-guides.js', 'lesson-route.js', 'block-program.js', 'ai-review.js', 'adaptive-practice.js', 'lesson-proofs.js', 'pythonlab/app.js', 'scripts/build-lesson-plans.cjs', 'teacher-resources.html'].map(read).join('\n').replace(guide, '');
   const speech = new Set(['我以為會怎樣，實際怎樣']); // 學生要說的話，不是畫面上的字。
   const names = [...guide.replace(/<[^>]+>/g, '').matchAll(/「([^」]+)」/g)].map(([, name]) => name).filter(name => !speech.has(name));
   assert.ok(names.length > 15);
@@ -71,4 +71,29 @@ test('grade 8 lesson 3 collects the program every student has to build', () => {
   assert.ok(require('../modules/g8-03.json').evidence.some(item => /積木程式/.test(item)));
   assert.match(unit(8, 3), /採證重點\*\*：學生組裝的加總與平均程式/);
   assert.doesNotMatch(plans[7] + plans[8] + read('CURRICULUM_ALIGNMENT.md'), /頁末/);
+});
+
+test('the teacher page explains the homework, the demo switch, both sessions and what to keep', () => {
+  const page = read('teacher-resources.html');
+  const guide = page.match(/<section id="class-guide"[\s\S]*?<\/section>/)[0];
+  assert.match(guide, /複製本課紀錄與要求/);
+  assert.match(guide, /<button[^>]*data-demo-toggle[^>]*>開啟教師示範模式<\/button>/, '說明裡就能直接開啟示範');
+  assert.doesNotMatch(guide, /<a href="#teacher-demo">/, '不能只捲到頁尾');
+  assert.match(guide, /合併兩節完成證明/);
+  assert.match(page, /試了 3 次仍沒通過/);
+  // 直接上第二節時，大多數課先複習流程圖；說明列出的兩課要和路線一致。
+  const second = lesson => routes[`${lesson}.html`].find(step => step.period === 2);
+  assert.match(second('1150701').title, /資訊使用判斷/);
+  assert.match(second('1150803').title, /能源加總模擬器/);
+  // 選單寫「教材」就要真的有檔案可以下載。
+  const files = [...page.matchAll(/href="([^"]+)" download/g)].map(match => match[1]);
+  assert.deepEqual(files, ['11507.zip', '11508.zip', '1150806-demo.sb3']);
+  for (const file of files) assert.ok(fs.existsSync(path.join(root, file)), file);
+});
+
+test('students do not meet the teacher link in the homepage header', () => {
+  const home = read('index.html');
+  assert.doesNotMatch(home.match(/<header[\s\S]*?<\/header>/)[0], /teacher-resources/);
+  assert.match(home.match(/<footer[\s\S]*?<\/footer>/)[0], /href="teacher-resources\.html"/);
+  assert.doesNotMatch(read('README.md'), /每個單元頁上方有「教師備課/);
 });

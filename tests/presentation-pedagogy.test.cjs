@@ -67,6 +67,11 @@ test('teacher package revision preserves slide count and audited task counts', (
   assert.match(visible(6), /45 項/);
 });
 
+test('the deck says it is a dated version, so its older descriptions are not taken as current', () => {
+  assert.match(visible(1), /2026\/11\/10 分享版。課程後來有調整/);
+  assert.match(article(1), /不列入達標/);
+});
+
 test('package resources, classroom use and assessment examples support teacher adoption', () => {
   for (const resource of ['課程總覽', '逐課教案', '互動教材', '積木程式模擬器', '學習紀錄', '評量規準']) {
     assert.ok(visible(2).includes(resource), resource);
@@ -101,6 +106,6 @@ test('presentation links reach current local teaching pages and visible example 
       if (id === 'block-program') assert.match(source, /'block-program': config\.program/);
       else assert.ok(source.includes(`.id = '${id}'`));
     } else assert.ok(html.includes(`id="${id}"`), href);
-    if (['adaptive-practice', 'energy-trace', 'polygon-simulator', 'block-program'].includes(id)) assert.equal(url.searchParams.get('route'), 'all', href);
+    if (['learning-guide', 'adaptive-practice', 'energy-trace', 'polygon-simulator', 'block-program'].includes(id)) assert.equal(url.searchParams.get('route'), 'all', href);
   }
 });

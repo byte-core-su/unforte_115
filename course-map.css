@@ -211,6 +211,9 @@
 
 .teacher-prep__links a:hover { text-decoration-thickness: 2px; }
 
+.teacher-prep__extra { margin-top: 1rem; }
+.site-home .teacher-prep__extra p { color: var(--muted); font-size: .95rem; }
+
 .class-guide__lead,
 .site-home .class-guide__note { color: var(--muted); }
 .class-guide__steps {
@@ -236,6 +239,9 @@
 .class-guide th { line-height: 1.65; }
 .class-guide a { color: var(--g7); font-weight: 700; }
 .class-guide code { overflow-wrap: anywhere; }
+.class-guide__demo .demo-toggle { display: block; margin-top: .4rem; }
+.class-guide__demo-state { display: block; margin-top: .35rem; color: #92400e; font-weight: 700; }
+.class-guide__demo-state[hidden] { display: none; }
 .site-home .class-guide__warn { margin-top: .75rem; padding: .6rem .8rem; border-left: 4px solid #b45309; border-radius: .4rem; background: #fff8e1; color: #7c2d12; }
 @media (min-width: 1100px) {
   .class-guide__steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
