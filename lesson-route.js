@@ -1465,7 +1465,7 @@
           <span class="lesson-route__count">${viewing !== null ? '回看步驟' : current === 0 ? '起點' : `第 ${current}／${steps.length - 1} 步${stageLabel(step, '・')}`}</span>${demo ? '<span class="lesson-route__teacher">教師示範</span>' : ''}
           <h2 class="lesson-route__title" tabindex="-1">${escapeHtml(part?.title || step.title)}${step.optional ? '<span class="lesson-route__tag">選做</span>' : ''}</h2>
         </div>
-        ${demo ? `<div class="lesson-route__demo"><span>教師示範模式，可直接選取上方步驟。</span><button type="button" data-action="show-all">${showAll ? '恢復逐步路線' : '全部展開'}</button><button type="button" data-action="end-demo">結束示範</button></div>` : ''}
+        ${demo ? `<div class="lesson-route__demo"><span>教師示範模式，可直接選取上方步驟。</span><button type="button" data-action="show-all">${showAll ? '恢復逐步路線' : '全部展開'}</button><button type="button" data-action="end-demo">結束示範</button><a href="teacher-resources.html">回教師備課</a></div>` : ''}
         <div class="lesson-route__body">
           ${before ? questionBox(before, '操作前先在心裡猜') : ''}
           <p class="lesson-route__todo"><b>要做什麼</b>${formatInstruction(todo || '')}</p>

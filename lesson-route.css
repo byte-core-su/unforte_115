@@ -621,21 +621,31 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
   white-space: nowrap;
 }
 
+/* 固定在畫面最下方，一進教材就看得出是示範模式。 */
 .lesson-route__demo {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .4rem .6rem;
-  border-top: 1px dashed #f59e0b;
+  border-top: 2px solid #f59e0b;
   background: #fffbeb;
-  padding: .45rem 1rem;
+  padding: .55rem max(1rem, calc((100vw - 72rem) / 2));
   color: #92400e;
   font-size: .85rem;
   font-weight: 700;
 }
 
 .lesson-route__demo span { flex: 1 1 16rem; }
+body:has(.lesson-route__demo) { padding-bottom: 4rem; }
+@media (max-width: 640px) { body:has(.lesson-route__demo) { padding-bottom: 7rem; } }
+@media print { .lesson-route__demo { display: none; } }
 
+.lesson-route__demo a { color: #92400e; }
 .lesson-route__demo button {
   border: 1px solid #f59e0b;
   border-radius: .5rem;

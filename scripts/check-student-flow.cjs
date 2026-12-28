@@ -1,7 +1,7 @@
 // 像新學生一樣把 12 課從入口走到完成證明，再試先上第二節、進度檔、換人使用、CodeGame 和 Python Lab。
 // 用法：npm run check:flow　手機：加上 -- --phone
-// 只跑幾項：npm run check:flow -- 1150703 second practice numbers codegame python demo
-// （second 是先上第二節、進度檔和換人使用；owner 是下一位沒按「換人使用」就打開；practice 是進階挑戰六種題型；numbers 是數字亂填；demo 是老師在學生電腦上示範）
+// 只跑幾項：npm run check:flow -- 1150703 second practice numbers codegame python demo teacher
+// （second 是先上第二節、進度檔和換人使用；owner 是下一位沒按「換人使用」就打開；practice 是進階挑戰六種題型；numbers 是數字亂填；demo 是老師在學生電腦上示範；teacher 是教師備課和上課稿）
 // 離堂題的 AI 判讀接到測試用的假後端，不會連到真的 Claude，也不花費額度。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -684,6 +684,67 @@ async function pythonLab(browser, tools) {
   } catch (error) { await capture(page, 'PythonLab', error); throw error; } finally { await context.close(); }
 }
 
+// 教師備課和上課稿：分類、步驟和舊連結都打得開，任何寬度都不超出畫面。
+async function teacherPages(browser, tools) {
+  const { context } = await openContext(browser, tools.useAssets);
+  const { page, errors } = await openPage(context, `${tools.origin}teacher-resources.html`);
+  try {
+    const shown = () => page.evaluate(() => [...document.querySelectorAll('.teacher-panel')].filter(panel => panel.getClientRects().length).map(panel => panel.id));
+    const fits = async place => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${place}超出畫面`);
+    assert.deepEqual(await shown(), ['first-time'], '第一次打開，沒有只顯示「第一次使用」');
+    for (const id of ['prepare', 'class', 'more', 'first-time']) {
+      await page.click(`.teacher-tabs a[href="#${id}"]`);
+      await page.waitForFunction(id => document.querySelector(`#${id}`).getClientRects().length, id);
+      assert.deepEqual(await shown(), [id]);
+      await fits(`教師備課 ${id} `);
+    }
+    // 其他頁面的舊連結，會打開對應的分類。
+    for (const [hash, id] of [['grade-8', 'prepare'], ['course-map', 'prepare'], ['class-guide', 'class'], ['ai-setup', 'more']]) {
+      await page.goto('about:blank');
+      await page.goto(`${tools.origin}teacher-resources.html#${hash}`);
+      assert.deepEqual(await shown(), [id], `#${hash} 沒有打開「${id}」`);
+    }
+    for (const [file, place] of [['teacher-resources.html#class', '上課操作'], ...fs.readdirSync(path.join(root, 'teaching-notes')).map(name => [`teaching-note-${name.replace('.json', '')}.html`, '上課稿'])]) {
+      await page.goto(`${tools.origin}${file}`);
+      const total = await page.locator('.teacher-steps__map button').count();
+      assert.ok(total >= 5, `${place}沒有分步驟`);
+      for (let index = 0; index < total; index++) {
+        assert.equal(await page.locator('.teacher-step:visible').count(), 1, `${place}一次出現好幾個步驟`);
+        await fits(`${place}第 ${index + 1} 步`);
+        if (index < total - 1) await page.click('[data-steps-next]');
+      }
+      assert.equal(await page.locator('[data-steps-next]').isVisible(), false);
+      const last = await page.locator('.teacher-step:visible').getAttribute('data-step');
+      await page.reload();
+      assert.equal(await page.locator('.teacher-step:visible').getAttribute('data-step'), last, `${place}重新整理後跳回第一步`);
+    }
+    // 去看設定再回來，要回到剛才的分類。
+    await page.goto(`${tools.origin}teacher-resources.html#more`);
+    await page.locator('a[href="ai-setup.html#claude"]:visible').click();
+    await page.locator('a[href="teacher-resources.html"]').first().click();
+    await page.waitForSelector('.teacher-tabs a[aria-current]');
+    assert.deepEqual(await shown(), ['more'], '從 AI 設定回來，沒有回到剛才的分類');
+    // 複製的作業要附上教材網址，學生才點得進去。
+    await page.goto(`${tools.origin}student-record-g7-01.html`);
+    await page.evaluate(() => { navigator.clipboard.write = async items => { window.copied = await (await items[0].getType('text/plain')).text(); }; });
+    await page.getByRole('button', { name: /複製/ }).first().click();
+    await page.waitForFunction(() => window.copied);
+    assert.match(await page.evaluate(() => window.copied), /教材網址：http.*1150701\.html/);
+    // 示範中的教材，第一個畫面就看得出是示範，也回得去教師備課。
+    await page.goto(`${tools.origin}teacher-resources.html`);
+    await page.click('#teacher-demo-toggle');
+    await page.goto(`${tools.origin}1150701.html`);
+    const bar = page.locator('.lesson-route__demo');
+    await bar.waitFor();
+    const box = await bar.boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height + 1, '示範提示不在第一個畫面');
+    await fits('示範中的教材');
+    await bar.locator('a', { hasText: '回教師備課' }).click();
+    await page.waitForSelector('.teacher-tabs a[aria-current]');
+    clean({ errors });
+  } catch (error) { await capture(page, '教師頁', error); throw error; } finally { await context.close(); }
+}
+
 // 老師在學生的電腦上示範：做了什麼都不能存下來，也不能讀到或改到學生的紀錄。
 async function teacherDemo(browser, tools) {
   const { context } = await openContext(browser, tools.useAssets);
@@ -701,7 +762,7 @@ async function teacherDemo(browser, tools) {
     const before = await saved();
     const untouched = async place => assert.equal(await saved(), before, `示範${place}時改到了學生的紀錄`);
     await page.goto(`${tools.origin}teacher-resources.html`);
-    await page.click('#class-guide [data-demo-toggle]');
+    await page.click('#teacher-demo-toggle');
     assert.ok(await page.locator('[data-demo-state]').isVisible(), '開啟示範以後，畫面沒有說明目前是示範中');
 
     await page.goto(`${tools.origin}1150705.html`);
@@ -763,7 +824,7 @@ async function main() {
     await once(server, 'listening');
     const origin = `http://127.0.0.1:${server.address().port}/`, tools = { origin, useAssets: await loadLayoutAssets(origin) };
     const queue = [...lessons.map(lesson => [lesson, () => wholeLesson(browser, tools, lesson)]),
-      ['second', () => secondFirstThenMove(browser, tools)], ['owner', () => nextStudent(browser, tools)], ['practice', () => challenge(browser, tools)], ['numbers', () => carelessNumbers(browser, tools)], ['codegame', () => codeGame(browser, tools)], ['python', () => pythonLab(browser, tools)], ['demo', () => teacherDemo(browser, tools)]]
+      ['second', () => secondFirstThenMove(browser, tools)], ['owner', () => nextStudent(browser, tools)], ['practice', () => challenge(browser, tools)], ['numbers', () => carelessNumbers(browser, tools)], ['codegame', () => codeGame(browser, tools)], ['python', () => pythonLab(browser, tools)], ['demo', () => teacherDemo(browser, tools)], ['teacher', () => teacherPages(browser, tools)]]
       .filter(([name]) => !chosen.length || chosen.includes(name));
     if (!queue.length) throw Error('沒有這個檢查項目。');
     const work = async () => {

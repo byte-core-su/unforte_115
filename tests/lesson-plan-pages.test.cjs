@@ -94,7 +94,7 @@ for (const grade of [7, 8]) {
     assert.ok(recordIndex.includes(`id="${id}"><a href="${module.resources.records}"`), `${id}: keep the directory entry and old anchor`);
     const recordPage = fs.readFileSync(path.join(root, module.resources.records), 'utf8');
     assert.deepEqual([...recordPage.matchAll(/class="lesson-record" id="([^"]+)"/g)].map(([, value]) => value), [id]);
-    assert.ok(recordPage.includes(`href="${page}">回到本課教材`), `${id}: link back to lesson`);
+    assert.ok(recordPage.includes(`href="${page}" data-lesson-page>前往本課教材`), `${id}: link back to lesson`);
     assert.match(recordPage, /複製本課紀錄與要求/);
     const recordSection = recordPage.split(`id="${id}"`)[1].split('</article>')[0];
     const overviewCard = overview.split(`href="${page}"`)[1].split('</a>')[0];

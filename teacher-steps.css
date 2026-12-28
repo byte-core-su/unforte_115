@@ -1,0 +1,131 @@
+/* 教師備課與上課稿：沿用學生教材的樣子，一次一件事，黃色標出要按的按鈕。 */
+.teacher-page {
+  --ink: #1d2433;
+  --muted: #526071;
+  --line: #d7e0ea;
+  --blue: #3949ab;
+  --blue-soft: #eef1fd;
+  --teal: #0e7490;
+  background: #ecf3fb;
+}
+.teacher-page mark { border-radius: .2rem; background: linear-gradient(transparent 12%, #fde68a 12%); color: inherit; font-weight: 800; }
+.teacher-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; }
+.teacher-panel[hidden], .teacher-step[hidden] { display: none; }
+.teacher-panel__intro { color: var(--muted); }
+
+/* 分類頁籤 */
+.teacher-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+.teacher-page .teacher-tabs a {
+  display: grid;
+  gap: .1rem;
+  padding: .7rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: .8rem;
+  background: #fff;
+  color: var(--ink);
+  line-height: 1.5;
+  text-decoration: none;
+}
+.teacher-tabs strong { font-size: 1.1rem; font-weight: 800; }
+.teacher-tabs span { color: var(--muted); font-size: .88rem; }
+.teacher-page .teacher-tabs a:hover { border-color: var(--blue); }
+.teacher-page .teacher-tabs a[aria-current] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.teacher-tabs a[aria-current] span { color: #e0e5ff; }
+
+/* 示範開關：在頁首，任何分類都看得到 */
+.teacher-page .home-header-inner { align-items: center; padding-block: 1rem; }
+.teacher-demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
+.teacher-page .demo-toggle { min-height: 2.6rem; padding: .4rem 1rem; font-size: 1rem; }
+.teacher-demo-state { background: #fff4d6; color: #78350f; padding: .5rem 0; font-weight: 700; }
+.teacher-demo-state[hidden] { display: none; }
+
+/* 卡片與三步驟 */
+.teacher-card { border: 1px solid var(--line); border-radius: 1rem; background: #fff; padding: 1.1rem 1.35rem; scroll-margin-top: 1rem; }
+.teacher-page .teacher-card h2 { font-size: 1.3rem; }
+.teacher-page .teacher-card h3 { font-size: 1.12rem; font-weight: 800; }
+.teacher-card a:not(.teacher-button) { color: var(--blue); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.teacher-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; margin: 0; padding: 0; list-style: none; }
+.teacher-three > li { display: grid; gap: .5rem; align-content: start; border-top: 5px solid var(--blue); }
+.teacher-three b { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-right: .5rem; border-radius: 50%; background: var(--blue-soft); color: var(--blue); }
+.teacher-page .teacher-button { display: inline-block; justify-self: start; margin-top: .3rem; padding: .5rem 1rem; border-radius: .7rem; background: var(--teal); color: #fff; font-weight: 800; text-decoration: none; }
+.teacher-page .teacher-button:hover { background: #155e75; }
+.teacher-note { padding: .7rem 1rem; border-left: 4px solid #d97706; border-radius: .5rem; background: #fff8e1; color: #78350f; }
+
+/* 收起來的內容：需要時再看 */
+.teacher-more { border: 1px solid var(--line); border-radius: .75rem; background: #fff; }
+.teacher-more > summary { padding: .6rem 1rem; font-weight: 700; cursor: pointer; }
+.teacher-more > summary:hover { background: var(--blue-soft); }
+.teacher-more[open] > summary { border-bottom: 1px solid var(--line); }
+.teacher-more > :not(summary) { margin: .7rem 1rem; }
+.teacher-more small { margin-right: .5rem; padding: .1rem .5rem; border-radius: 1rem; background: #eef1f5; color: var(--muted); font-size: .8rem; }
+.teacher-more ul, .teacher-more ol { padding-left: 1.3rem; }
+.teacher-more li + li { margin-top: .35rem; }
+.teacher-stack { display: grid; gap: .5rem; }
+.teacher-words { display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: .5rem 1.2rem; }
+.teacher-words dt { font-weight: 800; }
+.teacher-words dd { margin: 0; }
+.teacher-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem 1rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+
+/* 一步一步看 */
+.teacher-steps { min-width: 0; scroll-margin-top: .5rem; }
+.teacher-steps__map { display: flex; align-items: flex-end; gap: .2rem; margin: 0 0 .8rem; padding: .2rem .1rem .4rem; overflow-x: auto; list-style: none; }
+.teacher-steps__map li { display: grid; flex: 1 0 auto; gap: .2rem; }
+.teacher-steps__group { color: var(--muted); font-size: .82rem; font-weight: 800; white-space: nowrap; }
+.teacher-steps__map button { display: flex; align-items: center; gap: .3rem; width: 100%; min-height: 2.6rem; padding: .25rem .5rem .25rem .25rem; border: 1px solid var(--line); border-radius: 2rem; background: #fff; color: var(--ink); font: inherit; font-size: .88rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.teacher-steps__map b { display: grid; flex: none; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--blue-soft); color: var(--blue); }
+.teacher-steps__map button:hover { border-color: var(--blue); }
+.teacher-steps__map button[aria-current] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.teacher-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-content: start; }
+.teacher-step + .teacher-step { margin-top: 1rem; }
+.teacher-step :focus { outline: none; }
+.teacher-step :focus-visible:not(h2, h3) { outline: 3px solid #9fa8da; outline-offset: 2px; }
+.teacher-todo { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; counter-reset: todo; }
+.teacher-todo > li { display: grid; grid-template-columns: 2rem 1fr; gap: .1rem .7rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: .75rem; background: #f8fafd; line-height: 1.75; counter-increment: todo; }
+.teacher-todo > li::before { content: counter(todo); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #dbeafe; color: #1e3a8a; font-weight: 800; }
+.teacher-steps__bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: 1rem; padding: .7rem 0; background: #ecf3fb; }
+.teacher-steps__bar span { color: var(--muted); font-weight: 700; }
+.teacher-steps__bar button { min-height: 2.75rem; padding: .45rem 1.1rem; border: 1px solid #9db0c5; border-radius: .7rem; background: #fff; color: #1e3a5f; font: inherit; font-weight: 800; cursor: pointer; }
+.teacher-steps__bar button:disabled { opacity: .45; cursor: default; }
+.teacher-steps__bar .is-main { border-color: #155e75; background: var(--teal); color: #fff; }
+.teacher-steps__bar .is-main[hidden] { display: block; visibility: hidden; }
+
+/* 上課稿 */
+.note-step__head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.note-step__time { padding: .15rem .75rem; border-radius: 1rem; background: #fef3c7; color: #78350f; font-weight: 800; }
+.note-step__body { display: grid; gap: 1rem; align-items: start; }
+.note-step__body--screen { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.note-step__text { display: grid; gap: .8rem; }
+.note-step h3 + * { margin-top: .4rem; }
+.note-say, .note-ask { padding: .8rem 1rem; border-radius: .9rem; }
+.note-say { background: #e8f5f3; border-left: 5px solid #00796b; }
+.note-ask { background: var(--blue-soft); border-left: 5px solid var(--blue); }
+.teacher-page .note-say h3, .teacher-page .note-ask h3 { font-size: .95rem; }
+.note-say p, .note-ask li { font-size: 1.1rem; font-weight: 700; line-height: 1.7; }
+.note-ask ul { margin: 0; padding-left: 1.2rem; list-style: disc; }
+.note-step figure { margin: 0; }
+.note-step img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: .75rem; }
+.note-step figcaption { margin-top: .35rem; color: var(--muted); font-size: .9rem; }
+.note-stuck { display: grid; gap: .5rem; padding: 0 !important; list-style: none; }
+.note-stuck span { display: block; }
+.note-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin: .4rem 0 0; padding: 0; list-style: none; }
+.note-levels li { padding: .7rem .9rem; border: 1px solid var(--line); border-radius: .75rem; background: #f8fafd; }
+.note-levels strong { display: block; }
+
+@media (max-width: 900px) {
+  .teacher-three, .note-step__body--screen { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .teacher-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teacher-page .teacher-tabs a { padding: .55rem .75rem; }
+  .teacher-kinds, .note-levels, .teacher-words { grid-template-columns: minmax(0, 1fr); }
+  .teacher-words dd { margin-bottom: .4rem; }
+  .teacher-card { padding: 1rem; }
+  .teacher-steps__bar button { padding-inline: .8rem; }
+}
+@media print {
+  .teacher-page { background: #fff; }
+  .teacher-panel[hidden], .teacher-step[hidden] { display: grid; }
+  .teacher-steps__map, .teacher-steps__bar, .teacher-tabs, .teacher-demo-bar, .teacher-demo-state { display: none !important; }
+  .teacher-step { break-inside: avoid; }
+  .note-step__body--screen { grid-template-columns: 1.4fr 1fr; }
+}

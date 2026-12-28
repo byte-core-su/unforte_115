@@ -101,6 +101,10 @@ function activityQuestions({ questions }, render = text => escapeHtml(plainPromp
 const byPage = {};
 let map = read('curriculum-map.html');
 const teacherCards = new Map();
+// 上課稿：teaching-notes/ 有檔案的課才會出現連結。
+const noteFile = id => `teaching-notes/${id}.json`;
+const hasNote = id => fs.existsSync(path.join(root, noteFile(id)));
+const notePage = id => `teaching-note-${id}.html`;
 for (const item of modules) {
   const { id, entry, title, goal, periods, tags, evidence, successCriteria, resources } = item;
   if (!Array.isArray(evidence) || !evidence.length || evidence.some(entry => typeof entry !== 'string' || !entry.trim()) || !successCriteria?.trim()) {
@@ -120,9 +124,10 @@ for (const item of modules) {
   if ([...map.matchAll(card)].length !== 1) throw new Error(`${id} 應有一張成果卡片。`);
   map = map.replace(card, (_, start, meta, work, end) => `${start}${escapeHtml(title)}${meta}${escapeHtml(tags.join(' · '))} · 建議 ${periods} 節${work}<div class="map-evidence"><strong>必交項目</strong>${evidenceList(evidence)}</div>${end}`);
   teacherCards.set(entry, `<div class="teacher-map__links" role="group" aria-label="第 ${item.lesson} 課資源">
-                        <a href="${lessonPlan}">教案</a>
-                        <a href="${entry}">教材</a>
+                        <a href="${entry}">教材</a>${hasNote(id) ? `
+                        <a href="${notePage(id)}">上課稿</a>` : ''}
                         <a href="${records}">紀錄表</a>
+                        <a href="${lessonPlan}">教案</a>
                     </div>`);
 }
 outputs.set('lesson-assessments.js', '// Generated from modules/ by npm run build:lesson-plans.\nwindow.LessonAssessments = ' + JSON.stringify(byPage, null, 2) + ';\n');
@@ -133,8 +138,8 @@ const mapSection = map.match(/<section id="course-map"[\s\S]*?<\/section>/)?.[0]
 if (!mapSection) throw new Error('找不到課程地圖。');
 const teacherMap = mapSection
   .replace('class="curriculum-map"', 'class="curriculum-map teacher-map"')
-  .replace('七、八年級單元關聯', '課程地圖')
-  .replace('每年級 6 個單元，每單元建議 2 節。點選單元開啟教材。', '先選年級。用單元圖卡找教案、教材和紀錄表，或切到概念關聯圖看各課如何銜接。')
+  .replace('七、八年級單元關聯', '選一課')
+  .replace('每年級 6 個單元，每單元建議 2 節。點選單元開啟教材。', '先選年級。從單元圖卡打開教材、紀錄表和教案。')
   .replace('name="course-map-view" checked', 'name="course-map-view"')
   .replace('id="course-map-cards" type="radio" name="course-map-view"', 'id="course-map-cards" type="radio" name="course-map-view" checked')
   .replace('>成果卡片</label>', '>單元圖卡</label>')
@@ -145,6 +150,64 @@ const teacherTemplate = read(teacherPage);
 const teacherSlot = /(<!-- teacher-course-map -->)[\s\S]*?(<!-- \/teacher-course-map -->)/;
 if (!teacherSlot.test(teacherTemplate)) throw new Error('教師備課頁缺少課程地圖位置。');
 outputs.set(teacherPage, teacherTemplate.replace(teacherSlot, (_, start, end) => `${start}\n        ${teacherMap}\n        ${end}`));
+
+// 上課稿：和學生教材一樣，一個階段一個畫面。內容寫在 teaching-notes/，只有 <mark> 可以當標記。
+const markOnly = text => escapeHtml(text).replace(/&lt;(\/?mark)&gt;/g, '<$1>');
+for (const item of modules.filter(item => hasNote(item.id))) {
+  const note = JSON.parse(read(noteFile(item.id)));
+  const name = `${item.grade === 7 ? '七' : '八'}年級第 ${item.lesson} 課`;
+  if (note.lesson !== item.id) throw new Error(`${noteFile(item.id)} 的課次不符。`);
+  const pairs = (list, tag = 'strong') => list.map(([label, text]) => `<li><${tag}>${markOnly(label)}</${tag}><span>${markOnly(text)}</span></li>`).join('');
+  const steps = note.steps.map(step => {
+    const text = `<div class="note-step__text">
+                        <ol class="teacher-todo">${step.do.map(line => `<li><div>${markOnly(line)}</div></li>`).join('')}</ol>${step.say ? `
+                        <div class="note-say"><h3>可以這樣說</h3>${step.say.map(line => `<p>「${markOnly(line)}」</p>`).join('')}</div>` : ''}${step.ask ? `
+                        <div class="note-ask"><h3>問學生</h3><ul>${step.ask.map(line => `<li>${markOnly(line)}</li>`).join('')}</ul></div>` : ''}
+                    </div>`;
+    const [image, caption] = step.screen || [];
+    if (image && !fs.existsSync(path.join(root, 'imgs/teaching', image))) throw new Error(`找不到 imgs/teaching/${image}。`);
+    return `                <section class="teacher-step teacher-card note-step" data-step="${escapeHtml(step.name)}" data-group="${escapeHtml(step.group)}">
+                    <div class="note-step__head"><h2>${escapeHtml(step.title)}</h2>${step.minutes ? `<span class="note-step__time">${step.minutes} 分鐘</span>` : ''}</div>
+                    <div class="note-step__body${image ? ' note-step__body--screen' : ''}">
+                    ${text}${image ? `
+                    <figure><img src="imgs/teaching/${image}" width="1200" height="675" alt="學生畫面：${escapeHtml(step.title)}"><figcaption>學生的畫面。${escapeHtml(caption)}</figcaption></figure>` : ''}
+                    </div>${step.levels ? `
+                    <div><h3>${escapeHtml(step.levels.title)}</h3><ul class="note-levels">${pairs(step.levels.items)}</ul></div>` : ''}${step.stuck ? `
+                    <details class="teacher-more"${step.minutes ? '' : ' open'}><summary>${escapeHtml(step.stuck.title)}</summary><ul class="note-stuck">${pairs(step.stuck.items)}</ul></details>` : ''}
+                </section>`;
+  }).join('\n');
+  outputs.set(notePage(item.id), `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="${name}上課稿：${escapeHtml(item.title)}">
+    <title>${name}上課稿｜資訊科技課程教材 V-2</title>
+    <link rel="stylesheet" href="site-theme.css">
+    <link rel="stylesheet" href="course-map.css">
+    <link rel="stylesheet" href="teacher-steps.css">
+    <script src="teacher-steps.js" defer></script>
+</head>
+<body class="site-home teacher-page">
+    <header class="home-header">
+        <div class="home-wrap home-header-inner">
+            <div><h1>${name}上課稿</h1><p>${escapeHtml(item.title)}</p></div>
+            <nav class="home-nav" aria-label="頁面導覽">
+                <a href="${item.entry}">教材</a>
+                <a href="${item.resources.records}">紀錄表</a>
+                <a href="teacher-resources.html">← 教師備課</a>
+            </nav>
+        </div>
+    </header>
+    <main class="home-wrap home-main">
+            <div class="teacher-steps" data-teacher-steps>
+${steps}
+            </div>
+    </main>
+</body>
+</html>
+`);
+}
 
 const deckFile = 'presentations/20261110.html';
 const [seven, eight] = [7, 8].map(grade => periodsFor(gradeModules(grade)));
@@ -208,6 +271,13 @@ const copyTableScript = `
                     const title = document.createElement('h2');
                     title.textContent = heading;
                     copy.prepend(title);
+                    // 學生從作業就能打開教材，老師不用另外找網址。
+                    if (/^http/.test(location.protocol)) {
+                        const lesson = document.createElement('p'), link = document.createElement('a');
+                        link.href = link.textContent = new URL(document.querySelector('[data-lesson-page]').getAttribute('href'), location.href).href;
+                        lesson.append('教材網址：', link);
+                        title.after(lesson);
+                    }
                 }
                 const asText = table => [...table.rows].map(row => [...row.cells].map(cell => cell.textContent.trim()).join('\\t')).join('\\n');
                 const plain = record ? [...copy.children].map(node => {
@@ -328,7 +398,7 @@ for (const page of [...pages, ...modules.map(item => ({ kind: 'record', source: 
     : isPlan ? `${page.summary}｜${planLength}` : page.summary;
   if (isPlan) html = html.replace('<!-- grade-periods -->', `${planLength}，每節約 45 分鐘。`);
   const topLinks = item
-    ? `<a class="lesson-hero__link" href="${item.entry}">回到本課教材 →</a>`
+    ? `<a class="lesson-hero__link" href="${item.entry}" data-lesson-page>前往本課教材 →</a>`
     : isPlan
     ? `<a class="lesson-hero__link" href="${page.course}">前往${gradeName}年級課程 →</a>`
     : `<a class="lesson-hero__link" href="teacher-resources.html">教師備課 →</a>`;

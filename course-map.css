@@ -165,12 +165,6 @@
 
 .teacher-prep { display: grid; gap: 1.25rem; align-content: start; }
 .site-home .teacher-prep__heading { margin-bottom: .85rem; }
-.teacher-prep__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
 .teacher-prep__card {
   border: 1px solid var(--line);
   border-radius: .75rem;
@@ -179,8 +173,6 @@
   scroll-margin-top: 1rem;
 }
 
-.teacher-prep__grid .teacher-prep__card { border-top: 4px solid var(--g7); }
-.teacher-prep__grid .teacher-prep__card--g8 { border-top-color: var(--g8); }
 .site-home .teacher-prep__card h2,
 .site-home .teacher-prep__card h3 { font-size: 1.12rem; line-height: 1.4; }
 
@@ -211,35 +203,11 @@
 
 .teacher-prep__links a:hover { text-decoration-thickness: 2px; }
 
-.teacher-prep__extra { margin-top: 1rem; }
-.site-home .teacher-prep__extra p { color: var(--muted); font-size: .95rem; }
+.class-guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+.class-guide h4 { margin: .4rem 0 0; font-weight: 800; }
+.teacher-trouble { display: grid; gap: .5rem; }
 
-.class-guide__lead,
-.site-home .class-guide__note { color: var(--muted); }
-.class-guide__steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: .85rem;
-  margin: .85rem 0 1.25rem;
-  padding: 0;
-  list-style: none;
-  counter-reset: class-step;
-}
-.class-guide__steps > li {
-  padding: .85rem 1rem;
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--g7);
-  border-radius: .6rem;
-  counter-increment: class-step;
-}
-.class-guide__steps h3::before { content: counter(class-step) ". "; color: var(--g7); }
-.class-guide__steps ul { display: grid; gap: .4rem; margin: .5rem 0 0; padding-left: 1.2rem; list-style: disc; }
-.class-guide li,
-.class-guide td,
-.class-guide th { line-height: 1.65; }
-.class-guide a { color: var(--g7); font-weight: 700; }
-.class-guide code { overflow-wrap: anywhere; }
-.class-guide__demo .demo-toggle { display: block; margin-top: .4rem; }
+.demo-toggle { display: block; margin-top: .4rem; }
 .class-guide__demo-state { display: block; margin-top: .35rem; color: #92400e; font-weight: 700; }
 .class-guide__demo-state[hidden] { display: none; }
 .site-home .class-guide__warn { margin-top: .75rem; padding: .6rem .8rem; border-left: 4px solid #b45309; border-radius: .4rem; background: #fff8e1; color: #7c2d12; }
@@ -292,8 +260,7 @@
 .home-footer a { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 860px) {
-  .course-grid,
-  .teacher-prep__grid { grid-template-columns: minmax(0, 1fr); }
+  .course-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 520px) {
@@ -305,6 +272,5 @@
 
 @media print {
   .home-nav,
-  .teacher-prep__demo { display: none; }
   .site-home { background: #fff; }
 }

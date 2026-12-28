@@ -16,7 +16,7 @@
         <div class="lesson-hero__inner">
             <div class="lesson-hero__top">
                 <a class="lesson-hero__link" href="student-records.html">← 學習紀錄表目錄</a>
-                <a class="lesson-hero__link" href="1150705.html">回到本課教材 →</a>
+                <a class="lesson-hero__link" href="1150705.html" data-lesson-page>前往本課教材 →</a>
             </div>
             <h1>七年級第 5 課｜幾何曼陀羅</h1>
             <p class="lesson-hero__summary">學習紀錄表。教師可複製這一課的要求與表格，貼到班級平台的線上作業。</p>
@@ -88,6 +88,13 @@
                     const title = document.createElement('h2');
                     title.textContent = heading;
                     copy.prepend(title);
+                    // 學生從作業就能打開教材，老師不用另外找網址。
+                    if (/^http/.test(location.protocol)) {
+                        const lesson = document.createElement('p'), link = document.createElement('a');
+                        link.href = link.textContent = new URL(document.querySelector('[data-lesson-page]').getAttribute('href'), location.href).href;
+                        lesson.append('教材網址：', link);
+                        title.after(lesson);
+                    }
                 }
                 const asText = table => [...table.rows].map(row => [...row.cells].map(cell => cell.textContent.trim()).join('\t')).join('\n');
                 const plain = record ? [...copy.children].map(node => {

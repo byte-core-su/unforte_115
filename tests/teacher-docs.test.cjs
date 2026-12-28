@@ -54,9 +54,8 @@ test('the AI setup page works whether or not an address is already filled in', (
 
 test('the class guide on the teacher page names buttons that really exist', () => {
   const page = read('teacher-resources.html');
-  const guide = page.match(/<section id="class-guide"[\s\S]*?<\/section>/)?.[0];
+  const guide = page.match(/<section id="class-guide"[\s\S]*?(?=<section id="more")/)?.[0];
   assert.ok(guide);
-  assert.match(page, /<a href="#class-guide">上課操作<\/a>/);
   assert.equal((guide.match(/<h3>/g) || []).length, 5, '上課前、開始上課、上課中、離堂任務、下課前');
   const system = ['course-energy.js', 'progress-file.js', 'learning-guides.js', 'lesson-route.js', 'block-program.js', 'ai-review.js', 'adaptive-practice.js', 'lesson-proofs.js', 'pythonlab/app.js', 'scripts/build-lesson-plans.cjs', 'teacher-resources.html'].map(read).join('\n').replace(guide, '');
   const speech = new Set(['我以為會怎樣，實際怎樣']); // 學生要說的話，不是畫面上的字。
@@ -75,9 +74,9 @@ test('grade 8 lesson 3 collects the program every student has to build', () => {
 
 test('the teacher page explains the homework, the demo switch, both sessions and what to keep', () => {
   const page = read('teacher-resources.html');
-  const guide = page.match(/<section id="class-guide"[\s\S]*?<\/section>/)[0];
+  const guide = page.match(/<section id="class-guide"[\s\S]*?(?=<section id="more")/)[0];
   assert.match(guide, /複製本課紀錄與要求/);
-  assert.match(guide, /<button[^>]*data-demo-toggle[^>]*>開啟教師示範模式<\/button>/, '說明裡就能直接開啟示範');
+  assert.match(page.match(/<header[\s\S]*?<\/header>/)[0], /<button[^>]*data-demo-toggle[^>]*>開啟教師示範模式<\/button>/, '示範開關在頁首，任何分類都看得到');
   assert.doesNotMatch(guide, /<a href="#teacher-demo">/, '不能只捲到頁尾');
   assert.match(guide, /合併兩節完成證明/);
   assert.match(page, /試了 3 次仍沒通過/);
@@ -96,4 +95,34 @@ test('students do not meet the teacher link in the homepage header', () => {
   assert.doesNotMatch(home.match(/<header[\s\S]*?<\/header>/)[0], /teacher-resources/);
   assert.match(home.match(/<footer[\s\S]*?<\/footer>/)[0], /href="teacher-resources\.html"/);
   assert.doesNotMatch(read('README.md'), /每個單元頁上方有「教師備課/);
+});
+
+test('the teacher page shows one category and one step at a time, like the lessons', () => {
+  const page = read('teacher-resources.html');
+  const tabs = [...page.match(/<nav class="teacher-tabs"[\s\S]*?<\/nav>/)[0].matchAll(/href="#([\w-]+)"/g)].map(match => match[1]);
+  assert.deepEqual(tabs, ['first-time', 'prepare', 'class', 'more']);
+  for (const id of tabs) assert.match(page, new RegExp(`<section id="${id}" class="teacher-panel"`));
+  // 每個階段最多 4 件事；選用和看情況的項目先收起來。
+  const steps = page.match(/<section id="class-guide"[\s\S]*?(?=<section id="more")/)[0].split('class="teacher-step ').slice(1);
+  assert.equal(steps.length, 5);
+  for (const step of steps) assert.ok((step.match(/<ol class="teacher-todo">([\s\S]*?)<\/ol>/)[1].match(/<li>/g) || []).length <= 4);
+});
+
+test('teaching notes fit two 45-minute periods, stay short and never print the answers', () => {
+  const notes = fs.readdirSync(path.join(root, 'teaching-notes')).filter(name => name.endsWith('.json'));
+  assert.ok(notes.includes('g7-01.json'));
+  for (const name of notes) {
+    const note = JSON.parse(read(`teaching-notes/${name}`)), id = name.replace('.json', '');
+    for (const period of ['第一節', '第二節']) assert.equal(note.steps.filter(step => step.group.startsWith(period)).reduce((sum, step) => sum + step.minutes, 0), 45, `${id} ${period}`);
+    for (const step of note.steps) {
+      assert.ok(step.do.length <= 3, `${id}「${step.name}」一次最多三件事`);
+      for (const line of [...step.do, ...(step.say || []), ...(step.ask || [])]) assert.ok(line.replace(/<\/?mark>/g, '').length <= 60, `${id}：句子太長「${line}」`);
+    }
+    const html = read(`teaching-note-${id}.html`);
+    assert.doesNotMatch(html, /正確答案|標準答案|答案是/);
+    assert.match(read('teacher-resources.html'), new RegExp(`href="teaching-note-${id}\\.html"`));
+    // 稿子裡用黃色標出的按鈕，要在系統裡找得到。
+    const system = ['course-energy.js', 'lesson-route.js', 'learning-guides.js', 'lesson-preview.js', 'block-program.js', 'ai-review.js', `1150${id[1]}0${id[4]}.html`].map(read).join('\n');
+    for (const [, button] of html.matchAll(/<mark>「([^」]+)」<\/mark>/g)) assert.ok(system.includes(button), `${id}：系統裡找不到「${button}」`);
+  }
 });
