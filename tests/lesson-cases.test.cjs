@@ -599,6 +599,18 @@ test('accumulator warmup accepts only the complete matching combination', async 
   assert.match(get('warmup-quiz-feedback').textContent, /目前無法檢查/);
   assert.ok(fields.every(id => !get(id).disabled));
   context.crypto = webcrypto;
+  // 累加值＝序號＋累加值，加號兩邊對調也算對；其他格填錯仍然不行。
+  const pickWord = (index, word) => { get(fields[index]).value = choices[index].find(choice => choice.label === word).value; };
+  pickWord(3, '序號'); pickWord(4, '累加值');
+  const swapped = loadLesson('1150803.html');
+  swapped.get('warm-loop-bar').style = {};
+  fields.forEach((id, index) => { withOptions(swapped.get(id), choices[index]); swapped.get(id).value = get(id).value; });
+  await swapped.context.checkWarmupAnswers();
+  assert.match(swapped.get('warmup-quiz-feedback').innerHTML, /五個空格都選對/);
+  pickWord(4, '序號');
+  await context.checkWarmupAnswers();
+  assert.match(get('warmup-quiz-feedback').innerHTML, /第 4 格再想想/);
+  pickWord(3, '累加值');
   await context.checkWarmupAnswers();
   assert.match(get('warmup-quiz-feedback').innerHTML, /五個空格都選對/);
   assert.ok(fields.every(id => get(id).disabled));

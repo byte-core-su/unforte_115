@@ -109,7 +109,12 @@
             }
             let valid = false;
             try {
-                valid = await window.QuizVerification.verify(warmupSeal, values.join(':'));
+                // 加號兩邊對調，算出來一樣，也算對。每格的選項代碼不同，所以用選項的字來對。
+                const wordOf = field => Array.from(field.options).find(option => option.value === field.value)?.textContent.trim();
+                const moved = (field, other) => Array.from(field.options).find(option => option.value && option.textContent.trim() === wordOf(other))?.value;
+                const swapped = [...values.slice(0, 3), moved(fields[3], fields[4]), moved(fields[4], fields[3])];
+                valid = await window.QuizVerification.verify(warmupSeal, values.join(':'))
+                    || await window.QuizVerification.verify(warmupSeal, swapped.join(':'));
             } catch {
                 feedback.textContent = window.QuizVerification.unavailable;
                 return;

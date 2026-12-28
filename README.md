@@ -225,7 +225,7 @@ CodeGame 與 Python Lab 的操作方式：
 | `1150800.html`～`1150806.html` | 11508 課程單元 |
 | `lesson-plan-grade-7.html`、`lesson-plan-grade-8.html` | 七、八年級教案；每個單元頁上方可直接開啟該課段落 |
 | `teacher-resources.html` | 教師備課入口，分成「第一次使用／備課／上課／設定與下載」四類，一次只顯示一類；「上課」一步一步看 |
-| `teaching-note-g7-01.html` | 上課稿，一個階段一個畫面。內容寫在 `teaching-notes/g7-01.json`，由 `npm run build:lesson-plans` 產生；目前只有七年級第 1 課 |
+| `teaching-note-g7-01.html` ～ `g8-06.html` | 12 課的上課稿，一個階段一個畫面。內容寫在 `teaching-notes/*.json`，由 `npm run build:lesson-plans` 產生 |
 | `teacher-steps.js`、`teacher-steps.css` | 教師備課與上課稿共用的分類頁籤和逐步顯示；沒有 JavaScript 或列印時顯示全部內容 |
 | `curriculum-map.html` | 七、八年級 12 單元的概念關聯圖與成果卡片 |
 | `student-records.html`、`student-record-g*-*.html` | 學習紀錄表目錄與 12 份可獨立分享、複製的單元紀錄表 |

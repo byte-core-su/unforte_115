@@ -21,6 +21,13 @@
         label.className = 'teacher-steps__group';
         label.textContent = group;
         item.append(label);
+        map.classList.add('has-groups');
+        if (group.startsWith('第二節')) { // 電腦上兩節課各排一列，全部階段都看得到。
+          const line = document.createElement('li');
+          line.className = 'teacher-steps__break';
+          line.setAttribute('aria-hidden', 'true');
+          map.append(line);
+        }
       }
       const button = document.createElement('button');
       button.type = 'button';

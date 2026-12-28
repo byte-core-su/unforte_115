@@ -110,7 +110,7 @@ test('the teacher page shows one category and one step at a time, like the lesso
 
 test('teaching notes fit two 45-minute periods, stay short and never print the answers', () => {
   const notes = fs.readdirSync(path.join(root, 'teaching-notes')).filter(name => name.endsWith('.json'));
-  assert.ok(notes.includes('g7-01.json'));
+  assert.equal(notes.length, 12, '12 課都要有上課稿');
   for (const name of notes) {
     const note = JSON.parse(read(`teaching-notes/${name}`)), id = name.replace('.json', '');
     for (const period of ['第一節', '第二節']) assert.equal(note.steps.filter(step => step.group.startsWith(period)).reduce((sum, step) => sum + step.minutes, 0), 45, `${id} ${period}`);
@@ -122,7 +122,10 @@ test('teaching notes fit two 45-minute periods, stay short and never print the a
     assert.doesNotMatch(html, /正確答案|標準答案|答案是/);
     assert.match(read('teacher-resources.html'), new RegExp(`href="teaching-note-${id}\\.html"`));
     // 稿子裡用黃色標出的按鈕，要在系統裡找得到。
-    const system = ['course-energy.js', 'lesson-route.js', 'learning-guides.js', 'lesson-preview.js', 'block-program.js', 'ai-review.js', `1150${id[1]}0${id[4]}.html`].map(read).join('\n');
+    const lesson = read(`1150${id[1]}0${id[4]}.html`);
+    const scripts = [...lesson.matchAll(/<script[^>]*src="([\w.-]+\.js)"/g)].map(match => match[1]).filter(file => !/^(react|lucide|blockly)-/.test(file));
+    const system = [lesson, ...['course-energy.js', ...scripts].map(read)].join('\n')
+      .replace(/\\u([0-9a-fA-F]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
     for (const [, button] of html.matchAll(/<mark>「([^」]+)」<\/mark>/g)) assert.ok(system.includes(button), `${id}：系統裡找不到「${button}」`);
   }
 });
