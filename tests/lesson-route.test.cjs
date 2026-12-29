@@ -275,7 +275,7 @@ for (const page of pages) {
     '1150703.html': /3 次 × 90° ＝ 270°[\s\S]*?3 次 × 120° ＝ 360°[\s\S]*?5 次 × 72° ＝ 360°[\s\S]*?360° ÷ 7/,
     '1150704.html': /先更新，再移動<\/span><strong>第一輪走 10 點<\/strong>[\s\S]*?先移動，再更新<\/span><strong>第一輪走 0 點/,
     '1150705.html': /只換邊數 N[\s\S]*?5 × 10 ＝ 50[\s\S]*?只把圖形數 X 從 12 改成 10/,
-    '1150706.html': /重測前 → 重測後<\/span><strong>48 → 32/,
+    '1150706.html': /重測前 → 重測後<\/span><strong>24 → 16/,
     '1150801.html': /清單長度[\s\S]*?找到第一筆[\s\S]*?找不到/,
     '1150802.html': /聽原本旋律[\s\S]*?聽換音後/,
     '1150803.html': /350 ÷ 3[\s\S]*?80 ÷ 1 ＝ 80[\s\S]*?不能用總和除以 0/,
@@ -288,6 +288,11 @@ for (const page of pages) {
     assert.match(host.preview.innerHTML, /data-preview-chapter=/, `${page}: named preview chapters`);
     assert.match(host.preview.innerHTML, /max="[1-9]\d+"[^>]*data-preview-seek/, `${page}: positive preview duration`);
     assert.match(host.preview.innerHTML, previewFocus[page], `${page}: opening models the lessons' core behavior`);
+  }
+  // 開場示範會說出哪一組符合，不能用學生等一下要判斷的那三組。
+  window.LessonPreview.mount('1150706.html', host);
+  for (const { values } of runtime.window.BlockProgramTasks['1150706.html'].cases) {
+    assert.ok(!host.preview.innerHTML.includes(`每個圖形 ${values.edges} 邊，畫 ${values.copies} 個，筆跡寬 ${values.width}`), '開場示範先公布了答案');
   }
   window.LessonPreview.mount('1150704.html', host);
   assert.match(host.preview.innerHTML, /將「長度」設為<\/span><strong>0 點/);

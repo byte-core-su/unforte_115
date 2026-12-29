@@ -369,10 +369,15 @@
     });
     const slots = Studio ? Studio.readSlots(task, draft) : undefined;
     const slotIsPlaced = slot => program.includes(operandSlots[slot]?.[0]);
+    // 預設資料改版後，標題是「測試二」、數字卻是舊的紀錄不能留，否則會和新的混在一起。
+    const outOfDate = entry => {
+      const preset = task.cases.find(item => item.name === entry.text.split('\n')[0]);
+      return Boolean(preset) && (Number.isInteger(entry.base) || Boolean(task.retestScore)) && typeof entry.inputKey === 'string' && entry.inputKey !== JSON.stringify(preset.values);
+    };
     const sameExercise = draft?.version === task.draftVersion;
     const runs = sameExercise && Array.isArray(draft?.runs) ? draft.runs.filter(entry =>
       typeof entry?.key === 'string' && entry.key.length <= 1000 &&
-      typeof entry.text === 'string' && entry.text.length <= 16000).slice(-8) : [];
+      typeof entry.text === 'string' && entry.text.length <= 16000 && !outOfDate(entry)).slice(-8) : [];
     const notePlayer = createNotePlayer();
     const remainingFunctions = () => procedures.filter(item => !program.includes(item.id));
     let insertionTarget = '';
@@ -468,7 +473,7 @@
         ${task.fields.map(({ key, label, min, max }) => `<label class="block-program__test-field"><span>${instruction(`[[${label}]]`)} <small>（${instruction(`${min} 到 ${max}`)}）</small></span><input data-program-value="${key}" aria-label="${escape(label)}，範圍 ${min} 到 ${max}" type="number" min="${min}" max="${max}" required></label>`).join('')}
       </div>
       <p data-program-input></p>
-      ${task.fields.length ? '<p class="block-program__edited" data-program-edited hidden></p>' : ''}
+      ${task.fields.length ? '<p class="block-program__edited" data-program-edited hidden></p><button type="button" class="block-program__restore" data-program-restore hidden>改回原組的數字</button>' : ''}
       <p class="block-program__toolbar-note">${compareCases ? '執行本組看一組結果，比對檢查測所有預設資料。' : '選擇測試圖形，執行核對積木裡的數字。'} 清空可重排。複製試跑紀錄會把每一組的程式和結果一起貼到作業。</p>
       <p class="block-program__toolbar-hint" role="status"><strong>現在要做的事</strong> <span data-program-next></span></p>
       <div class="block-program__actions" data-program-toolbar>
@@ -523,9 +528,16 @@
     const changesFrom = (base, input) => inputs.map(field => field.dataset.programValue)
       .filter(key => input[key] !== task.cases[base].values[key])
       .map(key => ({ key, label: fieldLabel(key), from: task.cases[base].values[key], to: input[key] }));
+    // 有些課的原組要從實測結果裡選（例如擋得住、又最省的一組）。三組都有結果以前，還不能判斷。
+    const goodBase = base => {
+      if (!task.retestScore) return true;
+      const scores = task.cases.slice(0, neededCases).map(item => runs.findLast(entry => entry.passed === true && entry.inputKey === JSON.stringify(item.values))?.score);
+      return !scores.includes(undefined) && Number.isFinite(scores[base]) && scores[base] === Math.min(...scores.filter(Number.isFinite));
+    };
     function trialName(input) {
       const base = originOf(input), changes = changesFrom(base, input), { name } = task.cases[base];
       if (!changes.length) return name;
+      if (changes.length === 1 && !goodBase(base)) return `自訂試跑（原組「${name}」，只改了${changes[0].label}）`;
       return changes.length === 1 ? `自訂重測（原組「${name}」，只改了${changes[0].label}）` : `自訂試跑（原組「${name}」，一次改了 ${changes.length} 個數字）`;
     }
     // 每一欄都寫出來：改過的寫「原值 → 新值」，沒改的寫「維持」。
@@ -541,10 +553,11 @@
       : task.cases.findIndex(item => item.name === entry.text.split('\n')[0]);
     // 只改一個數字、程式判斷也正確，才算一次重測。
     const isRetest = entry => {
-      if (entry.passed !== true || typeof entry.inputKey !== 'string') return false;
+      if (entry.passed !== true || typeof entry.inputKey !== 'string' || (task.retestScore && entry.retest !== true)) return false;
       const base = baseOf(entry), input = JSON.parse(entry.inputKey);
       return base >= 0 && !task.cases.some(item => JSON.stringify(item.values) === entry.inputKey) && changesFrom(base, input).length === 1;
     };
+    let chosenBase = ''; // 學生自己選過的原組；選了以後，下一步才是改數字。
     const runKey = input => JSON.stringify([program, input, ...(branch ? [branchChoices] : []),
       ...(operandSlots.length ? [operands] : []), ...(Studio ? [program.map(id => slots[id])] : []), ...(task.freeAssembly ? [program.map(id => parents[id] || '')] : [])]);
     const hasCurrentTrial = () => Boolean(result) || runs.some(entry => entry.key === runKey(currentInput()));
@@ -1028,6 +1041,7 @@
       const edited = valid && changesFrom(originOf(input), input).length > 0;
       line.hidden = !edited;
       line.textContent = edited ? [trialName(input), ...trialValues(input)].join('｜') : '';
+      root.querySelector('[data-program-restore]').hidden = inputs.every(field => field.valueAsNumber === selected().values[field.dataset.programValue]);
     }
 
     function updateGuide() {
@@ -1078,9 +1092,13 @@
         if (missingCases.length) {
           return missingCases.some(item => JSON.stringify(item.values) === inputKey)
             ? show(`按「執行本組」看結果${progress}。`, 'run')
-            : show(`測試資料換成「${missingCases[0].name}」，再按「執行本組」${progress}。`, 'run', 'cases');
+            : missingCases.includes(selected())
+              ? show(`先把數字改回原組「${selected().name}」，再按「執行本組」${progress}。`, null, 'restore')
+              : show(`測試資料換成「${missingCases[0].name}」，再按「執行本組」${progress}。`, 'run', 'cases');
         }
         const { name } = selected(), changes = changesFrom(Number(caseSelect.value), input);
+        if (!changes.length && task.retestHint && chosenBase !== name) return show(`${task.retestHint}。用「測試資料」選一組當原組（現在是「${name}」），再只改一個數字重測${progress}。`, null, 'base');
+        if (changes.length && !goodBase(Number(caseSelect.value))) return show(`原組「${name}」還不合適。${task.retestHint}，重選一組當原組${progress}。`, null, 'base');
         if (!changes.length) return show(`選一組當原組（現在是「${name}」），只改一個數字，再按「執行本組」重測${progress}。`, null, 'fields');
         if (changes.length > 1) return show(`這次改了 ${changes.length} 個數字，看不出是哪一個造成的。只留一個不同，其他改回原組「${name}」的數字${progress}。`, null, 'fields');
         const same = task.cases.find(item => JSON.stringify(item.values) === inputKey);
@@ -1686,9 +1704,12 @@
         ].filter(Boolean).join('\n');
         const key = runKey(input);
         const base = originOf(input);
+        chosenBase = ''; // 剛才選這組是為了執行，不是選原組。
         const prior = runs.findIndex(entry => entry.key === key && baseOf(entry) === base);
         if (prior >= 0) runs.splice(prior, 1);
-        runs.push({ key, inputKey: JSON.stringify(input), base, passed: result.passed === true, text: currentReport });
+        // 標題寫「自訂重測」的才算重測，所以在執行當下就決定。
+        runs.push({ key, inputKey: JSON.stringify(input), base, passed: result.passed === true, text: currentReport,
+          ...(task.retestScore ? { score: task.retestScore(input, result), retest: goodBase(base) } : {}) });
         // 最多留 8 筆。先丟多試的，要交的那幾筆不能被擠掉。
         if (runs.length > 8) runs.splice(Math.max(0, runs.findIndex(entry => !isNeeded(entry))), 1);
         showRunCount();
@@ -1890,6 +1911,9 @@
         branchChoices.fill(null);
         operands.fill(null);
         saveEdit('已清空積木。');
+      } else if (button.hasAttribute?.('data-program-restore')) {
+        changeCase();
+        saveDraft();
       } else if (button === copy) await copyReport(currentReport);
       else if (button === copyAll) await copyReport(allReports());
     });
@@ -2056,7 +2080,7 @@
       updateToolbar();
       jumpTo(root.querySelector('[data-program-palette-heading]'));
     });
-    caseSelect.addEventListener('change', () => { changeCase(); saveDraft(); });
+    caseSelect.addEventListener('change', () => { chosenBase = selected().name; changeCase(); saveDraft(); });
     for (const input of inputs) input.addEventListener('input', () => { invalidate('', true); saveDraft(); });
     output.addEventListener('copy', () => {
       if (output.selectionStart !== 0 || output.selectionEnd !== output.value.length) return;

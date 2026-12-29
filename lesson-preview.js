@@ -232,7 +232,7 @@
       const cost = ({ copies, width }) => copies * width;
       const effective = run => run.text.includes('：擋住');
       const best = runs.filter(effective).sort((a, b) => cost(a.input) - cost(b.input))[0];
-      const retest = window.BlockProgram.execute(task, task.goal, { ...best.input, width: 8 }, task.variables);
+      const retest = window.BlockProgram.execute(task, task.goal, { ...best.input, width: 4 }, task.variables);
       const drawNet = (run, from, to, label = '防禦網') => plot(label, run, from, to, {
         parameters: `每個圖形 ${run.input.edges} 邊，畫 ${run.input.copies} 個，筆跡寬 ${run.input.width}`
       });
@@ -243,7 +243,7 @@
         ...runs.map((run, i) => frame(drawNet(run, 0, 1) + output(run.text),
           `第 ${i + 1} 組畫完後，記下能不能擋住紅點。消耗量是圖形個數乘以筆跡寬度。`, 3.5, '比較測試結果')),
         frame(table(['第幾組', '紅點', '消耗量'], runs.map(testRow)),
-          `先篩出擋得住的組別，再比較消耗量。這三組裡，第 ${runs.indexOf(best) + 1} 組符合要求。`, 4.5, '比較測試結果'),
+          `先篩出擋得住的組別，再比較消耗量。示範的這三組裡，第 ${runs.indexOf(best) + 1} 組符合。等一下的三組數字不同，要自己判斷。`, 5.5, '比較測試結果'),
         frame(drawNet(best, 1, 1, '調整前') + drawNet(retest, 0, 1, '重測後') +
           metric('有效設定的消耗量｜重測前 → 重測後', `${cost(best.input)} → ${cost(retest.input)}`),
           '保留邊數和圖形數，只減少筆跡寬度。這次重測仍擋得住紅點，消耗量也降低了。', 5, '改一項再測')
@@ -384,11 +384,16 @@
     }
   };
 
+  const demoInputs = {
+    '1150706.html': [{ edges: 6, copies: 4, width: 9 }, { edges: 6, copies: 2, width: 4 }, { edges: 4, copies: 4, width: 6 }]
+  };
+
   function mount(page, host, { required = false, onComplete } = {}) {
     const task = window.BlockProgramTasks?.[page];
     const storyboard = previews[page];
     if (!task || !storyboard || !window.BlockProgram) return null;
-    const runs = task.cases.map(({ values }) => window.BlockProgram.execute(
+    // 示範會說出哪一組符合，所以防禦網用另外三組，不用學生等一下要自己判斷的資料。
+    const runs = (demoInputs[page] || task.cases.map(({ values }) => values)).map(values => window.BlockProgram.execute(
       task, task.goal, values, task.variables, task.branch?.solution, task.addition?.solution));
     if (runs.some(run => run.error || !run.passed)) return null;
     const frames = storyboard(runs, task);

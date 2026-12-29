@@ -33,6 +33,8 @@
     branches: { label: '放入分支積木', target: '[data-program-branch-slot][draggable="false"], [data-program-canvas]' },
     edit: { label: '修改本組積木', target: '[data-program-work] h4' },
     cases: { label: '更換測試資料', target: '[data-program-case]' },
+    base: { label: '選原組', target: '[data-program-case]' },
+    restore: { label: '改回原組的數字', target: '[data-program-restore]', activate: true },
     fields: { label: '只改一個數字', target: '[data-program-value]' },
     run: { label: '執行本組', target: '[data-program-run]', activate: true },
     compare: { label: '比對檢查', target: '[data-program-compare]', activate: true },

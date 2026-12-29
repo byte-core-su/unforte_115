@@ -142,6 +142,21 @@ async function workOnProgram(walk, program) {
     }
     return click(`${at}[data-program-run]`);
   }
+  // 選原組：先故意選擋不住的那一組重測，確定不算，再換成擋得住又最省的一組。
+  if (program.guide === 'base') {
+    if (!walk.wrongBase) {
+      walk.wrongBase = true;
+      await set(`${at}[data-program-case]`, 0);
+      await set(`${at}[data-program-value="width"]`, 3);
+      await click(`${at}[data-program-run]`);
+      await page.waitForFunction(at => !document.querySelector(at.trim()).hasAttribute('data-program-playing'), at, { timeout: 30000 });
+      await page.evaluate(() => document.querySelector('.lesson-program-result[open] button')?.click());
+      const after = await stateOf(page);
+      assert.ok(!after.ready && after.program.guide === 'base', '用擋不住的組別當原組也算重測');
+      assert.doesNotMatch(after.help, /測試二/, '提示直接說出該選哪一組');
+    }
+    return set(`${at}[data-program-case]`, 1);
+  }
   // 重測：預設資料都跑過了，自己改一個數字再執行。
   if (program.guide === 'fields') {
     const edited = () => page.locator(`${at}[data-program-edited]`).textContent();

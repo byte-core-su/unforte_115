@@ -784,6 +784,7 @@ function mountWithFields(lesson, draft = {}) {
   const click = (attr, button = {}) => events.get('click')({ target: { closest: () => Object.assign(button, { dataset: {}, hasAttribute: name => name === attr }) } });
   const ui = {
     flags, get saved() { return saved; }, hint: () => get('[data-program-next]').textContent, edited: () => get('[data-program-edited]'),
+    restoreButton: () => get('[data-program-restore]'), restore: () => click('data-program-restore'),
     choose(index) { get('[data-program-case]').value = String(index); get('[data-program-case]').change(); },
     edit(values) { for (const [key, value] of Object.entries(values)) { fields[key].value = String(value); fields[key].input(); } },
     run: () => click('data-program-run'), compare: () => click('data-program-compare'),
@@ -794,12 +795,13 @@ function mountWithFields(lesson, draft = {}) {
 }
 
 test('a retest changes exactly one number from the case the student picked', async () => {
-  for (const [lesson, base, many, one, label] of [
-    ['1150706.html', '測試三', { edges: 4, copies: 3, width: 11 }, { edges: 5, copies: 4, width: 11 }, '筆跡寬度'],
-    ['1150806.html', '剛好分完', { stock: 11, count: 5 }, { stock: 11, count: 6 }, '庫存數']
+  for (const [lesson, index, base, many, one, label] of [
+    ['1150706.html', 1, '測試二', { edges: 4, copies: 3, width: 9 }, { edges: 5, copies: 2, width: 9 }, '筆跡寬度'],
+    ['1150806.html', 2, '剛好分完', { stock: 11, count: 5 }, { stock: 11, count: 6 }, '庫存數']
   ]) {
     const ui = mountWithFields(lesson);
     await ui.all();
+    ui.choose(index);
     assert.match(ui.hint(), new RegExp(`現在是「${base}」.*只改一個數字.*收件紀錄 3／4`), lesson);
     await ui.run(); // 沒改就重跑，不算
     assert.match(ui.hint(), /只改一個數字.*3／4/);
@@ -825,6 +827,69 @@ test('a retest changes exactly one number from the case the student picked', asy
     await again.copy();
     assert.ok(again.flags.has('data-program-handed'), `${lesson}：重新整理後重測不見了`);
   }
+});
+
+test('grade 7 lesson 6 only accepts the cheapest case that really blocks as the starting case', async () => {
+  const ready = async () => { const ui = mountWithFields('1150706.html'); await ui.all(); return ui; };
+  // 三組裡兩組擋得住、消耗量不同，最便宜的那組又擋不住：兩個條件都要看。
+  const report = await (await ready()).copy();
+  assert.deepEqual([...report.matchAll(/固定測試點：(.+?)｜消耗量 (\d+)/g)].map(([, hit, cost]) => [hit, Number(cost)]), [['未擋住', 4], ['擋住', 20], ['擋住', 48]]);
+  // 還沒選以前不說哪一組對，只說怎麼比。
+  const start = await ready();
+  assert.match(start.hint(), /先找出擋住的組別，再比較消耗量.*選一組當原組/);
+  assert.doesNotMatch(start.hint(), /測試二/);
+  // 擋不住的「測試一」、擋得住但不是最省的「測試三」，只改一個數字也不算。
+  for (const [index, name, edit] of [[0, '測試一', { width: 3 }], [2, '測試三', { width: 11 }]]) {
+    const ui = await ready();
+    ui.choose(index);
+    ui.edit(edit);
+    assert.match(ui.hint(), new RegExp(`原組「${name}」還不合適。先找出擋住的組別，再比較消耗量`));
+    assert.doesNotMatch(ui.hint(), /測試二/, '提示直接說出答案');
+    await ui.run();
+    await ui.compare();
+    const text = await ui.copy();
+    assert.match(text, new RegExp(`自訂試跑（原組「${name}」，只改了筆跡寬度）`));
+    assert.doesNotMatch(text, /自訂重測/);
+    assert.ok(!ui.flags.has('data-program-handed'), `用「${name}」當原組也通過了`);
+    // 換對原組後可以接著完成，剛才的試跑也留著。
+    ui.choose(1);
+    ui.edit({ width: 9 });
+    await ui.run();
+    assert.match(await ui.copy(), /自訂試跑[\s\S]*自訂重測（原組「測試二」，只改了筆跡寬度）/);
+    assert.ok(ui.flags.has('data-program-handed'));
+  }
+  // 重測從擋住變成擋不住，也算。
+  const miss = await ready();
+  miss.choose(1);
+  miss.edit({ width: 6 });
+  await miss.run();
+  await miss.compare();
+  assert.match(await miss.copy(), /自訂重測（原組「測試二」[\s\S]*未擋住｜消耗量 12/);
+  assert.ok(miss.flags.has('data-program-handed'));
+  // 三組還沒跑完就先改，不算；跑完再做一次才算。
+  const early = mountWithFields('1150706.html');
+  early.choose(1);
+  early.edit({ width: 8 });
+  await early.run();
+  await early.all();
+  assert.match(early.hint(), /3／4/);
+});
+
+test('records from the previous preset numbers are dropped, and edited numbers can be put back', async () => {
+  const ui = mountWithFields('1150706.html');
+  await ui.all();
+  const old = { ...ui.saved, runs: ui.saved.runs.map((entry, index) => index !== 1 ? entry : { ...entry, inputKey: JSON.stringify({ edges: 3, copies: 3, width: 4 }) }) };
+  const back = mountWithFields('1150706.html', old);
+  assert.match(back.hint(), /收件紀錄 2／4，還缺「測試二」/);
+  // 選單已經是「測試二」、數字卻被改過：請他改回來，不是叫他換成同一組。
+  back.choose(1);
+  back.edit({ width: 8 });
+  assert.match(back.hint(), /先把數字改回原組「測試二」/);
+  assert.equal(back.restoreButton().hidden, false);
+  await back.restore();
+  assert.equal(back.edited().hidden, true);
+  assert.equal(back.restoreButton().hidden, true);
+  assert.match(back.hint(), /按「執行本組」/);
 });
 
 test('a number set is compared with the picked case, not with whichever case is closest', async () => {
@@ -872,7 +937,7 @@ test('edited numbers never keep the preset name in the record or on screen', asy
     other.edit({ [key]: next });
     await other.run();
     const report = await other.copy();
-    assert.ok(report.includes(`自訂重測（原組「${task.cases[0].name}」`) && report.includes(`${value} → ${next}`), `${id}：改過數字卻還用預設名稱`);
+    assert.ok(new RegExp(`自訂(重測|試跑)（原組「${task.cases[0].name}」，只改了`).test(report) && report.includes(`${value} → ${next}`), `${id}：改過數字卻還用預設名稱`);
   }
 });
 

@@ -273,7 +273,7 @@
         state.text = `固定測試點：${hit ? '擋住' : '未擋住'}｜消耗量 ${state.copies * state.width}`;
         state.marker = impact;
       }
-    }, [example('測試一', { edges: 3, copies: 2, width: 2 }), example('測試二', { edges: 3, copies: 3, width: 4 }),
+    }, [example('測試一', { edges: 3, copies: 2, width: 2 }), example('測試二', { edges: 5, copies: 2, width: 10 }),
       example('測試三', { edges: 5, copies: 4, width: 12 })],
     state => Boolean(state.text && state.points?.length === state.input.edges * state.input.copies + 1), [],
     [field('edges', '邊數', 3, 12), field('copies', '圖形數', 1, 24), field('width', '筆跡寬度', 1, 30)]),
@@ -556,12 +556,15 @@
   repeatTask.addition = addition('addNumbers');
   tasks['1150702.html'].addition = addition('loop');
   // handIn：比對通過後要複製試跑紀錄；cases：前幾組測試資料都要有紀錄；retest：再加一筆只改一個數字的重測。
+  // retestScore：重測的原組要從三組實測裡選，分數最低的那幾組才算；擋不住的沒有分數。retestHint 是選錯時的提示，不直接說是哪一組。
   tasks['1150702.html'].toolbar = { runTarget: 2, handIn: true };
   tasks['1150702.html'].draftVersion = 1;
   tasks['1150703.html'].toolbar = { requiredRuns: 2, change: '換成另一個圖形的邊數', handIn: true };
   tasks['1150704.html'].toolbar = { runTarget: 2, compareEdits: true, change: '把增加長度的積木換到「移動」的另一側', handIn: true };
   tasks['1150705.html'].toolbar = { runTarget: 2, change: '換一組繪圖參數', handIn: true };
   tasks['1150706.html'].toolbar = { cases: 3, retest: true, handIn: true };
+  tasks['1150706.html'].retestScore = ({ copies, width }, { text }) => /：擋住/.test(text) ? copies * width : null;
+  tasks['1150706.html'].retestHint = '先找出擋住的組別，再比較消耗量';
   tasks['1150801.html'].toolbar = { cases: 2, handIn: true };
   tasks['1150802.html'].toolbar = { requiredRuns: 2, change: '改第 3 個音', handIn: true };
   tasks['1150803.html'].toolbar = { cases: 3, handIn: true };

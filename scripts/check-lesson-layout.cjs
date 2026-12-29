@@ -391,6 +391,7 @@ async function modularAssembly(page, entry) {
   }
   // 有重測的課：預設資料都跑過了，還要自己改一個數字再執行。
   if (await page.evaluate(() => window.BlockProgramTasks[location.pathname.split('/').at(-1)].toolbar.retest === true)) {
+    if (await page.locator('#block-program[data-program-guide="base"]').count()) await page.locator(root + '[data-program-case]').selectOption({ index: 1 }); // 擋得住、又最省的一組
     await page.locator('#block-program[data-program-guide="fields"]').waitFor({ state: 'attached', timeout: 20000 });
     await page.locator(root + '[data-program-value]').last().fill('7');
     await click('[data-program-run]');
