@@ -56,7 +56,7 @@
 <ol>
 <li>教師找到本課，按「複製本課紀錄與要求」，貼到班級平台的線上文件或作業（已附上教材網址），讓每位學生有自己的填寫副本。</li>
 <li>學生照本課的「必交項目」填寫，依「怎樣算達標」檢查作品和紀錄。</li>
-<li>在同一份作業繳交成果與離堂說明。只需附一組結果時，按「複製程式與結果」；要交多組測試或重測時，先逐組按「執行本組」，再按「複製多組試跑紀錄」。圖形題也可附上截圖。</li>
+<li>在同一份作業繳交成果與離堂說明。程式通過後就先複製、貼好，再做下一步。只需附一組結果時，按「更多」→「複製程式與結果」；要交多組測試或重測時，先逐組按「執行本組」，最後按「比對檢查」，再按「更多」→「複製多組試跑紀錄」。圖形題也可附上截圖。</li>
 </ol>
 <p>教師可以另外用新數值或清單做離堂檢核。需要比對預測與實際結果時，可加用下表。預測和結果相同，也請說明為什麼會得到這個結果。</p>
 <div class="lesson-table-scroll"><table>
@@ -131,19 +131,28 @@
                     })]);
                     status.textContent = '已複製「' + heading + '」，可貼到線上文件或作業。';
                 } catch {
-                    const range = document.createRange();
-                    if (record) {
-                        range.setStartAfter(button);
-                        range.setEndAfter(content.lastElementChild);
-                    } else range.selectNode(content);
-                    const selection = getSelection();
-                    selection.removeAllRanges();
-                    selection.addRange(range);
+                    // 瀏覽器不讓網頁直接複製時，改選取同一份完整內容；還是不行，就留在畫面上讓老師按 Ctrl+C。
+                    document.querySelector('.copy-fallback')?.remove();
+                    const box = document.createElement('div');
+                    box.className = 'copy-fallback';
+                    box.tabIndex = 0;
+                    box.setAttribute('role', 'region');
+                    box.setAttribute('aria-label', '要複製的內容');
+                    box.append(copy);
+                    button.after(box);
+                    const pick = () => getSelection().selectAllChildren(box);
+                    box.addEventListener('click', pick);
+                    box.addEventListener('focus', pick);
+                    pick();
                     let copied = false;
                     try { copied = document.execCommand('copy'); } catch {}
+                    if (copied) {
+                        getSelection().removeAllRanges();
+                        box.remove();
+                    } else box.focus();
                     status.textContent = copied
                         ? '已複製「' + heading + '」，可貼到線上文件或作業。'
-                        : '已選取「' + heading + '」，請按 Ctrl+C（Mac 按 ⌘+C）複製。';
+                        : '瀏覽器不讓網頁直接複製。框裡的內容已選好，請按 Ctrl+C（Mac 按 ⌘+C）；沒選到時，點一下框再按。';
                 }
             });
             if (record) wrapper.prepend(button);

@@ -345,7 +345,7 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
   text-align: left;
   cursor: pointer;
 }
-.site-course--g8 .learning-guide__start { background: #0e7490; }
+.site-course--g8 .learning-guide__start:not(.learning-guide__start--second) { background: #0e7490; }
 .learning-guide__start:hover:not(:disabled) { filter: brightness(.9); }
 .learning-guide__start:disabled { opacity: .65; cursor: wait; }
 .learning-guide__status { margin: .4rem 0 0; color: #9a3412; }

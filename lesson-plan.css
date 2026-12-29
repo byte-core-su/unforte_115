@@ -116,6 +116,8 @@
   font-weight: 700;
   cursor: pointer;
 }
+.copy-fallback { max-height: 18rem; margin: 0 0 1rem; padding: .8rem 1rem; overflow: auto; border: 2px dashed #d97706; border-radius: .6rem; background: #fffbeb; }
+.copy-fallback > :first-child { margin-top: 0; }
 .copy-table-button:hover,
 .copy-table-button:focus-visible { background: var(--grade-soft); }
 .lesson-record { scroll-margin-top: 1rem; }
@@ -174,6 +176,7 @@
   .lesson-hero { background: #fff; color: #111827; padding: 0 0 1rem; }
   .lesson-hero__top,
   .lesson-nav,
+  .copy-fallback,
   .copy-table-button,
   .copy-status,
   .lesson-footer { display: none; }

@@ -111,6 +111,8 @@
 .note-ask { background: var(--blue-soft); border-left: 5px solid var(--blue); }
 .teacher-page .note-say h3, .teacher-page .note-ask h3 { font-size: .95rem; }
 .note-say p, .note-ask li { font-size: 1.1rem; font-weight: 700; line-height: 1.7; }
+.note-paste { margin: 0; padding: .7rem 1rem; border-left: 5px solid #d97706; border-radius: .9rem; background: #fff8e1; line-height: 1.8; }
+.note-paste strong { display: block; color: #78350f; }
 .note-ask ul { margin: 0; padding-left: 1.2rem; list-style: disc; }
 .note-step figure { margin: 0; }
 .note-step img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: .75rem; }

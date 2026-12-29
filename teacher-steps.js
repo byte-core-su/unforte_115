@@ -68,12 +68,34 @@
     root.prepend(map);
     steps.at(-1).after(bar);
     root.showStepOf = node => { const index = steps.findIndex(step => step.contains(node)); if (index >= 0) show(index, false); };
+    // 第一步的補充內容預設打開；手機或一個畫面放不下時先收起來，標題仍看得到。
+    if (matchMedia('screen').matches) for (const step of steps) {
+      const extra = [...step.querySelectorAll('.teacher-more[open]')];
+      if (!extra.length) continue;
+      show(steps.indexOf(step), false);
+      const room = innerHeight - map.offsetHeight - bar.offsetHeight;
+      while (extra.length && (innerWidth < 721 || step.offsetHeight > room)) extra.pop().open = false;
+    }
     show(steps.findIndex(step => `#${step.id}` === location.hash), false);
   }
 
   const tabKey = 'teacher-page-tab';
-  const recall = () => { try { return sessionStorage.getItem(tabKey) || ''; } catch { return ''; } };
-  const remember = id => { try { sessionStorage.setItem(tabKey, id); } catch { /* 記不住時，從第一類開始。 */ } };
+  const recall = (key = tabKey) => { try { return sessionStorage.getItem(key) || ''; } catch { return ''; } };
+  const remember = (id, key = tabKey) => { try { sessionStorage.setItem(key, id); } catch { /* 記不住時，從第一類開始。 */ } };
+
+  // 備課的年級和「圖卡／概念圖」：看完別的頁面回來，還是原來選的。網址寫明年級（#grade-8）時，以網址為準。
+  function setupChoices() {
+    const choices = [...document.querySelectorAll('.teacher-panel input[type="radio"][id^="course-map-"]')];
+    const pick = id => { const choice = document.getElementById(id); if (choices.includes(choice)) choice.checked = true; };
+    const fromHash = () => { const grade = location.hash.match(/^#grade-([78])$/)?.[1]; if (grade) { pick(`course-map-grade-${grade}`); remember(`course-map-grade-${grade}`, 'course-map-grade'); } };
+    for (const name of new Set(choices.map(choice => choice.name))) pick(recall(name));
+    fromHash();
+    addEventListener('hashchange', fromHash);
+    // 瀏覽器「上一頁」會自己還原選項，畫面還原後再記一次。
+    const save = () => choices.filter(choice => choice.checked).forEach(choice => remember(choice.id, choice.name));
+    choices.forEach(choice => choice.addEventListener('change', save));
+    addEventListener('pageshow', () => setTimeout(save));
+  }
 
   function setupTabs(nav) {
     const links = [...nav.querySelectorAll('a[href^="#"]')];
@@ -106,5 +128,6 @@
   addEventListener('afterprint', () => { closed.forEach(item => { item.open = false; }); });
 
   document.querySelectorAll('[data-teacher-steps]').forEach(setupSteps);
+  setupChoices();
   document.querySelectorAll('[data-teacher-tabs]').forEach(setupTabs);
 })();

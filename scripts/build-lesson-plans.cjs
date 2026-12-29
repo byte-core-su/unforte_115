@@ -160,7 +160,8 @@ for (const item of modules.filter(item => hasNote(item.id))) {
   const pairs = (list, tag = 'strong') => list.map(([label, text]) => `<li><${tag}>${markOnly(label)}</${tag}><span>${markOnly(text)}</span></li>`).join('');
   const steps = note.steps.map(step => {
     const text = `<div class="note-step__text">
-                        <ol class="teacher-todo">${step.do.map(line => `<li><div>${markOnly(line)}</div></li>`).join('')}</ol>${step.say ? `
+                        <ol class="teacher-todo">${step.do.map(line => `<li><div>${markOnly(line)}</div></li>`).join('')}</ol>${step.paste ? `
+                        <p class="note-paste"><strong>先交程式，再按下一步</strong>${markOnly(step.paste)}</p>` : ''}${step.say ? `
                         <div class="note-say"><h3>可以這樣說</h3>${step.say.map(line => `<p>「${markOnly(line)}」</p>`).join('')}</div>` : ''}${step.ask ? `
                         <div class="note-ask"><h3>問學生</h3><ul>${step.ask.map(line => `<li>${markOnly(line)}</li>`).join('')}</ul></div>` : ''}
                     </div>`;
@@ -172,7 +173,8 @@ for (const item of modules.filter(item => hasNote(item.id))) {
                     ${text}${image ? `
                     <figure><img src="imgs/teaching/${image}" width="1200" height="675" alt="學生畫面：${escapeHtml(step.title)}"><figcaption>學生的畫面。${escapeHtml(caption)}</figcaption></figure>` : ''}
                     </div>${step.levels ? `
-                    <div><h3>${escapeHtml(step.levels.title)}</h3><ul class="note-levels">${pairs(step.levels.items)}</ul></div>` : ''}${step.stuck ? `
+                    ${step.minutes ? `<div><h3>${escapeHtml(step.levels.title)}</h3><ul class="note-levels">${pairs(step.levels.items)}</ul></div>`
+      : `<details class="teacher-more" open><summary>${escapeHtml(step.levels.title)}</summary><ul class="note-levels">${pairs(step.levels.items)}</ul></details>`}` : ''}${step.stuck ? `
                     <details class="teacher-more"${step.minutes ? '' : ' open'}><summary>${escapeHtml(step.stuck.title)}</summary><ul class="note-stuck">${pairs(step.stuck.items)}</ul></details>` : ''}
                 </section>`;
   }).join('\n');
@@ -293,19 +295,28 @@ const copyTableScript = `
                     })]);
                     status.textContent = '已複製「' + heading + '」，可貼到線上文件或作業。';
                 } catch {
-                    const range = document.createRange();
-                    if (record) {
-                        range.setStartAfter(button);
-                        range.setEndAfter(content.lastElementChild);
-                    } else range.selectNode(content);
-                    const selection = getSelection();
-                    selection.removeAllRanges();
-                    selection.addRange(range);
+                    // 瀏覽器不讓網頁直接複製時，改選取同一份完整內容；還是不行，就留在畫面上讓老師按 Ctrl+C。
+                    document.querySelector('.copy-fallback')?.remove();
+                    const box = document.createElement('div');
+                    box.className = 'copy-fallback';
+                    box.tabIndex = 0;
+                    box.setAttribute('role', 'region');
+                    box.setAttribute('aria-label', '要複製的內容');
+                    box.append(copy);
+                    button.after(box);
+                    const pick = () => getSelection().selectAllChildren(box);
+                    box.addEventListener('click', pick);
+                    box.addEventListener('focus', pick);
+                    pick();
                     let copied = false;
                     try { copied = document.execCommand('copy'); } catch {}
+                    if (copied) {
+                        getSelection().removeAllRanges();
+                        box.remove();
+                    } else box.focus();
                     status.textContent = copied
                         ? '已複製「' + heading + '」，可貼到線上文件或作業。'
-                        : '已選取「' + heading + '」，請按 Ctrl+C（Mac 按 ⌘+C）複製。';
+                        : '瀏覽器不讓網頁直接複製。框裡的內容已選好，請按 Ctrl+C（Mac 按 ⌘+C）；沒選到時，點一下框再按。';
                 }
             });
             if (record) wrapper.prepend(button);

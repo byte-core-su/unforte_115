@@ -116,7 +116,7 @@ test('teaching notes fit two 45-minute periods, stay short and never print the a
     for (const period of ['第一節', '第二節']) assert.equal(note.steps.filter(step => step.group.startsWith(period)).reduce((sum, step) => sum + step.minutes, 0), 45, `${id} ${period}`);
     for (const step of note.steps) {
       assert.ok(step.do.length <= 3, `${id}「${step.name}」一次最多三件事`);
-      for (const line of [...step.do, ...(step.say || []), ...(step.ask || [])]) assert.ok(line.replace(/<\/?mark>/g, '').length <= 60, `${id}：句子太長「${line}」`);
+      for (const line of [...step.do, ...(step.paste ? [step.paste] : []), ...(step.say || []), ...(step.ask || [])]) assert.ok(line.replace(/<\/?mark>/g, '').length <= 60, `${id}：句子太長「${line}」`);
     }
     const html = read(`teaching-note-${id}.html`);
     assert.doesNotMatch(html, /正確答案|標準答案|答案是/);
@@ -128,4 +128,30 @@ test('teaching notes fit two 45-minute periods, stay short and never print the a
       .replace(/\\u([0-9a-fA-F]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
     for (const [, button] of html.matchAll(/<mark>「([^」]+)」<\/mark>/g)) assert.ok(system.includes(button), `${id}：系統裡找不到「${button}」`);
   }
+});
+
+test('programs are handed in while the copy button is still on screen', () => {
+  // 複製程式的按鈕只在積木實作那一步，等到離堂才提醒就來不及了。
+  for (const name of fs.readdirSync(path.join(root, 'teaching-notes'))) {
+    const id = name.replace('.json', ''), { steps } = JSON.parse(read(`teaching-notes/${name}`));
+    const evidence = require(`../modules/${id}.json`).evidence.join('、'), paste = steps.findIndex(step => step.paste);
+    if (!/積木程式|測試|重測|驗證|洗牌紀錄/.test(evidence)) { assert.equal(paste, -1, id); continue; }
+    assert.ok(paste > 0 && paste < steps.findIndex(step => step.name === '進階挑戰'), `${id} 沒有在實作時提醒交程式`);
+    for (const step of steps.filter(step => step.paste)) {
+      assert.match(step.paste, /比對通過後.*「更多」.*「複製(程式與結果|多組試跑紀錄)」.*貼到作業/, id);
+      assert.match(step.do.join(''), /「比對檢查」/, `${id}：執行會取消達標，最後要比對檢查`);
+    }
+    // 要交好幾組測試的課，要複製多組，不能只交最後一組。
+    if (/三種案例|3 組|三組|找到和找不到|兩組|兩種邊數/.test(evidence)) assert.ok(steps.some(step => /複製多組試跑紀錄/.test(step.paste || '')), `${id} 要複製多組`);
+    assert.match(steps.find(step => step.name === '離堂任務').do.join(''), /確認程式已經貼在作業裡/, id);
+  }
+  const guide = read('teacher-resources.html').split('class="teacher-step ');
+  const at = name => guide.findIndex(step => step.includes(`data-step="${name}"`));
+  assert.match(guide[at('上課中')], /「更多」[\s\S]*「複製程式與結果」/);
+  assert.doesNotMatch(guide[at('離堂任務與收成果')], /「複製程式與結果」/);
+});
+
+test('the start buttons of both grades stay readable', () => {
+  // 八年級的主色不能蓋到白底的「開始第二節」，不然會變成深色字配深色底。
+  assert.match(read('site-theme.css'), /\.site-course--g8 \.learning-guide__start:not\(\.learning-guide__start--second\) \{ background/);
 });

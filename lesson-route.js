@@ -1034,7 +1034,7 @@
 
     // 填空題要按「檢查答案」通過；沒有填空設定的題目才看文字。
     // 有開放 AI 判讀時，離堂題還要用自己的話說明，並由 AI 看過。
-    const reviewPage = () => window.AiReview?.active(steps[current].review) ? steps[current].review : '';
+    const reviewPage = () => window.AiReview?.active(steps[current].aiReview) ? steps[current].aiReview : ''; // review 是回看時要做的動作，不能同名
     const reviewed = () => !reviewPage() || window.AiReview.settled(fills[current]?.review);
     const fillPassed = () => Boolean(fills[current]?.passed);
     const responded = () => steps[current].fill ? fillPassed() && reviewed()

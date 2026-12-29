@@ -239,6 +239,12 @@ async function finishLesson(walk) {
       await page.evaluate(done => document.querySelector(done)?.click(), done);
       assert.equal((await stateOf(page)).step, state.step, `「${state.step}」沒做完就跳到下一步`);
     }
+    // 到離堂任務時，回去看一次積木實作（補複製程式），再照畫面的按鈕回來。
+    if (walk.wentBack === false && await page.locator('.lesson-route__title', { hasText: '離堂任務' }).count()) {
+      walk.wentBack = true;
+      await lookBack(walk, state.step);
+      continue;
+    }
     if (state.turn) { await page.evaluate(() => document.querySelector('[data-book-next]').click()); await tools.wait(60); }
     if (state.blanks) { await answerBlanks(walk, state.blanks); continue; }
     if (!state.program && await tools.has('[data-response]') && !await page.evaluate(() => document.querySelector('[data-response]').value)) await tools.set('[data-response]', '我把次數從三改成五，結果跟著改變。');
@@ -256,6 +262,25 @@ async function finishLesson(walk) {
     }
   }
   throw Error('步驟太多，沒有走到本課結束');
+}
+
+// 從離堂任務回看積木實作：複製鈕還要能用，再一路按「下一步」回到離堂任務。
+async function lookBack({ page, tools }, home) {
+  const map = page.locator('.lesson-book__progress button');
+  const names = await page.evaluate(() => [...document.querySelectorAll('.lesson-book__progress button')].map(button => button.textContent));
+  const program = names.findLastIndex(name => /自由組裝|積木實作|通用程式|綠旗/.test(name));
+  assert.ok(program > 0, `闖關地圖找不到積木實作：${names.join('、')}`);
+  await page.click('.lesson-book__progress > summary');
+  await map.nth(program).click();
+  await tools.wait(600);
+  assert.notEqual((await stateOf(page)).step, home, '闖關地圖點不回積木實作');
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.block-program')].filter(item => item.getClientRects().length).every(item => !item.querySelector('[data-program-copy]').disabled)), '回看時不能複製程式');
+  for (let press = 0; press < 8 && (await stateOf(page)).step !== home; press++) {
+    const next = page.locator('[data-book-task]'), more = page.locator('.lesson-route--completion [data-action="review-next"], .lesson-route--completion [data-action="resume"]');
+    await (await next.isVisible() ? next : more.first()).click();
+    await tools.wait(500);
+  }
+  assert.equal((await stateOf(page)).step, home, '回看之後回不到離堂任務');
 }
 
 async function downloadProof({ page }, kind = 'course') {
@@ -295,8 +320,10 @@ const clean = walk => assert.deepEqual([...new Set(walk.errors)], [], '網頁出
 async function wholeLesson(browser, tools, lesson) {
   const walk = await openLesson(browser, tools, lesson, lesson === '1150703');
   try {
+    walk.wentBack = false;
     await startLesson(walk);
     const { energy } = await finishLesson(walk);
+    assert.ok(walk.wentBack, '沒有測到回看');
     assert.equal(energy[0], energy[1], '走完全部步驟，能量卻沒有滿');
     await downloadProof(walk);
     clean(walk);
@@ -730,6 +757,35 @@ async function teacherPages(browser, tools) {
     await page.getByRole('button', { name: /複製/ }).first().click();
     await page.waitForFunction(() => window.copied);
     assert.match(await page.evaluate(() => window.copied), /教材網址：http.*1150701\.html/);
+    // 瀏覽器不讓網頁直接複製時，備用的內容要和正常複製一樣，不能漏掉課名和網址。
+    for (const works of [true, false]) {
+      await page.goto(`${tools.origin}student-record-g8-03.html`);
+      const [text, box] = await page.evaluate(async works => {
+        let text = '';
+        navigator.clipboard.write = async () => { throw Error('拒絕'); };
+        document.execCommand = () => { text = getSelection().toString(); return works; };
+        document.querySelector('.copy-table-button').click();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return [text, document.querySelector('.copy-fallback')?.textContent || ''];
+      }, works);
+      for (const part of [/八年級第 3 課/, /教材網址：http.*1150803\.html/, /必交項目/, /空清單/]) assert.match(text, part, '備用複製的內容不完整');
+      assert.equal(Boolean(box), !works, '複製失敗時要留下可以按 Ctrl+C 的框');
+      if (!works) assert.match(await page.locator('#copy-status').textContent(), /Ctrl\+C/);
+    }
+    // 選了八年級，看完上課稿或紀錄表再回來，還是八年級；網址寫明年級時以網址為準。
+    const grade = () => page.evaluate(() => document.querySelector('[name="course-map-grade"]:checked').id.at(-1));
+    await page.goto(`${tools.origin}teacher-resources.html#prepare`);
+    await page.click('label[for="course-map-grade-8"]');
+    for (const [file, back] of [['teaching-note-g8-03.html', true], ['student-record-g8-03.html', false], ['1150803.html', false]]) {
+      await page.goto(`${tools.origin}${file}`);
+      if (back) await page.locator('a[href="teacher-resources.html"]').first().click();
+      else await page.goto(`${tools.origin}teacher-resources.html`);
+      await page.waitForSelector('.teacher-tabs a[aria-current]');
+      assert.deepEqual([await grade(), await shown()], ['8', ['prepare']], `從 ${file} 回來，年級或分類跑掉了`);
+    }
+    await page.goto('about:blank');
+    await page.goto(`${tools.origin}teacher-resources.html#grade-7`);
+    assert.equal(await grade(), '7', '網址指定七年級卻打開別的年級');
     // 示範中的教材，第一個畫面就看得出是示範，也回得去教師備課。
     await page.goto(`${tools.origin}teacher-resources.html`);
     await page.click('#teacher-demo-toggle');

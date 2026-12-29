@@ -138,19 +138,28 @@
                     })]);
                     status.textContent = '已複製「' + heading + '」，可貼到線上文件或作業。';
                 } catch {
-                    const range = document.createRange();
-                    if (record) {
-                        range.setStartAfter(button);
-                        range.setEndAfter(content.lastElementChild);
-                    } else range.selectNode(content);
-                    const selection = getSelection();
-                    selection.removeAllRanges();
-                    selection.addRange(range);
+                    // 瀏覽器不讓網頁直接複製時，改選取同一份完整內容；還是不行，就留在畫面上讓老師按 Ctrl+C。
+                    document.querySelector('.copy-fallback')?.remove();
+                    const box = document.createElement('div');
+                    box.className = 'copy-fallback';
+                    box.tabIndex = 0;
+                    box.setAttribute('role', 'region');
+                    box.setAttribute('aria-label', '要複製的內容');
+                    box.append(copy);
+                    button.after(box);
+                    const pick = () => getSelection().selectAllChildren(box);
+                    box.addEventListener('click', pick);
+                    box.addEventListener('focus', pick);
+                    pick();
                     let copied = false;
                     try { copied = document.execCommand('copy'); } catch {}
+                    if (copied) {
+                        getSelection().removeAllRanges();
+                        box.remove();
+                    } else box.focus();
                     status.textContent = copied
                         ? '已複製「' + heading + '」，可貼到線上文件或作業。'
-                        : '已選取「' + heading + '」，請按 Ctrl+C（Mac 按 ⌘+C）複製。';
+                        : '瀏覽器不讓網頁直接複製。框裡的內容已選好，請按 Ctrl+C（Mac 按 ⌘+C）；沒選到時，點一下框再按。';
                 }
             });
             if (record) wrapper.prepend(button);

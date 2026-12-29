@@ -106,7 +106,7 @@ test('every exit ticket has checked blanks, one AI question and a submission', (
     assert.equal(exit.todo, todo, page);
     assert.deepEqual(plain(exit.hints), plain(hints), page);
     assert.ok(exit.fill.parts.filter(part => part.id).length >= 3, `${page} 至少三格`);
-    assert.equal(exit.review, page);
+    assert.equal(exit.aiReview, page);
     assert.ok(QUESTIONS[page].q && QUESTIONS[page].must && QUESTIONS[page].hint && QUESTIONS[page].words.length >= 6, page);
   });
 });
@@ -124,4 +124,9 @@ test('every lesson page loads the same shared files and nothing but the font fro
       ['https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap'], page);
     assert.ok(html.indexOf('href="lesson-tailwind.css"') > html.indexOf('href="site-theme.css"'), `${page} 的樣式順序`);
   });
+});
+
+test('no lesson step uses "review" for anything but the look-back action', () => {
+  // 回看任何一步再回來，系統會執行 step.review()；放進別的資料會讓學生卡在上一步。
+  for (const [page, steps] of Object.entries(routes)) for (const step of steps) assert.ok(step.review === undefined || typeof step.review === 'function', `${page}「${step.title}」`);
 });
