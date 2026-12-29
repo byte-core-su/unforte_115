@@ -668,14 +668,13 @@ test('melody completion counts two successful runs with different third notes', 
   assert.doesNotMatch(hint(), /先改/);
   click('data-program-run');
   assert.ok(attributes.has('data-program-two-runs'));
-  assert.match(hint(), /按「比對檢查」/);
-  assert.match(toolbar.className, /is-compare/);
-  click('data-program-compare');
-  assert.match(hint(), /比對已通過.*下一步/);
-  assert.doesNotMatch(toolbar.className, /is-/);
+  // 只改測試資料、程式沒動，先前的比對結果仍有效，直接進到複製。
+  assert.ok(attributes.has('data-program-passed'));
+  assert.match(hint(), /比對已通過.*複製試跑紀錄/);
+  assert.match(toolbar.className, /is-copy-all/);
 });
 
-test('shuffle guidance points to the single-run report before checking', async () => {
+test('shuffle follows the same order as every lesson: run, check, copy, next', async () => {
   const task = window.BlockProgramPractice['shuffle-block-program'];
   const nodes = new Map();
   const events = new Map();
@@ -698,17 +697,66 @@ test('shuffle guidance points to the single-run report before checking', async (
   } });
   assert.match(hint(), /執行本組/);
   await click('data-program-run');
-  assert.match(hint(), /複製程式與結果/);
-  assert.match(toolbar.className, /is-copy$/);
-  await click('data-program-copy', get('[data-program-copy]'));
-  const output = get('[data-program-output]');
-  assert.equal(output.hidden, false);
-  assert.match(hint(), /複製程式與結果/);
-  output.copy();
   assert.match(hint(), /比對檢查/);
   await click('data-program-compare');
+  assert.match(hint(), /複製試跑紀錄/);
+  assert.match(toolbar.className, /is-copy-all$/);
+  await click('data-program-copy-all', get('[data-program-copy-all]'));
+  // 測試環境沒有剪貼簿：留下文字框，真的複製到才算完成。
+  const output = get('[data-program-output]');
+  assert.equal(output.hidden, false);
+  assert.match(hint(), /按「複製試跑紀錄」/);
+  output.copy();
   assert.match(hint(), /下一步/);
 });
+
+test('grade 8 lesson 3 asks for all three kinds of list and names what is missing', async () => {
+  const config = window.BlockProgramTasks['1150803.html'];
+  const { task } = config.assembly(config);
+  const nodes = new Map(), events = new Map(), flags = new Set();
+  const get = selector => {
+    if (!nodes.has(selector)) nodes.set(selector, {
+      value: '0', addEventListener(name, callback) { this[name] = callback; }, replaceChildren() {},
+      querySelector: () => ({}), select() { this.selectionStart = 0; this.selectionEnd = this.value.length; }
+    });
+    return nodes.get(selector);
+  };
+  const root = {
+    querySelector: get, querySelectorAll: () => [], addEventListener: (type, callback) => events.set(type, callback),
+    hasAttribute: name => flags.has(name), removeAttribute: name => flags.delete(name),
+    toggleAttribute(name, on) { if (on) flags.add(name); else flags.delete(name); }
+  };
+  window.BlockProgram.mount(root, task, { draft: { blocks: task.goal, parents: task.goalParents, variables: task.variables } });
+  const hint = () => get('[data-program-next]').textContent;
+  const click = (attr, button = {}) => events.get('click')({ target: {
+    closest: () => Object.assign(button, { dataset: {}, hasAttribute: name => name === attr })
+  } });
+  const choose = index => { get('[data-program-case]').value = String(index); get('[data-program-case]').change(); };
+  assert.match(hint(), /收件紀錄 0／3，還缺「120、80、150」、「只有 80」、「空清單」/);
+  // 同一組重跑三次，只算一筆。
+  for (let time = 0; time < 3; time++) await click('data-program-run');
+  assert.match(hint(), /換成「只有 80」.*收件紀錄 1／3，還缺「只有 80」、「空清單」/);
+  // 先比對也會通過，但還沒收齊，不算完成。
+  await click('data-program-compare');
+  assert.ok(flags.has('data-program-passed'));
+  assert.match(hint(), /收件紀錄 1／3/);
+  assert.ok(!flags.has('data-program-handed'));
+  // 只換測試資料，程式沒改，比對通過的結果仍然有效。
+  choose(1);
+  assert.ok(flags.has('data-program-passed'), '換測試資料不應該取消通過');
+  await click('data-program-run');
+  assert.match(hint(), /換成「空清單」.*收件紀錄 2／3，還缺「空清單」/);
+  choose(2);
+  await click('data-program-run');
+  assert.match(hint(), /比對已通過.*複製試跑紀錄/);
+  assert.ok(!flags.has('data-program-handed'));
+  await click('data-program-copy-all', get('[data-program-copy-all]'));
+  const output = get('[data-program-output]');
+  for (const name of ['120、80、150', '只有 80', '空清單']) assert.ok(output.value.includes(name), `複製的內容缺少「${name}」`);
+  output.copy();
+  assert.ok(flags.has('data-program-handed'));
+});
+
 
 test('duel palette reading order cannot pass and its reference appears after a valid program', async () => {
   const math = Object.create(Math);

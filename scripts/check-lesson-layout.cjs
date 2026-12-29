@@ -381,7 +381,7 @@ async function modularAssembly(page, entry) {
   await click('[data-step-move="1"]');
   assert.equal(await page.locator('#block-program .is-running').count(), 1, '逐步執行沒有標出目前的積木');
   await click('[data-step-close]');
-  // 每一組測試資料都執行過，才輪到比對檢查。
+  // 每一組測試資料都執行過、也重測過，才輪到比對檢查。
   await page.locator(root + '[data-program-compare][inert]').waitFor({ state: 'attached', timeout: 5000 });
   const cases = await page.locator(root + '[data-program-case] option').count();
   for (let index = 1; index < cases; index++) {
@@ -389,9 +389,17 @@ async function modularAssembly(page, entry) {
     await click('[data-program-run]');
     await page.waitForFunction(() => !document.querySelector('#block-program').hasAttribute('data-program-playing'), null, { timeout: 20000 });
   }
+  // 有重測的課：預設資料都跑過了，還要自己改一個數字再執行。
+  if (await page.evaluate(() => window.BlockProgramTasks[location.pathname.split('/').at(-1)].toolbar.retest === true)) {
+    await page.locator('#block-program[data-program-guide="fields"]').waitFor({ state: 'attached', timeout: 20000 });
+    await page.locator(root + '[data-program-value]').last().fill('7');
+    await click('[data-program-run]');
+  }
   await page.locator(root + '[data-program-compare]:not([inert])').waitFor({ timeout: 20000 });
   await click('[data-program-compare]');
   await page.locator('#block-program[data-program-passed]').waitFor();
+  assert.equal(await page.locator('#block-program[data-program-handed]').count(), 0, '還沒複製試跑紀錄就算完成');
+  assert.equal(await page.locator('#block-program').getAttribute('data-program-guide'), 'copy-all', '比對通過後沒有提示複製試跑紀錄');
 }
 
 async function melody(page) {

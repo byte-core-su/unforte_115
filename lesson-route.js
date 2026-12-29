@@ -33,9 +33,9 @@
     branches: { label: '放入分支積木', target: '[data-program-branch-slot][draggable="false"], [data-program-canvas]' },
     edit: { label: '修改本組積木', target: '[data-program-work] h4' },
     cases: { label: '更換測試資料', target: '[data-program-case]' },
+    fields: { label: '只改一個數字', target: '[data-program-value]' },
     run: { label: '執行本組', target: '[data-program-run]', activate: true },
     compare: { label: '比對檢查', target: '[data-program-compare]', activate: true },
-    copy: { label: '複製程式與結果', target: '[data-program-copy]', activate: true },
     'copy-all': { label: '複製試跑紀錄', target: '[data-program-copy-all]', activate: true }
   };
   const teacher = window.TeacherDemo;
@@ -855,7 +855,7 @@
       }, 300);
     }).observe(document.body, { childList: true, subtree: true, attributeFilter: [
       'data-lesson-activity', 'data-lesson-count', 'data-lesson-challenge', 'data-lesson-cases',
-      'data-program-passed', 'data-program-trial', 'data-program-two-runs', 'data-program-three-runs', 'data-program-successful-runs', 'data-program-recovered', 'data-program-challenge-passed',
+      'data-program-passed', 'data-program-handed', 'data-program-trial', 'data-program-two-runs', 'data-program-three-runs', 'data-program-successful-runs', 'data-program-recovered', 'data-program-challenge-passed',
       'data-task-state', 'data-program-guide', 'data-program-playing', 'data-demo-playing', 'data-need-case'
     ] });
 
@@ -1387,8 +1387,9 @@
           index < reached || completedSecondStep ? 'done' : index === reached ? 'current' : 'locked';
         const mark = { unrecorded: '–', skipped: '–', done: '✓' }[state] || (endpoint ? '●' : index);
         const status = { done: '已完成', unrecorded: '第一節未儲存在本站', skipped: '已略過', locked: '尚未開啟', current: '目前進度' }[state];
+        const label = demo && state === 'locked' && index !== destination ? '教師示範，可直接開啟' : status;
         const enabled = !flowReview && (index === destination ? finished : demo || state === 'done' || state === 'current');
-        return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${!flowReview && index === displayed ? 'aria-current="step"' : ''} aria-label="${endpoint ? `${endpoint}，` : ''}${step.stageName ? `${step.stageName}階段，` : ''}${escapeHtml(title)}${optional ? '（選做）' : ''}，${status}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button>${opensStage ? `<span class="lesson-route__stage" aria-hidden="true">${stageLabel(step)}</span>` : ''}</li>`;
+        return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${!flowReview && index === displayed ? 'aria-current="step"' : ''} aria-label="${endpoint ? `${endpoint}，` : ''}${step.stageName ? `${step.stageName}階段，` : ''}${escapeHtml(title)}${optional ? '（選做）' : ''}，${label}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button>${opensStage ? `<span class="lesson-route__stage" aria-hidden="true">${stageLabel(step)}</span>` : ''}</li>`;
       }).join('');
       const [earned, total] = energyCount();
       book?.setEnergy([earned, total]);

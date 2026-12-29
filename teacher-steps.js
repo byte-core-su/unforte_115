@@ -68,13 +68,15 @@
     root.prepend(map);
     steps.at(-1).after(bar);
     root.showStepOf = node => { const index = steps.findIndex(step => step.contains(node)); if (index >= 0) show(index, false); };
-    // 第一步的補充內容預設打開；手機或一個畫面放不下時先收起來，標題仍看得到。
+    // 補充內容預設打開。手機先收起截圖、追問和延伸說明，只留要做的事、交件提醒和可以說的話；
+    // 電腦只有一個畫面放不下時，才收起延伸說明。標題都看得到，點一下就打開。
     if (matchMedia('screen').matches) for (const step of steps) {
-      const extra = [...step.querySelectorAll('.teacher-more[open]')];
+      const phone = innerWidth < 721;
+      const extra = [...step.querySelectorAll(phone ? '.teacher-more[open], .note-fold[open]' : '.teacher-more[open]')];
       if (!extra.length) continue;
       show(steps.indexOf(step), false);
       const room = innerHeight - map.offsetHeight - bar.offsetHeight;
-      while (extra.length && (innerWidth < 721 || step.offsetHeight > room)) extra.pop().open = false;
+      while (extra.length && (phone || step.offsetHeight > room)) extra.pop().open = false;
     }
     show(steps.findIndex(step => `#${step.id}` === location.hash), false);
   }
@@ -124,7 +126,7 @@
 
   // 收起來的內容，列印時要全部展開。
   let closed = [];
-  addEventListener('beforeprint', () => { closed = [...document.querySelectorAll('.teacher-more:not([open])')]; closed.forEach(item => { item.open = true; }); });
+  addEventListener('beforeprint', () => { closed = [...document.querySelectorAll('.teacher-more:not([open]), .note-fold:not([open])')]; closed.forEach(item => { item.open = true; }); });
   addEventListener('afterprint', () => { closed.forEach(item => { item.open = false; }); });
 
   document.querySelectorAll('[data-teacher-steps]').forEach(setupSteps);

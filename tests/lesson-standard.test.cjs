@@ -80,8 +80,11 @@ test('every exploration asks for an answer that can be wrong, not only a button 
 test('every main block program is passed the same way and offers the same help', () => {
   every((page, steps) => {
     const [step] = steps.filter(item => item.anchors?.[0] === '#block-program'), task = tasks[page];
-    assert.equal(step.activity.selector, '#block-program[data-program-passed]', page);
-    assert.deepEqual(Array.from(step.activity.criteria, item => item.selector), ['#block-program[data-program-trial]', '#block-program[data-program-passed]'], page);
+    // 除了第一支小程式，每課都要收齊並複製試跑紀錄，才能往下走。
+    const handIn = page !== '1150701.html';
+    assert.equal(Boolean(tasks[page].toolbar?.handIn), handIn, page);
+    assert.equal(step.activity.selector, `#block-program[data-program-${handIn ? 'handed' : 'passed'}]`, page);
+    assert.deepEqual(Array.from(step.activity.criteria, item => item.selector), ['trial', 'passed', ...(handIn ? ['handed'] : [])].map(name => `#block-program[data-program-${name}]`), page);
     assert.ok(step.hints.length >= 2 && step.hints.at(-1).includes('流程圖'), page);
     assert.ok(task.plainTalk, `${page} 要有白話說`);
     assert.ok(task.flow.length >= 3 && task.cases.length >= 1 && task.goal.length >= 2, page);

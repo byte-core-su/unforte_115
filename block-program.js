@@ -380,8 +380,8 @@
     let checked;
     let copiedReport = '';
     let currentReport = '';
-    const { requiredRuns, runTarget = requiredRuns || 1, change = '換一組測試資料', compareEdits, compareFirst, compare: compareCases = true, copy: copyMode,
-      copyBeforeCheck } = task.toolbar || {};
+    const { requiredRuns, runTarget = requiredRuns || 1, change = '換一組測試資料', compareEdits, compareFirst, compare: compareCases = true,
+      handIn = false, cases: neededCases = 0, retest = false } = task.toolbar || {};
     root.innerHTML = `
       <h3>${escape(task.title ? `自由組裝｜${task.title}` : '積木實作｜自由組裝')}</h3>
       ${task.learningGoal ? `<div class="block-program__goal" data-book-unit>
@@ -468,15 +468,15 @@
         ${task.fields.map(({ key, label, min, max }) => `<label class="block-program__test-field"><span>${instruction(`[[${label}]]`)} <small>（${instruction(`${min} 到 ${max}`)}）</small></span><input data-program-value="${key}" aria-label="${escape(label)}，範圍 ${min} 到 ${max}" type="number" min="${min}" max="${max}" required></label>`).join('')}
       </div>
       <p data-program-input></p>
-      <p class="block-program__toolbar-note">${compareCases ? '執行本組看一組結果，比對檢查測所有預設資料。' : '選擇測試圖形，執行核對積木裡的數字。'} 清空可重排，複製可把單次或多次結果貼到作業。</p>
+      <p class="block-program__toolbar-note">${compareCases ? '執行本組看一組結果，比對檢查測所有預設資料。' : '選擇測試圖形，執行核對積木裡的數字。'} 清空可重排。複製試跑紀錄會把每一組的程式和結果一起貼到作業。</p>
       <p class="block-program__toolbar-hint" role="status"><strong>現在要做的事</strong> <span data-program-next></span></p>
       <div class="block-program__actions" data-program-toolbar>
         <button type="button" data-program-run>執行本組</button>
         ${compareCases ? '<button type="button" data-program-compare>比對檢查</button>' : ''}
         ${task.freeAssembly ? '<button type="button" data-program-step>一步一步跑</button><details class="block-program__more" data-program-more><summary>更多</summary><div>' : ''}
         <button type="button" data-program-reset>清空積木</button>
-        <button type="button" data-program-copy disabled>複製程式與結果</button>
-        <button type="button" data-program-copy-all disabled>複製多組試跑紀錄</button>
+        <button type="button" data-program-copy disabled>只複製這一組</button>
+        <button type="button" data-program-copy-all disabled>複製試跑紀錄</button>
         ${decoyIds.length ? `<label class="block-program__challenge"><input type="checkbox" data-program-challenge ${challenge ? 'checked' : ''}> 挑戰模式：工具箱混入 ${decoyIds.length} 塊用不到的積木</label>
         <p data-program-challenge-note></p>` : ''}
         ${task.freeAssembly ? '</div></details>' : ''}
@@ -775,9 +775,30 @@
       .map(entry => typeof entry.inputKey === 'string' ? entry.inputKey : entry.key));
     const allReports = () => runs.map(({ text }, index) => `試跑 ${index + 1}\n${text}`).join('\n\n');
 
+    // 要交的試跑紀錄：指定的每一組資料都要各通過一次，同一組重跑不重複計算；有重測的再加一組不同的數字。
+    const dataNames = keys => keys.map(item => `「${item.name}」`).join('、');
+    function records() {
+      const passed = recordedInputs(true);
+      if (!neededCases) {
+        const count = compareEdits ? runs.length : recordedInputs(requiredRuns).size;
+        return { count: Math.min(count, runTarget), total: runTarget, missing: [] };
+      }
+      const wanted = task.cases.slice(0, neededCases);
+      const keys = wanted.map(item => JSON.stringify(item.values));
+      const missing = wanted.filter((_, index) => !passed.has(keys[index]));
+      const again = retest && [...passed].some(key => !keys.includes(key));
+      return { count: neededCases - missing.length + (again ? 1 : 0), total: neededCases + (retest ? 1 : 0), missing, needsRetest: retest && !again };
+    }
+    // 程式比對通過、紀錄收齊、也複製過，這一步才算完成。
+    function updateHandIn() {
+      if (!handIn) return;
+      const { count, total } = records();
+      root.toggleAttribute('data-program-handed', root.hasAttribute?.('data-program-passed') === true && count >= total && copiedReport !== '' && copiedReport === allReports());
+    }
+
     function showRunCount() {
       copyAll.disabled = runs.length === 0;
-      copyAll.textContent = runs.length ? `複製多組試跑紀錄（${runs.length} 筆）` : '複製多組試跑紀錄';
+      copyAll.textContent = runs.length ? `複製試跑紀錄（${runs.length} 筆）` : '複製試跑紀錄';
       const count = recordedInputs(true).size;
       if (root.getAttribute?.('data-program-successful-runs') !== String(count)) root.setAttribute?.('data-program-successful-runs', String(count));
       if (requiredRuns === 2) root.toggleAttribute('data-program-two-runs', count >= 2);
@@ -958,6 +979,7 @@
 
     function updateToolbar() {
       updateGuide();
+      updateHandIn();
       updateCoach();
     }
 
@@ -997,29 +1019,33 @@
       }
       if (checked === false) return show('看下方的比對結果，修正積木後再檢查。', null, 'edit');
       if (result && !result.passed && checked !== true) return show('看下方結果，調整積木或測試資料，再按「執行本組」重試。', 'run', 'edit');
-      const inputsRun = recordedInputs(requiredRuns);
-      const count = compareEdits ? runs.length : inputsRun.size;
+      const { count, total, missing: missingCases, needsRetest } = records();
       if (!compareCases && count >= runTarget) return show('兩個圖形都試畫成功。接著比較它們的總轉角。');
-      const needsMore = count < runTarget && (checked !== true || runTarget > 1 || copyMode);
       const input = currentInput();
-      const trialKey = runKey(input);
       const inputKey = JSON.stringify(input);
-      const triedHere = runs.some(entry => entry.key === trialKey);
-      const alreadyTried = compareEdits ? triedHere : inputsRun.has(inputKey);
+      const triedHere = runs.some(entry => entry.key === runKey(input));
+      const alreadyTried = compareEdits ? triedHere : recordedInputs(requiredRuns || neededCases).has(inputKey);
       const needsExample = checked === undefined && !triedHere;
-      const needsCopyResult = copyMode === 'copy' && !currentReport && copiedReport === '';
-      if (!compareFirst && (needsMore || needsExample || needsCopyResult)) {
-        const progress = runTarget > 1 ? `（${Math.min(count, runTarget)}／${runTarget}${requiredRuns ? ' 組通過' : ' 次已記錄'}）` : '';
+      if (!compareFirst && neededCases && count < total) {
+        const progress = `（收件紀錄 ${count}／${total}${missingCases.length ? `，還缺${dataNames(missingCases)}` : '，還缺一筆重測'}）`;
+        if (missingCases.length) {
+          return missingCases.some(item => JSON.stringify(item.values) === inputKey)
+            ? show(`按「執行本組」看結果${progress}。`, 'run')
+            : show(`測試資料換成「${missingCases[0].name}」，再按「執行本組」${progress}。`, 'run', 'cases');
+        }
+        return alreadyTried
+          ? show(`只改一個數字，再按「執行本組」重測${progress}。`, 'run', 'fields')
+          : show(`按「執行本組」重測${progress}。`, 'run');
+      }
+      const needsMore = count < total && (checked !== true || total > 1 || handIn);
+      if (!compareFirst && (needsMore || needsExample)) {
+        const progress = total > 1 ? `（${count}／${total}${requiredRuns ? ' 組通過' : ' 次已記錄'}）` : '';
         const repeat = needsMore && alreadyTried ? `先${change}，再` : '';
         return show(`${repeat}按「執行本組」看結果${progress}。`, 'run',
           repeat ? (compareEdits ? 'edit' : 'cases') : 'run');
       }
-      const report = copyMode === 'copy-all' ? allReports() : currentReport;
-      if (copyMode && (copyBeforeCheck || checked === true) && report && report !== copiedReport) {
-        const label = copyMode === 'copy-all' ? '複製多組試跑紀錄' : '複製程式與結果';
-        return show(`按「${label}」，把紀錄貼到作業。`, copyMode);
-      }
-      if (checked === true) return show('比對已通過。可按下方的下一步。');
+      if (checked === true && handIn && allReports() !== copiedReport) return show('比對已通過。按「複製試跑紀錄」，馬上貼到作業。', 'copy-all');
+      if (checked === true) return show(handIn ? '試跑紀錄已複製。貼到作業後，再按下方的下一步。' : '比對已通過。可按下方的下一步。');
       return show('按「比對檢查」，確認預設測試是否全部通過。', 'compare');
     }
 
@@ -1045,15 +1071,17 @@
     let pickedOperand = null;
 
     let keepPass = false;
-    function invalidate(message = '') {
+    // 只換測試資料、程式沒改時（sameProgram），比對通過的結果仍然有效。
+    function invalidate(message = '', sameProgram = false) {
       clearHint();
-      if (!keepPass) root.removeAttribute('data-program-passed');
+      const stillPassed = sameProgram && checked === true;
+      if (!keepPass && !stillPassed) root.removeAttribute('data-program-passed');
       stopPlayer();
       markRow('data-error');
       picked = null;
       pickedOutcome = null;
       pickedOperand = null;
-      checked = undefined;
+      if (!stillPassed) checked = undefined;
       notePlayer.stop();
       result = undefined;
       currentReport = '';
@@ -1547,7 +1575,7 @@
       root.querySelector('[data-program-input]').textContent = Array.isArray(values.data)
         ? `清單：${values.data.join('、') || '空清單'}${values.target === undefined ? '' : `｜目標：${values.target}`}`
         : '';
-      invalidate();
+      invalidate('', true);
     }
 
     function unusedNote() {
@@ -1976,7 +2004,7 @@
       jumpTo(root.querySelector('[data-program-palette-heading]'));
     });
     caseSelect.addEventListener('change', () => { changeCase(); saveDraft(); });
-    for (const input of inputs) input.addEventListener('input', () => { invalidate(); saveDraft(); });
+    for (const input of inputs) input.addEventListener('input', () => { invalidate('', true); saveDraft(); });
     output.addEventListener('copy', () => {
       if (output.selectionStart !== 0 || output.selectionEnd !== output.value.length) return;
       copiedReport = output.value;

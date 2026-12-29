@@ -142,8 +142,14 @@ async function workOnProgram(walk, program) {
     }
     return click(`${at}[data-program-run]`);
   }
-  if (program.guide === 'copy' || program.guide === 'copy-all') {
-    await click(`${at}[data-program-${program.guide}]`);
+  // 重測：預設資料都跑過了，自己改一個數字再執行。
+  if (program.guide === 'fields') {
+    const [name, value] = await page.evaluate(at => { const field = [...document.querySelectorAll(`${at}[data-program-value]`)].at(-1); return [field.dataset.programValue, Number(field.value) > Number(field.min) ? Number(field.value) - 1 : Number(field.value) + 1]; }, at);
+    await set(`${at}[data-program-value="${name}"]`, value);
+    return click(`${at}[data-program-run]`);
+  }
+  if (program.guide === 'copy-all') {
+    await click(`${at}[data-program-copy-all]`);
     await wait(200);
     return page.evaluate(at => {
       const output = document.querySelector(`${at}[data-program-output]`);
@@ -771,6 +777,10 @@ async function teacherPages(browser, tools) {
       for (const part of [/八年級第 3 課/, /教材網址：http.*1150803\.html/, /必交項目/, /空清單/]) assert.match(text, part, '備用複製的內容不完整');
       assert.equal(Boolean(box), !works, '複製失敗時要留下可以按 Ctrl+C 的框');
       if (!works) assert.match(await page.locator('#copy-status').textContent(), /Ctrl\+C/);
+      // 之後複製成功，舊的手動框要收掉。
+      await page.evaluate(() => { navigator.clipboard.write = async () => {}; document.querySelector('.copy-table-button').click(); });
+      await page.waitForFunction(() => /已複製/.test(document.getElementById('copy-status').textContent));
+      assert.equal(await page.locator('.copy-fallback').count(), 0, '複製成功後還留著舊的手動框');
     }
     // 選了八年級，看完上課稿或紀錄表再回來，還是八年級；網址寫明年級時以網址為準。
     const grade = () => page.evaluate(() => document.querySelector('[name="course-map-grade"]:checked').id.at(-1));
@@ -825,6 +835,10 @@ async function teacherDemo(browser, tools) {
     await page.waitForSelector('.lesson-route__demo', { state: 'attached' });
     const nodes = page.locator('.lesson-route__nodes button');
     assert.ok(await nodes.count() > 4, '示範時不能直接跳到各步驟');
+    // 能直接點進去的步驟，讀屏不能說「尚未開啟」；終點仍要走完才有。
+    const names = await nodes.evaluateAll(list => list.map(node => [node.getAttribute('aria-label'), node.disabled]));
+    for (const [name, disabled] of names) assert.equal(/尚未開啟/.test(name), disabled, `示範模式的名稱和狀態不一致：${name}`);
+    assert.ok(names.some(([name]) => /教師示範，可直接開啟/.test(name)));
     for (let index = 0; index < await nodes.count(); index++) { await nodes.nth(index).evaluate(node => node.click()); await page.waitForTimeout(120); }
     await untouched('課程');
 

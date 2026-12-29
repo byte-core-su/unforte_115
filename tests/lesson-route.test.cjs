@@ -125,7 +125,7 @@ for (const page of pages) {
   const lessonProgram = steps.find(step => step.anchors.includes('#block-program'));
   if (page.startsWith('11507')) {
     assert.ok(!lessonProgram.optional, `${page}: block programming is required`);
-    assert.match(lessonProgram.activity.selector, /data-program-passed/);
+    assert.match(lessonProgram.activity.selector, /data-program-(handed|passed)\]$/);
   }
   if (page === '1150701.html') {
     assert.equal(steps[2], lessonProgram);
@@ -172,7 +172,7 @@ for (const page of pages) {
     const shuffle = steps[1];
     assert.equal(shuffle.parts[1].anchors[0], '#shuffle-block-program');
     assert.ok(extraPrograms['shuffle-block-program'].flow?.length >= 3);
-    assert.equal(shuffle.parts[1].activity.selector, '#shuffle-block-program[data-program-passed]');
+    assert.equal(shuffle.parts[1].activity.selector, '#shuffle-block-program[data-program-handed]');
     assert.equal(shuffle.parts[2].anchors[0], '#sorting-lab');
     assert.equal(shuffle.parts[2].resume, true);
     assert.equal(shuffle.activity.selector, '#sorting-lab[data-lesson-activity]');

@@ -161,9 +161,9 @@ for (const item of modules.filter(item => hasNote(item.id))) {
   const steps = note.steps.map(step => {
     const text = `<div class="note-step__text">
                         <ol class="teacher-todo">${step.do.map(line => `<li><div>${markOnly(line)}</div></li>`).join('')}</ol>${step.paste ? `
-                        <p class="note-paste"><strong>先交程式，再按下一步</strong>${markOnly(step.paste)}</p>` : ''}${step.say ? `
+                        <p class="note-paste"><strong>先交紀錄，再按下一步</strong>${markOnly(step.paste)}</p>` : ''}${step.say ? `
                         <div class="note-say"><h3>可以這樣說</h3>${step.say.map(line => `<p>「${markOnly(line)}」</p>`).join('')}</div>` : ''}${step.ask ? `
-                        <div class="note-ask"><h3>問學生</h3><ul>${step.ask.map(line => `<li>${markOnly(line)}</li>`).join('')}</ul></div>` : ''}
+                        <details class="note-ask note-fold" open><summary>問學生</summary><ul>${step.ask.map(line => `<li>${markOnly(line)}</li>`).join('')}</ul></details>` : ''}
                     </div>`;
     const [image, caption] = step.screen || [];
     if (image && !fs.existsSync(path.join(root, 'imgs/teaching', image))) throw new Error(`找不到 imgs/teaching/${image}。`);
@@ -171,7 +171,7 @@ for (const item of modules.filter(item => hasNote(item.id))) {
                     <div class="note-step__head"><h2>${escapeHtml(step.title)}</h2>${step.minutes ? `<span class="note-step__time">${step.minutes} 分鐘</span>` : ''}</div>
                     <div class="note-step__body${image ? ' note-step__body--screen' : ''}">
                     ${text}${image ? `
-                    <figure><img src="imgs/teaching/${image}" width="1200" height="675" alt="學生畫面：${escapeHtml(step.title)}"><figcaption>學生的畫面。${escapeHtml(caption)}</figcaption></figure>` : ''}
+                    <details class="note-screen note-fold" open><summary>看學生的畫面</summary><figure><img src="imgs/teaching/${image}" width="1200" height="675" alt="學生畫面：${escapeHtml(step.title)}"><figcaption>學生的畫面。${escapeHtml(caption)}</figcaption></figure></details>` : ''}
                     </div>${step.levels ? `
                     ${step.minutes ? `<div><h3>${escapeHtml(step.levels.title)}</h3><ul class="note-levels">${pairs(step.levels.items)}</ul></div>`
       : `<details class="teacher-more" open><summary>${escapeHtml(step.levels.title)}</summary><ul class="note-levels">${pairs(step.levels.items)}</ul></details>`}` : ''}${step.stuck ? `
@@ -267,6 +267,7 @@ const copyTableScript = `
             button.textContent = record ? '複製本課紀錄與要求' : '複製表格';
             button.setAttribute('aria-label', '複製「' + heading + '」' + (record ? '紀錄與要求' : '表格'));
             button.addEventListener('click', async () => {
+                document.querySelector('.copy-fallback')?.remove(); // 上次留下的手動複製框，重新複製時先收掉。
                 const copy = content.cloneNode(true);
                 if (record) {
                     copy.querySelector('.copy-table-button')?.remove();
@@ -296,7 +297,6 @@ const copyTableScript = `
                     status.textContent = '已複製「' + heading + '」，可貼到線上文件或作業。';
                 } catch {
                     // 瀏覽器不讓網頁直接複製時，改選取同一份完整內容；還是不行，就留在畫面上讓老師按 Ctrl+C。
-                    document.querySelector('.copy-fallback')?.remove();
                     const box = document.createElement('div');
                     box.className = 'copy-fallback';
                     box.tabIndex = 0;

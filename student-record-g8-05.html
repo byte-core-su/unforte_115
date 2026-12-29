@@ -100,6 +100,7 @@
             button.textContent = record ? '複製本課紀錄與要求' : '複製表格';
             button.setAttribute('aria-label', '複製「' + heading + '」' + (record ? '紀錄與要求' : '表格'));
             button.addEventListener('click', async () => {
+                document.querySelector('.copy-fallback')?.remove(); // 上次留下的手動複製框，重新複製時先收掉。
                 const copy = content.cloneNode(true);
                 if (record) {
                     copy.querySelector('.copy-table-button')?.remove();
@@ -129,7 +130,6 @@
                     status.textContent = '已複製「' + heading + '」，可貼到線上文件或作業。';
                 } catch {
                     // 瀏覽器不讓網頁直接複製時，改選取同一份完整內容；還是不行，就留在畫面上讓老師按 Ctrl+C。
-                    document.querySelector('.copy-fallback')?.remove();
                     const box = document.createElement('div');
                     box.className = 'copy-fallback';
                     box.tabIndex = 0;

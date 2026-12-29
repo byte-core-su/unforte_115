@@ -138,17 +138,18 @@ test('programs are handed in while the copy button is still on screen', () => {
     if (!/積木程式|測試|重測|驗證|洗牌紀錄/.test(evidence)) { assert.equal(paste, -1, id); continue; }
     assert.ok(paste > 0 && paste < steps.findIndex(step => step.name === '進階挑戰'), `${id} 沒有在實作時提醒交程式`);
     for (const step of steps.filter(step => step.paste)) {
-      assert.match(step.paste, /比對通過後.*「更多」.*「複製(程式與結果|多組試跑紀錄)」.*貼到作業/, id);
-      assert.match(step.do.join(''), /「比對檢查」/, `${id}：執行會取消達標，最後要比對檢查`);
+      assert.match(step.paste, /比對通過後.*「複製試跑紀錄」.*貼到作業.*下一步/, id);
+      const order = step.do.join('');
+      assert.match(order, /「比對檢查」/, id);
+      if (order.includes('「執行本組」')) assert.ok(order.indexOf('「執行本組」') < order.lastIndexOf('「比對檢查」'), `${id}：先執行，再比對`);
     }
-    // 要交好幾組測試的課，要複製多組，不能只交最後一組。
-    if (/三種案例|3 組|三組|找到和找不到|兩組|兩種邊數/.test(evidence)) assert.ok(steps.some(step => /複製多組試跑紀錄/.test(step.paste || '')), `${id} 要複製多組`);
-    assert.match(steps.find(step => step.name === '離堂任務').do.join(''), /確認程式已經貼在作業裡/, id);
+    assert.match(steps.find(step => step.name === '離堂任務').do.join(''), /確認試跑紀錄已經貼在作業裡/, id);
   }
   const guide = read('teacher-resources.html').split('class="teacher-step ');
   const at = name => guide.findIndex(step => step.includes(`data-step="${name}"`));
-  assert.match(guide[at('上課中')], /「更多」[\s\S]*「複製程式與結果」/);
-  assert.doesNotMatch(guide[at('離堂任務與收成果')], /「複製程式與結果」/);
+  assert.match(guide[at('上課中')], /「比對檢查」[\s\S]*「複製試跑紀錄」/);
+  // 老師只需要記一個按鈕，舊名稱不能留在任何文件裡。
+  for (const file of ['teacher-resources.html', 'STUDENT_RECORDS.md', 'LESSON_PLAN_GRADE_7.md', 'LESSON_PLAN_GRADE_8.md', 'block-program.js', ...fs.readdirSync(path.join(root, 'teaching-notes')).map(name => `teaching-notes/${name}`)]) assert.doesNotMatch(read(file), /複製多組試跑紀錄|複製程式與結果/, file);
 });
 
 test('the start buttons of both grades stay readable', () => {

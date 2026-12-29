@@ -28,12 +28,14 @@
   const activity = (selector, pending, criteria) => ({ selector, pending, criteria });
   const achieved = (selector, pending, criteria) => activity(`${selector}[data-lesson-activity]`, pending, criteria);
   // 積木實作的共同標準：先執行看到畫面，再讓全部預設測試通過。
-  function programActivity(root = '#block-program') {
+  // 要交程式的課，再加上「複製試跑紀錄」：按鈕只在這一步，離開後就要回頭找。
+  function programActivity(root = '#block-program', handIn = true) {
     const nextAction = () => document.querySelector(`${root} [data-program-next]`)?.textContent?.trim() ||
       '組裝程式並執行本組，再按「比對檢查」。';
-    return activity(`${root}[data-program-passed]`, nextAction, [
+    return activity(`${root}${handIn ? '[data-program-handed]' : '[data-program-passed]'}`, nextAction, [
       milestone(`${root}[data-program-trial]`, '按「執行本組」，看目前的程式跑出什麼結果', nextAction),
-      milestone(`${root}[data-program-passed]`, '用目前組裝的程式按「比對檢查」，讓預設測試全部通過', nextAction)
+      milestone(`${root}[data-program-passed]`, '用目前組裝的程式按「比對檢查」，讓預設測試全部通過', nextAction),
+      ...(handIn ? [milestone(`${root}[data-program-handed]`, '收齊試跑紀錄，按「複製試跑紀錄」，貼到作業', nextAction)] : [])
     ]);
   }
   const exitAnswers = {
@@ -212,7 +214,7 @@
     submission: true,
     evidence: guide.evidence,
     checks: [guide.successCriteria || '已依老師說明檢查成果'],
-    hints: ['有積木程式時，可回到實作步驟[[複製程式與試跑紀錄]]，再貼到作業。']
+    hints: ['有積木程式時，可按「闖關地圖」回到積木實作，在「更多」裡[[複製試跑紀錄]]，再貼到作業。']
   });
   // 12 課都是同樣的四階段，每一步都必做，也都要通過檢查才能往下。
   // 標準寫在 UNIT_AUTHORING_GUIDE.md，由 tests/lesson-standard.test.cjs 逐課核對。
@@ -271,7 +273,7 @@
           reviewTodo: '要從頭排一次，可按「清空積木」。已建立的變數仍可使用。排好後再試跑及比對。',
           hints }
       ],
-      activity: programActivity(simulator),
+      activity: programActivity(simulator, false),
       checks,
       hints: ['先找出[[輸入的資料]]，再找[[計算或判斷]]，最後確認[[程式要顯示什麼]]。']
     };
@@ -286,7 +288,7 @@
         todo: '按「開始測驗」完成 [[10 題積木診斷]]。答錯就再選一次，答對才會進入下一題。',
         checks: ['10 題都答對，並看完結果', '選一塊積木，寫下何時執行、會改變什麼'],
         hints: ['先看積木顏色：[[黃色是事件]]、[[藍色是動作]]、橘色是控制、紫色是外觀、橘紅色是變數。', '答錯沒關係，[[同一題可以再選]]。分數只是幫你找起點，不影響進入下一步。'] },
-      program({ title: '綠旗小程式｜自由組裝',
+      program({ title: '綠旗小程式｜自由組裝', activity: programActivity('#block-program', false),
         todo: '在模擬器排好事件和動作積木，執行後確認角色往前移動。',
         checks: ['執行後角色移動 10 點', '能說出哪塊積木讓程式開始'],
         hints: ['從黃色「[[當綠旗被點擊]]」開始，下面接藍色「[[移動 10 點]]」。'] }),
@@ -438,7 +440,7 @@
         checks: ['正確預測有效又最省資源的一組', '能說出平均資源消耗怎麼算'],
         hints: ['[[先刪掉擋不住的組]]，再從剩下的比消耗量。', '消耗量＝[[圖形數 × 筆跡寬度]]。'] },
       program({
-        todo: '建立「畫防禦網」函式與 [[3 個參數：邊數、圖形數、筆跡寬度]]，組好定義，再由主程式讀值、呼叫及回報。用同一測試點試三組設定，選最省的一組並重測，複製試跑紀錄。',
+        todo: '建立「畫防禦網」函式與 [[3 個參數：邊數、圖形數、筆跡寬度]]，組好定義，再由主程式讀值、呼叫及回報。用同一測試點試三組設定，選最省的一組，只改一個數字重測，最後按「比對檢查」並複製試跑紀錄。',
         checks: ['作品能一鍵啟動', '三組測試表完成，並修正重測一次', '能用 60 秒說明作品'],
         hints: ['先設定參數，再繪圖，最後用[[同一個測試點]]比較各組結果。'] })
     ]),
@@ -542,7 +544,7 @@
         checks: ['說得出「第 1 項、第 2 項…」怎麼改寫成「第 編號 項」'],
         hints: ['找出[[每一行哪個數字在變]]，那個數字就適合變成變數。'] },
       program({ title: '總和與平均｜自由組裝',
-        todo: '排好積木後按「比對檢查」，核對[[多筆、單筆和空清單]]三組結果。切換資料後，也可以按「執行本組」看逐筆累計。',
+        todo: '排好積木後，把[[多筆、單筆、空清單]]各選一次，分別按「執行本組」看逐筆累計。三組都有紀錄後，再按「比對檢查」。',
         checks: ['總和與平均正確', '單筆資料結果正確', '空清單時程式不會出錯（有先判斷）'],
         hints: ['算平均前先判斷「[[清單的長度 ＝ 0]]」，成立就說明沒有資料並停止程式。'] })
     ]),
@@ -580,7 +582,7 @@
             activity: achieved('#curriculum-lab', '請先選出保留每張牌的洗牌結果。'), nextLabel: '開始洗牌實作',
             reviewNextLabel: '重做洗牌實作' },
           { title: '洗牌實作：自由組裝', anchors: ['#shuffle-block-program'],
-            todo: '排好積木，每輪[[抽一張牌]]、[[放進新牌堆]]，再[[從原牌堆刪除]]。執行一組並複製洗牌紀錄，再按「比對檢查」。',
+            todo: '排好積木，每輪[[抽一張牌]]、[[放進新牌堆]]，再[[從原牌堆刪除]]。執行一組，再按「比對檢查」，最後複製洗牌紀錄。',
             activity: programActivity('#shuffle-block-program'),
             nextLabel: '開始相鄰比較' },
           { title: '排序練習：比較相鄰兩項', anchors: ['#sorting-lab'], resume: true,

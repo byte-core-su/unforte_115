@@ -555,20 +555,22 @@
 
   repeatTask.addition = addition('addNumbers');
   tasks['1150702.html'].addition = addition('loop');
-  tasks['1150702.html'].toolbar = { runTarget: 2 };
+  // handIn：比對通過後要複製試跑紀錄；cases：前幾組測試資料都要有紀錄；retest：再加一筆改過數字的重測。
+  tasks['1150702.html'].toolbar = { runTarget: 2, handIn: true };
   tasks['1150702.html'].draftVersion = 1;
-  tasks['1150703.html'].toolbar = { requiredRuns: 2, change: '換成另一個圖形的邊數' };
-  tasks['1150704.html'].toolbar = { runTarget: 2, compareEdits: true, change: '把增加長度的積木換到「移動」的另一側' };
-  tasks['1150705.html'].toolbar = { runTarget: 2, change: '換一組繪圖參數' };
-  tasks['1150706.html'].toolbar = { requiredRuns: 3, change: '換一組防禦網參數', copy: 'copy-all' };
-  tasks['1150801.html'].toolbar = { runTarget: 2, change: '改測另一種搜尋結果' };
-  tasks['1150802.html'].toolbar = { requiredRuns: 2, change: '改第 3 個音' };
-  tasks['1150803.html'].toolbar = { compareFirst: true };
-  tasks['1150805.html'].toolbar = { runTarget: 2, copy: 'copy-all' };
-  tasks['1150806.html'].toolbar = { runTarget: 3 };
+  tasks['1150703.html'].toolbar = { requiredRuns: 2, change: '換成另一個圖形的邊數', handIn: true };
+  tasks['1150704.html'].toolbar = { runTarget: 2, compareEdits: true, change: '把增加長度的積木換到「移動」的另一側', handIn: true };
+  tasks['1150705.html'].toolbar = { runTarget: 2, change: '換一組繪圖參數', handIn: true };
+  tasks['1150706.html'].toolbar = { cases: 3, retest: true, handIn: true };
+  tasks['1150801.html'].toolbar = { cases: 2, handIn: true };
+  tasks['1150802.html'].toolbar = { requiredRuns: 2, change: '改第 3 個音', handIn: true };
+  tasks['1150803.html'].toolbar = { cases: 3, handIn: true };
+  tasks['1150804.html'].toolbar = { handIn: true };
+  tasks['1150805.html'].toolbar = { cases: 2, handIn: true };
+  tasks['1150806.html'].toolbar = { cases: 3, retest: true, handIn: true };
   branchTask.legacyBlocks = { read: ['readHomework', 'readTest', 'readDaily'] };
   tasks['1150706.html'].legacyBlocks = { configure: ['readEdges', 'readCopies', 'readWidth'] };
-  shuffleTask.toolbar = { copy: 'copy', copyBeforeCheck: true };
+  shuffleTask.toolbar = { handIn: true };
   tasks['1150806.html'].shufflePalette = true;
 
   const programFlows = {
