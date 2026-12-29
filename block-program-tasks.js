@@ -555,7 +555,7 @@
 
   repeatTask.addition = addition('addNumbers');
   tasks['1150702.html'].addition = addition('loop');
-  // handIn：比對通過後要複製試跑紀錄；cases：前幾組測試資料都要有紀錄；retest：再加一筆改過數字的重測。
+  // handIn：比對通過後要複製試跑紀錄；cases：前幾組測試資料都要有紀錄；retest：再加一筆只改一個數字的重測。
   tasks['1150702.html'].toolbar = { runTarget: 2, handIn: true };
   tasks['1150702.html'].draftVersion = 1;
   tasks['1150703.html'].toolbar = { requiredRuns: 2, change: '換成另一個圖形的邊數', handIn: true };
@@ -568,6 +568,8 @@
   tasks['1150804.html'].toolbar = { handIn: true };
   tasks['1150805.html'].toolbar = { cases: 2, handIn: true };
   tasks['1150806.html'].toolbar = { cases: 3, retest: true, handIn: true };
+  // 寫進試跑紀錄的核算，老師不用重算就能對照。程式判斷正確才寫。
+  tasks['1150806.html'].reportNote = ({ stock, count }) => `核算：兩隊共需 ${count * 2} 件，庫存 ${stock} 件，${stock < count * 2 ? `短缺 ${count * 2 - stock} 件` : `剩 ${stock - count * 2} 件`}。`;
   branchTask.legacyBlocks = { read: ['readHomework', 'readTest', 'readDaily'] };
   tasks['1150706.html'].legacyBlocks = { configure: ['readEdges', 'readCopies', 'readWidth'] };
   shuffleTask.toolbar = { handIn: true };

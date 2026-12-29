@@ -109,12 +109,13 @@
 .note-say, .note-ask { padding: .8rem 1rem; border-radius: .9rem; }
 .note-say { background: #e8f5f3; border-left: 5px solid #00796b; }
 .note-ask { background: var(--blue-soft); border-left: 5px solid var(--blue); }
-.teacher-page .note-say h3, .note-fold > summary { font-size: .95rem; font-weight: 800; }
-.note-fold > summary { cursor: pointer; }
+:is(.note-say, .note-fold) > summary { font-size: .95rem; font-weight: 800; }
+:is(.note-say, .note-fold) > summary { cursor: pointer; }
+.note-say > summary + p { margin-top: .4rem; }
 .note-screen > summary { margin-bottom: .4rem; color: var(--muted); }
 @media (min-width: 721px) {
-  .note-fold[open] > summary { list-style: none; cursor: default; pointer-events: none; }
-  .note-fold[open] > summary::-webkit-details-marker { display: none; }
+  :is(.note-say, .note-fold)[open] > summary { list-style: none; cursor: default; pointer-events: none; }
+  :is(.note-say, .note-fold)[open] > summary::-webkit-details-marker { display: none; }
   .note-screen[open] > summary { display: none; }
 }
 @media (max-width: 720px) {

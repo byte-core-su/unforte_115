@@ -162,7 +162,7 @@ for (const item of modules.filter(item => hasNote(item.id))) {
     const text = `<div class="note-step__text">
                         <ol class="teacher-todo">${step.do.map(line => `<li><div>${markOnly(line)}</div></li>`).join('')}</ol>${step.paste ? `
                         <p class="note-paste"><strong>先交紀錄，再按下一步</strong>${markOnly(step.paste)}</p>` : ''}${step.say ? `
-                        <div class="note-say"><h3>可以這樣說</h3>${step.say.map(line => `<p>「${markOnly(line)}」</p>`).join('')}</div>` : ''}${step.ask ? `
+                        <details class="note-say" open><summary>可以這樣說</summary>${step.say.map(line => `<p>「${markOnly(line)}」</p>`).join('')}</details>` : ''}${step.ask ? `
                         <details class="note-ask note-fold" open><summary>問學生</summary><ul>${step.ask.map(line => `<li>${markOnly(line)}</li>`).join('')}</ul></details>` : ''}
                     </div>`;
     const [image, caption] = step.screen || [];

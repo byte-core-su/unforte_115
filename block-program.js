@@ -468,6 +468,7 @@
         ${task.fields.map(({ key, label, min, max }) => `<label class="block-program__test-field"><span>${instruction(`[[${label}]]`)} <small>（${instruction(`${min} 到 ${max}`)}）</small></span><input data-program-value="${key}" aria-label="${escape(label)}，範圍 ${min} 到 ${max}" type="number" min="${min}" max="${max}" required></label>`).join('')}
       </div>
       <p data-program-input></p>
+      ${task.fields.length ? '<p class="block-program__edited" data-program-edited hidden></p>' : ''}
       <p class="block-program__toolbar-note">${compareCases ? '執行本組看一組結果，比對檢查測所有預設資料。' : '選擇測試圖形，執行核對積木裡的數字。'} 清空可重排。複製試跑紀錄會把每一組的程式和結果一起貼到作業。</p>
       <p class="block-program__toolbar-hint" role="status"><strong>現在要做的事</strong> <span data-program-next></span></p>
       <div class="block-program__actions" data-program-toolbar>
@@ -513,6 +514,37 @@
     const selected = () => task.cases[Number(caseSelect.value)];
     const currentInput = () => ({ ...selected().values,
       ...Object.fromEntries(inputs.map(field => [field.dataset.programValue, field.valueAsNumber])) });
+    // 這組數字和「原組」（目前選的測試資料）差在哪裡。改到和某一組預設資料一樣，就算那一組。
+    const fieldLabel = key => task.fields.find(item => item.key === key)?.label ?? inputs.find(field => field.dataset.programValue === key)?.labels[0].textContent.trim();
+    const originOf = input => {
+      const same = task.cases.findIndex(item => JSON.stringify(item.values) === JSON.stringify(input));
+      return same >= 0 ? same : Number(caseSelect.value);
+    };
+    const changesFrom = (base, input) => inputs.map(field => field.dataset.programValue)
+      .filter(key => input[key] !== task.cases[base].values[key])
+      .map(key => ({ key, label: fieldLabel(key), from: task.cases[base].values[key], to: input[key] }));
+    function trialName(input) {
+      const base = originOf(input), changes = changesFrom(base, input), { name } = task.cases[base];
+      if (!changes.length) return name;
+      return changes.length === 1 ? `自訂重測（原組「${name}」，只改了${changes[0].label}）` : `自訂試跑（原組「${name}」，一次改了 ${changes.length} 個數字）`;
+    }
+    // 每一欄都寫出來：改過的寫「原值 → 新值」，沒改的寫「維持」。
+    function trialValues(input) {
+      const changes = changesFrom(originOf(input), input);
+      return inputs.map(field => {
+        const key = field.dataset.programValue, change = changes.find(item => item.key === key);
+        return `${fieldLabel(key)}：${change ? `${change.from} → ${change.to}` : changes.length ? `維持 ${input[key]}` : input[key]}`;
+      });
+    }
+    // 舊紀錄沒有記原組，由第一行的組名找回來。
+    const baseOf = entry => Number.isInteger(entry.base) && task.cases[entry.base] ? entry.base
+      : task.cases.findIndex(item => item.name === entry.text.split('\n')[0]);
+    // 只改一個數字、程式判斷也正確，才算一次重測。
+    const isRetest = entry => {
+      if (entry.passed !== true || typeof entry.inputKey !== 'string') return false;
+      const base = baseOf(entry), input = JSON.parse(entry.inputKey);
+      return base >= 0 && !task.cases.some(item => JSON.stringify(item.values) === entry.inputKey) && changesFrom(base, input).length === 1;
+    };
     const runKey = input => JSON.stringify([program, input, ...(branch ? [branchChoices] : []),
       ...(operandSlots.length ? [operands] : []), ...(Studio ? [program.map(id => slots[id])] : []), ...(task.freeAssembly ? [program.map(id => parents[id] || '')] : [])]);
     const hasCurrentTrial = () => Boolean(result) || runs.some(entry => entry.key === runKey(currentInput()));
@@ -775,7 +807,7 @@
       .map(entry => typeof entry.inputKey === 'string' ? entry.inputKey : entry.key));
     const allReports = () => runs.map(({ text }, index) => `試跑 ${index + 1}\n${text}`).join('\n\n');
 
-    // 要交的試跑紀錄：指定的每一組資料都要各通過一次，同一組重跑不重複計算；有重測的再加一組不同的數字。
+    // 要交的試跑紀錄：指定的每一組資料都要各通過一次，同一組重跑不重複計算；有重測的再加一筆「只改一個數字」。
     const dataNames = keys => keys.map(item => `「${item.name}」`).join('、');
     function records() {
       const passed = recordedInputs(true);
@@ -786,9 +818,13 @@
       const wanted = task.cases.slice(0, neededCases);
       const keys = wanted.map(item => JSON.stringify(item.values));
       const missing = wanted.filter((_, index) => !passed.has(keys[index]));
-      const again = retest && [...passed].some(key => !keys.includes(key));
+      const again = retest && runs.some(isRetest);
       return { count: neededCases - missing.length + (again ? 1 : 0), total: neededCases + (retest ? 1 : 0), missing, needsRetest: retest && !again };
     }
+    // 每一組要交的資料，留最新通過的那一筆；重測也是。
+    const isNeeded = entry => neededCases > 0 && entry.passed === true && (retest && isRetest(entry)
+      ? runs.findLast(isRetest) === entry
+      : task.cases.slice(0, neededCases).some(item => JSON.stringify(item.values) === entry.inputKey) && runs.findLast(item => item.passed === true && item.inputKey === entry.inputKey) === entry);
     // 程式比對通過、紀錄收齊、也複製過，這一步才算完成。
     function updateHandIn() {
       if (!handIn) return;
@@ -979,8 +1015,19 @@
 
     function updateToolbar() {
       updateGuide();
+      showEdited();
       updateHandIn();
       updateCoach();
+    }
+
+    // 改過數字時，在測試資料下面寫出原組和改了什麼，和複製的紀錄同一套說法。
+    function showEdited() {
+      const line = task.fields.length ? root.querySelector('[data-program-edited]') : null;
+      if (!line) return;
+      const input = currentInput(), valid = inputs.every(field => Number.isFinite(field.valueAsNumber));
+      const edited = valid && changesFrom(originOf(input), input).length > 0;
+      line.hidden = !edited;
+      line.textContent = edited ? [trialName(input), ...trialValues(input)].join('｜') : '';
     }
 
     function updateGuide() {
@@ -1033,9 +1080,12 @@
             ? show(`按「執行本組」看結果${progress}。`, 'run')
             : show(`測試資料換成「${missingCases[0].name}」，再按「執行本組」${progress}。`, 'run', 'cases');
         }
-        return alreadyTried
-          ? show(`只改一個數字，再按「執行本組」重測${progress}。`, 'run', 'fields')
-          : show(`按「執行本組」重測${progress}。`, 'run');
+        const { name } = selected(), changes = changesFrom(Number(caseSelect.value), input);
+        if (!changes.length) return show(`選一組當原組（現在是「${name}」），只改一個數字，再按「執行本組」重測${progress}。`, null, 'fields');
+        if (changes.length > 1) return show(`這次改了 ${changes.length} 個數字，看不出是哪一個造成的。只留一個不同，其他改回原組「${name}」的數字${progress}。`, null, 'fields');
+        const same = task.cases.find(item => JSON.stringify(item.values) === inputKey);
+        if (same) return show(`這樣和「${same.name}」一樣，不算重測。換成別的數字${progress}。`, null, 'fields');
+        return show(`按「執行本組」重測${progress}。`, 'run');
       }
       const needsMore = count < total && (checked !== true || total > 1 || handIn);
       if (!compareFirst && (needsMore || needsExample)) {
@@ -1622,22 +1672,25 @@
       copy.disabled = !program.length;
       if (program.length) {
         currentReport = [
-          selected().name,
-          ...inputs.map(field => `${task.fields.find(item => item.key === field.dataset.programValue)?.label ?? field.labels[0].textContent.trim()}：${field.value}`),
+          trialName(input),
+          ...trialValues(input),
           root.querySelector('[data-program-input]').textContent,
           declared.size ? '已建立的變數：' + [...declared].join('、') : '',
           task.loop ? `前 ${task.loop.before.length} 塊執行一次，後續積木重複 ${task.loop.times} 次。` : '',
           ...describeProgram(),
           readSummary,
           summary(result),
+          result.passed && task.reportNote ? task.reportNote(input) : '',
           task.columns.join('｜'),
           ...result.rows.map(row => row.join('｜'))
         ].filter(Boolean).join('\n');
         const key = runKey(input);
-        const prior = runs.findIndex(entry => entry.key === key);
+        const base = originOf(input);
+        const prior = runs.findIndex(entry => entry.key === key && baseOf(entry) === base);
         if (prior >= 0) runs.splice(prior, 1);
-        runs.push({ key, inputKey: JSON.stringify(input), passed: result.passed === true, text: currentReport });
-        if (runs.length > 8) runs.shift();
+        runs.push({ key, inputKey: JSON.stringify(input), base, passed: result.passed === true, text: currentReport });
+        // 最多留 8 筆。先丟多試的，要交的那幾筆不能被擠掉。
+        if (runs.length > 8) runs.splice(Math.max(0, runs.findIndex(entry => !isNeeded(entry))), 1);
         showRunCount();
         saveDraft();
       }

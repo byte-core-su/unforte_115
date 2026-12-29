@@ -290,6 +290,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .block-program [hidden] { display: none !important; }
 .block-program textarea { width: 100%; min-height: 6rem; }
 .block-program__toolbar-note { margin: .8rem 0 .45rem; color: #475569; font-size: .9rem; }
+.block-program__edited { margin: .3rem 0; padding: .35rem .6rem; border-left: 3px solid #d97706; background: #fff8e1; color: #78350f; font-size: .95rem; line-height: 1.6; }
 .block-program__toolbar-hint { margin: .45rem 0; padding: .45rem .65rem; border-left: 3px solid #2563eb; background: #eff6ff; }
 .block-program__toolbar-hint strong { margin-inline-end: .4rem; color: #1e40af; }
 [data-program-toolbar].is-run > [data-program-run]:enabled,
@@ -1343,7 +1344,7 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
 .block-program__watch { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; padding: 0; list-style: none; }
 .block-program__watch li { display: flex; gap: .45rem; max-width: 100%; padding: .2rem .55rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; overflow-wrap: anywhere; }
 .block-program__watch li.is-changed { border-color: #f59e0b; background: #fef3c7; }
-.block-program[data-program-stepping] :is([data-program-result], [data-program-comparison], .block-program__cases, .block-program__toolbar-note, [data-program-input], [data-program-feedback]) { display: none; }
+.block-program[data-program-stepping] :is([data-program-result], [data-program-comparison], .block-program__cases, .block-program__toolbar-note, [data-program-input], [data-program-edited], [data-program-feedback]) { display: none; }
 
 @media (min-width: 1000px) and (min-height: 600px), (max-width: 999px) and (min-height: 480px) {
   .lesson-book .block-program[data-program-bench]:not([data-program-guide="variables"], [data-program-guide="functions"]) {

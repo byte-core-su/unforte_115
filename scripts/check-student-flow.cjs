@@ -144,8 +144,24 @@ async function workOnProgram(walk, program) {
   }
   // 重測：預設資料都跑過了，自己改一個數字再執行。
   if (program.guide === 'fields') {
+    const edited = () => page.locator(`${at}[data-program-edited]`).textContent();
+    if (!walk.tooMany) {
+      // 先一次改每一個數字：紀錄留著，但不能當成重測，也不能往下走。
+      walk.tooMany = true;
+      const originals = await page.evaluate(at => [...document.querySelectorAll(`${at}[data-program-value]`)].map(field => [field.dataset.programValue, field.value, Number(field.value) > Number(field.min) ? Number(field.value) - 1 : Number(field.value) + 1]), at);
+      for (const [name, , changed] of originals) await set(`${at}[data-program-value="${name}"]`, changed);
+      assert.match(await edited(), new RegExp(`自訂試跑（原組「.+」，一次改了 ${originals.length} 個數字）`));
+      await click(`${at}[data-program-run]`);
+      await page.waitForFunction(at => !document.querySelector(at.trim()).hasAttribute('data-program-playing'), at, { timeout: 30000 });
+      await page.evaluate(() => document.querySelector('.lesson-program-result[open] button')?.click());
+      const after = await stateOf(page);
+      assert.ok(!after.ready && after.program.guide === 'fields', `同時改 ${originals.length} 個數字也算重測`);
+      for (const [name, value] of originals) await set(`${at}[data-program-value="${name}"]`, value);
+      return true;
+    }
     const [name, value] = await page.evaluate(at => { const field = [...document.querySelectorAll(`${at}[data-program-value]`)].at(-1); return [field.dataset.programValue, Number(field.value) > Number(field.min) ? Number(field.value) - 1 : Number(field.value) + 1]; }, at);
     await set(`${at}[data-program-value="${name}"]`, value);
+    assert.match(await edited(), /自訂重測（原組「.+」，只改了.+）/);
     return click(`${at}[data-program-run]`);
   }
   if (program.guide === 'copy-all') {
@@ -229,13 +245,17 @@ async function startLesson(walk, second) {
 async function finishLesson(walk) {
   const { page, tools, lesson } = walk, seen = new Set();
   const limit = lesson === '1150701' ? 70 : 20; // 第 1 課有計時測驗，畫面會停得比較久
-  let last = '', still = 0;
+  const stageLimit = 100; // 舞台動畫最多等 30 秒，再久就當成卡住
+  let last = '', still = 0, playing = 0;
   for (let turn = 0; turn < 400; turn++) {
     await tools.wait(300);
     const state = await stateOf(page);
     if (state.finished) return state;
     const mark = JSON.stringify([state.step, state.help, state.task, state.page]);
-    still = mark === last ? still + 1 : 0;
+    // 舞台還在演，畫面本來就不會變，另外計時；演完才開始算有沒有卡住。
+    playing = await page.evaluate(() => Boolean(document.querySelector('[data-program-playing]'))) ? playing + 1 : 0;
+    assert.ok(playing < stageLimit, `「${state.step}」的舞台動畫超過 30 秒還沒演完`);
+    still = mark === last && !playing ? still + 1 : 0;
     last = mark;
     assert.ok(still < limit, `卡在「${state.step}」：${state.help}（${state.task || '沒有可按的動作'}）`);
     if (!seen.has(state.step)) {
