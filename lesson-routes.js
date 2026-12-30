@@ -431,14 +431,22 @@
     '1150706.html': route([
       { title: '資料分析', anchors: ['#curriculum-lab'],
         taskActions: [
-          press('#g7-data-new', { focus: '#g7-data-query', when: '#curriculum-lab[data-task-state="retry"]' }),
+          press('#g7-data-new', { focus: '#g7-data-result', when: '#curriculum-lab:is([data-task-state="retry"],[data-task-state="next"])' }),
+          answer('#g7-data-average', '#g7-data-average-check', { label: '算出四組的平均', retry: '修改平均', when: '#curriculum-lab[data-task-state="average"]' }),
           answer('#g7-data-prediction', '#g7-data-run', { label: '比較表格並選答案', when: '#curriculum-lab[data-task-state="predict"]' }),
           answer('#g7-data-query', '#g7-data-search', { label: '選一個測試編號' })
         ],
-        activity: achieved('#curriculum-lab', '第 1 步先查一筆資料，第 2 步選出有效且最省的一組，再按「核對預測」。'),
-        todo: '先選一個測試編號並按「查詢這一組」。再比較各組資料，選答案後按「核對預測」。',
-        checks: ['正確預測有效又最省資源的一組', '能說出平均資源消耗怎麼算'],
-        hints: ['[[先刪掉擋不住的組]]，再從剩下的比消耗量。', '消耗量＝[[圖形數 × 筆跡寬度]]。'] },
+        activity: achieved('#curriculum-lab', '做完兩題，並算出第 2 題四組的平均。', [
+          milestone('#curriculum-lab[data-round-done]', '第 1 題：查一筆資料，選出有效又最省的一組',
+            '第 1 步先查一筆資料，第 2 步選出有效且最省的一組，再按「核對預測」。'),
+          milestone('#curriculum-lab[data-lesson-activity]', '第 2 題：選出有效又最省的一組，再算[[全部四組]]的平均',
+            () => document.querySelector('#curriculum-lab[data-task-state="average"]')
+              ? '把四組消耗量加起來，再除以 4，填好後按「核對平均」。'
+              : '第 2 題：比較各組資料，選出有效且最省的一組，再按「核對預測」。')
+        ]),
+        todo: '第 1 題先查一筆資料，再比較各組，選出有效又最省的一組。第 2 題選好後，再算出[[全部四組]]的平均消耗量，寫進紀錄表。',
+        checks: ['兩題都選出有效又最省資源的一組', '算出四組的平均消耗量'],
+        hints: ['[[先刪掉擋不住的組]]，再從剩下的比消耗量。', '消耗量＝[[圖形數 × 筆跡寬度]]。', '算平均時，擋不住的組也要加進去。'] },
       program({
         todo: '建立「畫防禦網」函式與 [[3 個參數：邊數、圖形數、筆跡寬度]]，組好定義，再由主程式讀值、呼叫及回報。用同一測試點試三組設定，選有效又最省的一組當原組，[[只改一個數字]]重測，最後按「比對檢查」並複製試跑紀錄。',
         checks: ['作品能一鍵啟動', '三組測試表完成，並修正重測一次', '能用 60 秒說明作品'],

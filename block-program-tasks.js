@@ -556,7 +556,8 @@
   repeatTask.addition = addition('addNumbers');
   tasks['1150702.html'].addition = addition('loop');
   // handIn：比對通過後要複製試跑紀錄；cases：前幾組測試資料都要有紀錄；retest：再加一筆只改一個數字的重測。
-  // retestScore：重測的原組要從三組實測裡選，分數最低的那幾組才算；擋不住的沒有分數。retestHint 是選錯時的提示，不直接說是哪一組。
+  // retestScore：重測的原組要從三組實測裡選，分數最低的那幾組才算；擋不住的沒有分數。
+  // 選得對不對，執行以後才說：retestHint 是選之前的提醒，retestMiss 是選了沒分數的組，retestMore 是還有更低分的組。
   tasks['1150702.html'].toolbar = { runTarget: 2, handIn: true };
   tasks['1150702.html'].draftVersion = 1;
   tasks['1150703.html'].toolbar = { requiredRuns: 2, change: '換成另一個圖形的邊數', handIn: true };
@@ -565,6 +566,8 @@
   tasks['1150706.html'].toolbar = { cases: 3, retest: true, handIn: true };
   tasks['1150706.html'].retestScore = ({ copies, width }, { text }) => /：擋住/.test(text) ? copies * width : null;
   tasks['1150706.html'].retestHint = '先找出擋住的組別，再比較消耗量';
+  tasks['1150706.html'].retestMiss = '沒有擋住測試點。先排除沒擋住的組別';
+  tasks['1150706.html'].retestMore = '擋得住，但還可以更省。再比較擋住的組別';
   tasks['1150801.html'].toolbar = { cases: 2, handIn: true };
   tasks['1150802.html'].toolbar = { requiredRuns: 2, change: '改第 3 個音', handIn: true };
   tasks['1150803.html'].toolbar = { cases: 3, handIn: true };

@@ -397,6 +397,8 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
 .curriculum-lab button:disabled { opacity: .48; cursor: not-allowed; }
 .curriculum-lab button:focus-visible, .curriculum-lab select:focus-visible, .curriculum-lab input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 .curriculum-lab .curriculum-lab__secondary { background: #fff; color: var(--grade-primary); }
+.curriculum-lab input[type="number"] { width: 11rem; min-height: 2.6rem; border: 1px solid var(--site-border); border-radius: .55rem; background: #fff; padding: .45rem .7rem; font: inherit; }
+.curriculum-lab :is(button, div)[hidden] { display: none; }
 .curriculum-lab select { margin-left: .35rem; border: 1px solid var(--site-border); border-radius: .55rem; background: #fff; padding: .45rem; }
 .curriculum-lab__result { overflow-x: auto; border: 1px solid var(--site-border); border-radius: .75rem; background: var(--grade-soft); padding: .9rem; }
 .curriculum-lab__result p { margin: .7rem 0 0; }

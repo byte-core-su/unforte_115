@@ -146,6 +146,19 @@ async function workOnProgram(walk, program) {
   if (program.guide === 'base') {
     if (!walk.wrongBase) {
       walk.wrongBase = true;
+      // 執行以前，三組看到的文字、亮起的按鈕、小助手都要一樣。
+      const seen = [];
+      for (const index of [0, 1, 2]) {
+        await set(`${at}[data-program-case]`, index);
+        await set(`${at}[data-program-value="width"]`, 3);
+        await wait(500);
+        const { help, task } = await stateOf(page);
+        seen.push(JSON.stringify([help, task, ...await page.evaluate(at => [...document.querySelectorAll(`${at}[data-program-next], ${at}[data-program-edited]`)].map(item => item.textContent)
+          .concat([...document.querySelectorAll(`${at}button`)].filter(item => item.getClientRects().length).map(item => `${item.textContent.trim()}${item.disabled ? '關' : ''}${getComputedStyle(item).backgroundColor}`)), at)])
+          .replace(/測試[一二三]/g, '某組').replace(/\d+ → \d+|維持 \d+/g, '數值'));
+      }
+      assert.equal(seen[0], seen[1], '執行前就看得出「測試一」不對');
+      assert.equal(seen[2], seen[1], '執行前就看得出「測試三」不對');
       await set(`${at}[data-program-case]`, 0);
       await set(`${at}[data-program-value="width"]`, 3);
       await click(`${at}[data-program-run]`);
@@ -165,7 +178,7 @@ async function workOnProgram(walk, program) {
       walk.tooMany = true;
       const originals = await page.evaluate(at => [...document.querySelectorAll(`${at}[data-program-value]`)].map(field => [field.dataset.programValue, field.value, Number(field.value) > Number(field.min) ? Number(field.value) - 1 : Number(field.value) + 1]), at);
       for (const [name, , changed] of originals) await set(`${at}[data-program-value="${name}"]`, changed);
-      assert.match(await edited(), new RegExp(`自訂試跑（原組「.+」，一次改了 ${originals.length} 個數字）`));
+      assert.match(await edited(), new RegExp(`這次的設定（原組「.+」，一次改了 ${originals.length} 個數字）`));
       await click(`${at}[data-program-run]`);
       await page.waitForFunction(at => !document.querySelector(at.trim()).hasAttribute('data-program-playing'), at, { timeout: 30000 });
       await page.evaluate(() => document.querySelector('.lesson-program-result[open] button')?.click());
@@ -176,8 +189,11 @@ async function workOnProgram(walk, program) {
     }
     const [name, value] = await page.evaluate(at => { const field = [...document.querySelectorAll(`${at}[data-program-value]`)].at(-1); return [field.dataset.programValue, Number(field.value) > Number(field.min) ? Number(field.value) - 1 : Number(field.value) + 1]; }, at);
     await set(`${at}[data-program-value="${name}"]`, value);
+    assert.match(await edited(), /這次的設定（原組「.+」，只改了.+）/);
+    await click(`${at}[data-program-run]`);
+    await page.waitForFunction(at => !document.querySelector(at.trim()).hasAttribute('data-program-playing'), at, { timeout: 30000 });
     assert.match(await edited(), /自訂重測（原組「.+」，只改了.+）/);
-    return click(`${at}[data-program-run]`);
+    return true;
   }
   if (program.guide === 'copy-all') {
     await click(`${at}[data-program-copy-all]`);
@@ -786,6 +802,37 @@ async function teacherPages(browser, tools) {
       await page.reload();
       assert.equal(await page.locator('.teacher-step:visible').getAttribute('data-step'), last, `${place}重新整理後跳回第一步`);
     }
+    // 小手機：按鈕的字不能被切掉，讀屏聽得到完整名稱；用 Tab 移動時，焦點不能被底部操作列蓋住。
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 600 });
+    for (const id of ['g7-02', 'g7-06', 'g8-04']) {
+      await page.goto(`${tools.origin}teaching-note-${id}.html`);
+      await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
+      const total = await page.locator('.teacher-steps__map button').count();
+      for (let index = 0; index < total; index++) {
+        const bar = await page.evaluate(() => [...document.querySelectorAll('.teacher-steps__bar > *')].filter(item => getComputedStyle(item).visibility !== 'hidden')
+          .map(item => ({ text: item.innerText.trim(), cut: item.scrollWidth > item.clientWidth + 1, name: item.getAttribute('aria-label') })));
+        assert.ok(bar.every(item => !item.cut), `${id} 第 ${index + 1} 步的按鈕字被切掉`);
+        if (index < total - 1) assert.match(bar.at(-1).name, /^下一步｜.+/, '讀屏聽不到下一步的名稱');
+        await page.evaluate(() => scrollTo(0, 0));
+        for (const summary of await page.locator('.teacher-step:not([hidden]) summary').all()) {
+          await page.locator('.teacher-steps__map button[aria-current]').focus();
+          for (let press = 0; press < 20 && !await summary.evaluate(node => node === document.activeElement); press++) await page.keyboard.press('Tab');
+          assert.ok(await summary.evaluate(node => node === document.activeElement && node.getBoundingClientRect().bottom <= document.querySelector('.teacher-steps__bar').getBoundingClientRect().top + 1), `${id} 第 ${index + 1} 步的「${await summary.textContent()}」被底部操作列蓋住`);
+        }
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        assert.ok(await page.evaluate(() => document.querySelector('.teacher-step:not([hidden])').getBoundingClientRect().bottom <= document.querySelector('.teacher-steps__bar').getBoundingClientRect().top), `${id} 第 ${index + 1} 步捲到底，最後一項還是被蓋住`);
+        if (index < total - 1) await page.click('[data-steps-next]');
+      }
+    }
+    // 列印要全部展開，印完恢復原狀。
+    const open = () => page.evaluate(() => [...document.querySelectorAll('.note-step details')].map(item => item.open));
+    const before = await open();
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+    assert.ok((await open()).every(Boolean), '列印時還有內容收著');
+    await page.evaluate(() => dispatchEvent(new Event('afterprint')));
+    assert.deepEqual(await open(), before, '印完沒有恢復原狀');
+    await page.setViewportSize(size);
     // 去看設定再回來，要回到剛才的分類。
     await page.goto(`${tools.origin}teacher-resources.html#more`);
     await page.locator('a[href="ai-setup.html#claude"]:visible').click();

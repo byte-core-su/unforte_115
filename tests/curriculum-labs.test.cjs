@@ -49,62 +49,129 @@ function loadLab(page, scenario = CourseScenarios.active, random = Math.random, 
   return Object.assign(element, { section: sections[0], sorting: sections[1] });
 }
 
+const dataRows = get => [...get('#g7-data-result').innerHTML.matchAll(/<tr><td>([A-D])<\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>(是|否)<\/td><td>(\d+|？)<\/td><\/tr>/g)]
+  .map(([, id, count, width, blocked, shownCost]) => ({ id, count: Number(count), width: Number(width), cost: Number(count) * Number(width), blocked: blocked === '是', shownCost }));
+const total = list => list.reduce((sum, row) => sum + row.cost, 0);
+
 {
   const get = loadLab('1150706.html');
-  const result = get('#g7-data-result');
-  const query = get('#g7-data-query');
-  const prediction = get('#g7-data-prediction');
-  const run = get('#g7-data-run');
-  const passed = () => get.section['data-lesson-activity'] === '';
-  const rows = () => [...result.innerHTML.matchAll(/<tr><td>([A-D])<\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>(是|否)<\/td><td>(\d+|？)<\/td><\/tr>/g)]
-    .map(([, id, count, width, blocked, shownCost]) => ({ id, cost: Number(count) * Number(width), blocked: blocked === '是', shownCost }));
+  const result = get('#g7-data-result'), query = get('#g7-data-query'), prediction = get('#g7-data-prediction');
+  const run = get('#g7-data-run'), another = get('#g7-data-new'), task = get('#g7-data-average-task');
+  const passed = () => get.section['data-lesson-activity'] === '', state = () => get.section['data-task-state'];
+  const rows = () => dataRows(get);
+  const cheapest = () => rows().filter(row => row.blocked).sort((a, b) => a.cost - b.cost)[0].id;
   const search = id => { query.value = id; get('#g7-data-search').click(); };
-  assert.match(result.innerHTML, /練習題/);
+  const average = value => { get('#g7-data-average').value = String(value); get('#g7-data-average-check').click(); return get('#g7-data-average-feedback').textContent; };
+  assert.match(result.innerHTML, /第 1 題，共 2 題/);
   assert.match(result.innerHTML, /防護強度門檻/);
   const first = result.innerHTML;
-  get('#g7-data-new').click();
+  another.click();
   assert.notEqual(result.innerHTML, first, 'new data challenge should differ');
+
+  // 固定示範：有完整算式，但不能抵作答。
   get('#g7-data-demo').click();
   assert.match(result.innerHTML, /固定示範/);
   assert.match(result.innerHTML, /<td>A<\/td><td>4<\/td><td>1<\/td>/);
+  assert.match(result.innerHTML, /四組平均＝（4＋18＋40＋20）÷ 4＝20\.5/);
   search('A');
   prediction.value = 'B';
   run.click();
   assert.match(result.innerHTML, /最省資源的是 B/);
-  assert.equal(passed(), false, 'worked example cannot complete the practice');
-  get('#g7-data-new').click();
+  assert.equal(get.section['data-round-done'], undefined, 'worked example cannot complete the practice');
+  another.click();
+  assert.match(result.innerHTML, /第 1 題/);
   assert.equal(prediction.value, '', 'new data case should clear old prediction');
-  const wrong = rows().find(row => !row.blocked).id;
-  prediction.value = wrong;
+
+  // 第 1 題：沒查詢不能核對；選錯要換題，而且還是第 1 題。
+  prediction.value = rows().find(row => !row.blocked).id;
   run.click();
   assert.match(result.innerHTML, /先在第 1 步選一個測試編號並查詢/);
   assert.ok(rows().every(row => row.shownCost === '？'));
   search('B');
   assert.match(get('#g7-data-found').textContent, /查到 B 組.*消耗量/);
-  assert.equal(rows().length, 4, 'querying one record keeps every option available for comparison');
   run.click();
   assert.match(result.innerHTML, /預測不同.*再產生一題/);
   assert.equal(prediction.disabled, true);
-  assert.equal(passed(), false, 'wrong prediction must leave the step locked');
-
-  get('#g7-data-new').click();
-  const cheapest = rows().filter(row => row.blocked).sort((a, b) => a.cost - b.cost)[0].id;
-  assert.equal(prediction.disabled, false);
-  prediction.value = cheapest;
+  another.click();
+  assert.match(result.innerHTML, /第 1 題/);
+  prediction.value = cheapest();
   run.click();
-  assert.equal(passed(), false, 'a previous search does not carry across practice cases');
+  assert.equal(state(), 'query', 'a previous search does not carry across practice cases');
   search('A');
+  // 擋得住、但不是最省的，也不算對。
+  prediction.value = rows().filter(row => row.blocked).sort((a, b) => b.cost - a.cost)[0].id;
   run.click();
-  assert.match(result.innerHTML, /預測符合條件/);
+  assert.match(result.innerHTML, /預測不同/);
+  another.click();
+  search('A');
+  prediction.value = cheapest();
+  run.click();
+  assert.equal(state(), 'next');
+  assert.equal(get.section['data-round-done'], '');
+  assert.equal(another.textContent, '做第 2 題');
+  assert.equal(task.hidden, true);
+  assert.equal(passed(), false, '只做一題不能前進');
+
+  // 第 2 題：選對以後還要算全部四組的平均。
+  another.click();
+  assert.match(result.innerHTML, /第 2 題，共 2 題/);
+  prediction.value = rows().find(row => !row.blocked).id;
+  run.click();
+  assert.equal(state(), 'retry');
+  another.click();
+  assert.match(result.innerHTML, /第 2 題/, '第 2 題選錯，不用從第 1 題重來');
+  prediction.value = cheapest();
+  run.click();
+  assert.equal(state(), 'average');
+  assert.equal(passed(), false, '沒填平均不能前進');
+  assert.equal(another.hidden, true);
+  const all = rows(), mean = total(all) / 4, valid = all.filter(row => row.blocked);
+  const seen = () => result.innerHTML + get('#g7-data-average-question').innerHTML + get('#g7-data-average-feedback').textContent;
+  assert.match(get('#g7-data-average-question').innerHTML, /全部四組/);
+  assert.doesNotMatch(seen(), /÷|平均＝/, '送出前就顯示平均的算式或答案');
+  assert.match(average(''), /先填一個數字/);
+  assert.match(average(total(valid) / valid.length), /這題要算全部四組/);
+  assert.match(average(total(all)), /還要再除以組數/);
+  assert.match(average(mean + 1), /先把四組的消耗量加起來/);
+  assert.doesNotMatch(seen(), /÷|平均＝/, '答錯時說出答案');
+  assert.equal(passed(), false);
+  assert.match(average(mean), /答對了/);
   assert.equal(passed(), true);
+  assert.ok(result.innerHTML.includes(`（${all.map(row => row.cost).join('＋')}）÷ 4＝${mean}`));
+  assert.match(result.innerHTML, /寫進紀錄表/);
   const threshold = Number(result.innerHTML.match(/門檻為 (\d+)/)[1]);
-  assert.equal(rows().length, 4);
   rows().forEach(row => {
     assert.equal(Number(row.shownCost), row.cost);
     assert.equal(row.blocked, row.cost >= threshold);
   });
-  get('#g7-data-new').click();
-  assert.equal(passed(), false, 'new challenge invalidates the previous result while practising');
+  another.click();
+  assert.equal(passed(), true, '加練不能取消已經完成的紀錄');
+}
+
+// 每一題都真的要比較：至少兩組有效、一組無效，最省的只有一組，四組都不同，平均不用取位；四個位置都會是答案。
+{
+  const check = get => {
+    const rows = dataRows(get), valid = rows.filter(row => row.blocked).sort((a, b) => a.cost - b.cost);
+    const shown = JSON.stringify(rows);
+    assert.ok(valid.length >= 2 && valid.length < 4, `有效組數不對：${shown}`);
+    assert.ok(valid[0].cost < valid[1].cost, `最省的不只一組：${shown}`);
+    assert.equal(new Set(rows.map(row => `${row.count}-${row.width}`)).size, 4, `參數重複：${shown}`);
+    assert.equal(total(rows) * 10 / 4 % 1, 0, `平均要取位：${shown}`);
+    return valid[0].id;
+  };
+  const get = loadLab('1150706.html'), places = new Set();
+  for (let turn = 0; turn < 500; turn++) { get('#g7-data-new').click(); places.add(check(get)); }
+  assert.deepEqual([...places].sort(), ['A', 'B', 'C', 'D']);
+  // 亂數抽不到合格題目時，改用備用題，一樣要合格，而且不會連續兩題相同。
+  for (const value of [0, .5, .999]) {
+    const stuck = loadLab('1150706.html', CourseScenarios.active, () => value);
+    for (let turn = 0, last = ''; turn < 8; turn++) {
+      check(stuck);
+      assert.notEqual(stuck('#g7-data-result').innerHTML, last);
+      last = stuck('#g7-data-result').innerHTML;
+      stuck('#g7-data-new').click();
+    }
+  }
 }
 
 for (const scenario of [CourseScenarios.active, campus]) {

@@ -529,9 +529,10 @@
       .filter(key => input[key] !== task.cases[base].values[key])
       .map(key => ({ key, label: fieldLabel(key), from: task.cases[base].values[key], to: input[key] }));
     // 有些課的原組要從實測結果裡選（例如擋得住、又最省的一組）。三組都有結果以前，還不能判斷。
+    const caseScores = () => task.cases.slice(0, neededCases).map(item => runs.findLast(entry => entry.passed === true && entry.inputKey === JSON.stringify(item.values))?.score);
     const goodBase = base => {
       if (!task.retestScore) return true;
-      const scores = task.cases.slice(0, neededCases).map(item => runs.findLast(entry => entry.passed === true && entry.inputKey === JSON.stringify(item.values))?.score);
+      const scores = caseScores();
       return !scores.includes(undefined) && Number.isFinite(scores[base]) && scores[base] === Math.min(...scores.filter(Number.isFinite));
     };
     function trialName(input) {
@@ -551,6 +552,8 @@
     // 舊紀錄沒有記原組，由第一行的組名找回來。
     const baseOf = entry => Number.isInteger(entry.base) && task.cases[entry.base] ? entry.base
       : task.cases.findIndex(item => item.name === entry.text.split('\n')[0]);
+    // 這組數字用現在的程式、現在的原組跑過了沒有。
+    const triedFrom = (base, input) => runs.some(entry => entry.key === runKey(input) && baseOf(entry) === base);
     // 只改一個數字、程式判斷也正確，才算一次重測。
     const isRetest = entry => {
       if (entry.passed !== true || typeof entry.inputKey !== 'string' || (task.retestScore && entry.retest !== true)) return false;
@@ -1040,7 +1043,13 @@
       const input = currentInput(), valid = inputs.every(field => Number.isFinite(field.valueAsNumber));
       const edited = valid && changesFrom(originOf(input), input).length > 0;
       line.hidden = !edited;
-      line.textContent = edited ? [trialName(input), ...trialValues(input)].join('｜') : '';
+      if (edited) {
+        // 還沒執行，只寫改了什麼；執行後才和紀錄用同一個標題（自訂重測或自訂試跑）。
+        const base = originOf(input), changes = changesFrom(base, input);
+        const title = triedFrom(base, input) ? trialName(input)
+          : `這次的設定（原組「${task.cases[base].name}」，${changes.length === 1 ? `只改了${changes[0].label}` : `一次改了 ${changes.length} 個數字`}）`;
+        line.textContent = [title, ...trialValues(input)].join('｜');
+      } else line.textContent = '';
       root.querySelector('[data-program-restore]').hidden = inputs.every(field => field.valueAsNumber === selected().values[field.dataset.programValue]);
     }
 
@@ -1098,11 +1107,13 @@
         }
         const { name } = selected(), changes = changesFrom(Number(caseSelect.value), input);
         if (!changes.length && task.retestHint && chosenBase !== name) return show(`${task.retestHint}。用「測試資料」選一組當原組（現在是「${name}」），再只改一個數字重測${progress}。`, null, 'base');
-        if (changes.length && !goodBase(Number(caseSelect.value))) return show(`原組「${name}」還不合適。${task.retestHint}，重選一組當原組${progress}。`, null, 'base');
         if (!changes.length) return show(`選一組當原組（現在是「${name}」），只改一個數字，再按「執行本組」重測${progress}。`, null, 'fields');
         if (changes.length > 1) return show(`這次改了 ${changes.length} 個數字，看不出是哪一個造成的。只留一個不同，其他改回原組「${name}」的數字${progress}。`, null, 'fields');
         const same = task.cases.find(item => JSON.stringify(item.values) === inputKey);
         if (same) return show(`這樣和「${same.name}」一樣，不算重測。換成別的數字${progress}。`, null, 'fields');
+        // 原組選得對不對，執行以後才說。執行前三組的提示、按鈕都一樣，不能靠畫面猜出答案。
+        const base = Number(caseSelect.value);
+        if (triedFrom(base, input) && !goodBase(base)) return show(`原組「${name}」${caseScores()[base] === null ? task.retestMiss : task.retestMore}，重選一組當原組${progress}。`, null, 'base');
         return show(`按「執行本組」重測${progress}。`, 'run');
       }
       const needsMore = count < total && (checked !== true || total > 1 || handIn);

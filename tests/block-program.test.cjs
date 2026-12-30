@@ -774,7 +774,9 @@ function mountWithFields(lesson, draft = {}) {
     dataset: { programValue: key }, value: '', get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); },
     reportValidity: () => true, addEventListener(name, callback) { this[name] = callback; }
   }]));
+  const attributes = new Map();
   const root = {
+    getAttribute: name => attributes.get(name) ?? null, setAttribute: (name, value) => attributes.set(name, value),
     querySelector: get, querySelectorAll: selector => selector === '[data-program-value]' ? Object.values(fields) : [],
     addEventListener: (type, callback) => events.set(type, callback), hasAttribute: name => flags.has(name), removeAttribute: name => flags.delete(name),
     toggleAttribute(name, on) { if (on) flags.add(name); else flags.delete(name); }
@@ -784,6 +786,9 @@ function mountWithFields(lesson, draft = {}) {
   const click = (attr, button = {}) => events.get('click')({ target: { closest: () => Object.assign(button, { dataset: {}, hasAttribute: name => name === attr }) } });
   const ui = {
     flags, get saved() { return saved; }, hint: () => get('[data-program-next]').textContent, edited: () => get('[data-program-edited]'),
+    // 學生看得到、讀屏唸得到的提示：文字、亮起的按鈕、小助手的下一步。組名和數字換成同一個記號再比。
+    guidance: () => [get('[data-program-next]').textContent, get('[data-program-edited]').textContent, get('[data-program-toolbar]').className, attributes.get('data-program-guide'), get('[data-program-restore]').hidden]
+      .map(item => String(item).replace(/測試[一二三]/g, '某組').replace(/\d+ → \d+|維持 \d+/g, '數值')),
     restoreButton: () => get('[data-program-restore]'), restore: () => click('data-program-restore'),
     choose(index) { get('[data-program-case]').value = String(index); get('[data-program-case]').change(); },
     edit(values) { for (const [key, value] of Object.entries(values)) { fields[key].value = String(value); fields[key].input(); } },
@@ -839,13 +844,22 @@ test('grade 7 lesson 6 only accepts the cheapest case that really blocks as the 
   assert.match(start.hint(), /先找出擋住的組別，再比較消耗量.*選一組當原組/);
   assert.doesNotMatch(start.hint(), /測試二/);
   // 擋不住的「測試一」、擋得住但不是最省的「測試三」，只改一個數字也不算。
-  for (const [index, name, edit] of [[0, '測試一', { width: 3 }], [2, '測試三', { width: 11 }]]) {
+  for (const [index, name, edit, reason, cost] of [[0, '測試一', { width: 3 }, /沒有擋住測試點。先排除沒擋住的組別/, 6], [2, '測試三', { width: 11 }, /擋得住，但還可以更省。再比較擋住的組別/, 44]]) {
     const ui = await ready();
     ui.choose(index);
     ui.edit(edit);
-    assert.match(ui.hint(), new RegExp(`原組「${name}」還不合適。先找出擋住的組別，再比較消耗量`));
-    assert.doesNotMatch(ui.hint(), /測試二/, '提示直接說出答案');
     await ui.run();
+    assert.match(ui.hint(), new RegExp(`原組「${name}」`));
+    assert.match(ui.hint(), reason);
+    assert.match(ui.hint(), /3／4/);
+    assert.match(ui.edited().textContent, /^自訂試跑/);
+    assert.doesNotMatch(ui.hint(), /測試二/, '提示直接說出答案');
+    assert.match(await ui.copy('data-program-copy'), new RegExp(`消耗量 ${cost}`));
+    // 換一個還沒跑過的數字，又回到執行前的中性提示。
+    ui.edit({ width: edit.width === 3 ? 4 : 10 });
+    assert.match(ui.hint(), /按「執行本組」重測/);
+    assert.match(ui.edited().textContent, /^這次的設定/);
+    ui.edit(edit);
     await ui.compare();
     const text = await ui.copy();
     assert.match(text, new RegExp(`自訂試跑（原組「${name}」，只改了筆跡寬度）`));
@@ -858,7 +872,21 @@ test('grade 7 lesson 6 only accepts the cheapest case that really blocks as the 
     assert.match(await ui.copy(), /自訂試跑[\s\S]*自訂重測（原組「測試二」，只改了筆跡寬度）/);
     assert.ok(ui.flags.has('data-program-handed'));
   }
-  // 重測從擋住變成擋不住，也算。
+  // 執行以前，三組看到的提示、按鈕和小助手都一樣，不能靠畫面猜出哪一組對。
+  for (const edit of [{ width: 3 }, { copies: 5 }, { width: 3, copies: 5 }, {}]) {
+    const seen = [];
+    for (const index of [0, 1, 2]) { const ui = await ready(); ui.choose(index); ui.edit(edit); seen.push(ui.guidance()); }
+    assert.deepEqual(seen[0], seen[1], `改 ${JSON.stringify(edit)} 時，執行前就看得出答案`);
+    assert.deepEqual(seen[2], seen[1], `改 ${JSON.stringify(edit)} 時，執行前就看得出答案`);
+  }
+  // 重測從擋住變成擋不住，也算。改到最細也一樣。
+  const thin = await ready();
+  thin.choose(1);
+  thin.edit({ width: 1 });
+  await thin.run();
+  await thin.compare();
+  assert.match(await thin.copy(), /自訂重測（原組「測試二」[\s\S]*未擋住｜消耗量 2(?!\d)/);
+  assert.ok(thin.flags.has('data-program-handed'));
   const miss = await ready();
   miss.choose(1);
   miss.edit({ width: 6 });
@@ -922,8 +950,9 @@ test('edited numbers never keep the preset name in the record or on screen', asy
   assert.match(await ui.copy(), /^試跑 1\n剛好分完\n庫存數：12\n每隊需求：6\n/);
   ui.edit({ stock: 11 });
   assert.equal(ui.edited().hidden, false);
-  assert.equal(ui.edited().textContent, '自訂重測（原組「剛好分完」，只改了庫存數）｜庫存數：12 → 11｜每隊需求：維持 6');
+  assert.equal(ui.edited().textContent, '這次的設定（原組「剛好分完」，只改了庫存數）｜庫存數：12 → 11｜每隊需求：維持 6');
   await ui.run();
+  assert.equal(ui.edited().textContent, '自訂重測（原組「剛好分完」，只改了庫存數）｜庫存數：12 → 11｜每隊需求：維持 6');
   assert.match(await ui.copy('data-program-copy'), /^自訂重測（原組「剛好分完」，只改了庫存數）\n庫存數：12 → 11\n每隊需求：維持 6\n[\s\S]*兩隊共需 12 件，庫存 11 件，短缺 1 件/);
   ui.edit({ stock: 13 });
   await ui.run();

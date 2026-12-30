@@ -98,17 +98,26 @@ const tasks = [
   { when: ['#polygon-rule-check'], async run({ click, set }) { await set('#polygon-rule-total', 360); await set('#polygon-rule-operation', 'divide'); await click('#polygon-rule-check'); } },
   drawing('spiral'),
   drawing('mandala'),
-  // 七年級第 6 課：找出夠用而且最省的方案。
-  { when: ['#g7-data-query'], async run({ page, click, set }) {
-    if (await page.evaluate(() => document.querySelector('#curriculum-lab').getAttribute('data-task-state') === 'query')) {
-      await set('#g7-data-query', 'A');
-      return click('#g7-data-search');
+  // 七年級第 6 課：兩題都找出夠用而且最省的方案，第 2 題再算四組平均。先故意只算有效的組。
+  { when: ['#g7-data-query'], async run({ page, click, set, text }) {
+    const state = await page.evaluate(() => document.querySelector('#curriculum-lab').getAttribute('data-task-state'));
+    const rows = await page.evaluate(() => [...document.querySelectorAll('#g7-data-result tbody tr')].map(row => [...row.cells].map(item => item.textContent.trim()))
+      .map(([id, count, width, blocked]) => ({ id, cost: count * width, valid: blocked === '是' })));
+    const valid = rows.filter(row => row.valid).sort((a, b) => a.cost - b.cost), mean = list => list.reduce((sum, row) => sum + row.cost, 0) / list.length;
+    if (state === 'query') { await set('#g7-data-query', 'A'); return click('#g7-data-search'); }
+    if (state === 'next' || state === 'retry') return click('#g7-data-new');
+    if (state === 'average') {
+      await set('#g7-data-average', mean(valid));
+      await click('#g7-data-average-check');
+      if (!/這題要算全部四組/.test(await text('#g7-data-average-feedback'))) throw Error('只算有效組也通過了平均');
+      await set('#g7-data-average', mean(rows));
+      return click('#g7-data-average-check');
     }
-    await set('#g7-data-prediction', await page.evaluate(() => {
-      const needed = Number(document.querySelector('#g7-data-result p').textContent.match(/為 (\d+)/)[1]);
-      return [...document.querySelectorAll('#g7-data-result tbody tr')].map(row => [...row.cells].map(item => item.textContent.trim()))
-        .map(([name, width, times]) => [name, width * times]).filter(([, cost]) => cost >= needed).sort((a, b) => a[1] - b[1])[0][0];
-    }));
+    // 第 2 題換到答案代號和第 1 題相同的題目：主按鈕要請學生核對，不能說「改選答案」。
+    const first = await page.evaluate(id => window.firstAnswer ??= id, valid[0].id);
+    if (first !== valid[0].id) return click('#g7-data-new');
+    await set('#g7-data-prediction', valid[0].id);
+    await page.waitForFunction(() => /核對預測/.test(document.querySelector('[data-book-task]').textContent), null, { timeout: 3000 });
     return click('#g7-data-run');
   } },
   // 八年級第 1 課：清單。

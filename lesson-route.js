@@ -971,6 +971,7 @@
           const choosing = fields[0].matches('select, [type="radio"]');
           const group = field => field.type === 'radio' ? field.closest('fieldset, [role="radiogroup"]') || field.closest('label')?.parentElement || field : field;
           const blank = fields.find(isBlank);
+          if (blank) tried.delete(check); // 換了新題，上一題的作答不算「剛剛試過」。
           if (blank) return goTo(group(blank), action.label || (choosing ? '選擇答案' : '填寫答案'));
           // 同樣的答案剛按過檢查還沒通過，下一件事是修改，不是再按一次。
           const values = JSON.stringify(fields.map(field => field.type === 'radio' ? field.checked : field.value));

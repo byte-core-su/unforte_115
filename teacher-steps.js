@@ -54,7 +54,14 @@
       });
       previous.disabled = current === 0;
       next.hidden = current === steps.length - 1;
-      next.textContent = next.hidden ? '' : `下一步｜${steps[current + 1].dataset.step} →`;
+      // 小螢幕只顯示「上一步」「下一步」，字才不會被切掉。完整名稱留給讀屏和上方的步驟列。
+      const name = position => steps[position]?.dataset.step || '';
+      next.innerHTML = next.hidden ? '' : '下一步<span class="teacher-steps__name"></span> →';
+      if (!next.hidden) next.firstElementChild.textContent = `｜${name(current + 1)}`;
+      for (const [button, label, position] of [[previous, '上一步', current - 1], [next, '下一步', current + 1]]) {
+        if (name(position)) button.setAttribute('aria-label', `${label}｜${name(position)}`);
+        else button.removeAttribute('aria-label');
+      }
       status.textContent = `${current + 1}／${steps.length}`;
       buttons[current].scrollIntoView({ block: 'nearest', inline: 'nearest' });
       if (!move) return;
@@ -75,7 +82,7 @@
       const extra = [...step.querySelectorAll(phone ? '.teacher-more[open], .note-fold[open]' : '.teacher-more[open]')];
       if (!extra.length && !phone) continue;
       show(steps.indexOf(step), false);
-      const room = innerHeight - map.offsetHeight - bar.offsetHeight;
+      const room = innerHeight - (phone ? 0 : map.offsetHeight) - bar.offsetHeight - parseFloat(getComputedStyle(bar).marginTop);
       while (extra.length && (phone || step.offsetHeight > room)) extra.pop().open = false;
       const say = phone && step.offsetHeight > room ? step.querySelector('.note-say[open]') : null;
       if (say) say.open = false;

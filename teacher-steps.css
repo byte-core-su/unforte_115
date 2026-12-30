@@ -67,6 +67,7 @@
 .teacher-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem 1rem; margin: .6rem 0 0; padding: 0; list-style: none; }
 
 /* 一步一步看 */
+html:has(> .teacher-page) { scroll-padding-bottom: 5.5rem; } /* 用 Tab 移動時，焦點不會被底部操作列蓋住 */
 .teacher-steps { min-width: 0; scroll-margin-top: .5rem; }
 .teacher-steps__map { display: flex; align-items: flex-end; gap: .2rem; margin: 0 0 .8rem; padding: .2rem .1rem .4rem; overflow-x: auto; list-style: none; }
 .teacher-steps__map li { display: grid; flex: 1 0 auto; gap: .2rem; }
@@ -145,6 +146,25 @@
   .teacher-card { padding: 1rem; }
   .teacher-steps__bar { gap: .5rem; }
   .teacher-steps__bar button { padding-inline: .7rem; font-size: .95rem; }
+}
+/* 手機：收起來的項目排成一列按鈕，打開後才佔整行；底部操作列變矮，留更多空間閱讀。 */
+@media screen and (max-width: 720px) {
+  html:has(> .teacher-page) { scroll-padding-bottom: 4.5rem; }
+  .note-step:not([hidden]) { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem; padding: .85rem; }
+  .note-step__body, .note-step__text { display: contents; }
+  .note-step > *, .note-step__body > *, .note-step__text > * { flex: 1 0 100%; min-width: 0; }
+  .note-step .teacher-todo { gap: .45rem; }
+  .note-step .teacher-todo > li { padding: .5rem .7rem; line-height: 1.65; }
+  .note-step .note-paste { padding: .5rem .8rem; line-height: 1.65; }
+  .note-step details:not([open]) { flex: 0 0 auto; padding: 0; border-radius: .75rem; }
+  .note-step details:not([open]) > summary { display: flex; align-items: center; min-height: 2.75rem; margin: 0; padding: .3rem .8rem; font-size: .95rem; }
+  .note-step details:not([open]) > summary::before { content: '＋'; margin-right: .3rem; }
+  .note-step .note-levels { gap: .45rem; }
+  .note-step .note-levels li { padding: .45rem .7rem; }
+  .teacher-steps__bar { margin-top: .6rem; padding: .4rem 0; }
+}
+@media (max-width: 480px) {
+  .teacher-steps__name { display: none; }
 }
 @media print {
   .teacher-page { background: #fff; }

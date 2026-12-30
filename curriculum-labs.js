@@ -16,7 +16,7 @@
       intro: `使用匿名範例資料，先搜尋指定測試、比較${escapeHtml(defense.labResult)}，再計算平均資源消耗；將結論用於改良${escapeHtml(defense.project)}。`,
       html: `
         <div data-book-unit>
-          <p>先挑一個編號查資料，再比較表格裡的各組資料，選出你的答案。</p>
+          <p>一共兩題。第 1 題練習查資料和比較，第 2 題還要算出四組的平均。</p>
           <div class="curriculum-lab__controls">
             <label>1. 選擇要查的測試編號 <select id="g7-data-query"></select></label>
             <button type="button" id="g7-data-search">查詢這一組</button>
@@ -28,12 +28,20 @@
             <select id="g7-data-prediction"><option value="">選一組作為答案</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
             <button type="button" id="g7-data-run">核對預測</button>
           </div>
+          <div id="g7-data-average-task" hidden>
+            <label for="g7-data-average" id="g7-data-average-question" class="lesson-question lesson-question--spaced" data-question-label="3. 算平均"></label>
+            <div class="curriculum-lab__controls">
+              <input id="g7-data-average" type="number" inputmode="decimal" step="any" min="0" placeholder="平均消耗量">
+              <button type="button" id="g7-data-average-check">核對平均</button>
+            </div>
+            <p id="g7-data-average-feedback" role="status"></p>
+          </div>
+          <div class="curriculum-lab__controls">
+            <button type="button" id="g7-data-new" class="curriculum-lab__secondary">再產生一題</button>
+            <button type="button" id="g7-data-demo" class="curriculum-lab__secondary">固定示範</button>
+          </div>
         </div>
-        <div class="curriculum-lab__controls">
-          <button type="button" id="g7-data-new" class="curriculum-lab__secondary">再產生一題</button>
-          <button type="button" id="g7-data-demo" class="curriculum-lab__secondary">固定示範</button>
-        </div>
-        <p class="curriculum-lab__task">在自己的作品試不同的邊數、圖形數量和筆跡寬度。把參數及是否${escapeHtml(defense.outcome)}的結果填進本課紀錄表，再比較通過測試的組合。</p>`
+        <p class="curriculum-lab__task">兩題都做完後，把第 2 題的四組消耗量、選擇理由和平均算式寫進本課紀錄表。</p>`
     },
     '1150801.html': {
       title: '循序搜尋：逐項檢查清單',
@@ -237,67 +245,95 @@
       { id: 'C', count: 8, width: 5, blocked: true },
       { id: 'D', count: 5, width: 4, blocked: true }
     ];
+    // 抽不到合格題目時用的備用題，每一題都符合 fair 的條件。
+    const spareCases = [
+      { threshold: 15, pairs: [[2, 3], [5, 4], [4, 4], [3, 4]] },
+      { threshold: 18, pairs: [[3, 3], [9, 2], [6, 4], [7, 3]] },
+      { threshold: 20, pairs: [[2, 5], [8, 3], [4, 5], [3, 4]] },
+      { threshold: 14, pairs: [[6, 2], [7, 2], [8, 1], [9, 4]] }
+    ];
+    // 公平的題目：至少兩組有效、一組無效，才真的要比較；最省的只有一組；四組參數都不同；平均最多一位小數，不用取位。
+    const fair = ({ threshold, pairs }) => {
+      const costs = pairs.map(([count, width]) => count * width);
+      const valid = costs.filter(value => value >= threshold).sort((a, b) => a - b);
+      return valid.length >= 2 && valid.length < pairs.length && valid[0] < valid[1]
+        && new Set(pairs.map(String)).size === pairs.length && costs.reduce((total, value) => total + value, 0) % 2 === 0;
+    };
     let records = [];
     let threshold = 15;
-    let mode = '練習題';
+    let demo = false;
+    let firstDone = false;
+    let round = 1; // 第 1 題練習查詢和比較，第 2 題再加上平均。
     let previous = '';
     let searched = false;
     let checked = false;
+    let averaged = false;
     const result = section.querySelector('#g7-data-result');
     const query = section.querySelector('#g7-data-query');
     const found = section.querySelector('#g7-data-found');
     const prediction = section.querySelector('#g7-data-prediction');
+    const another = section.querySelector('#g7-data-new');
+    const averageTask = section.querySelector('#g7-data-average-task');
+    const averageField = section.querySelector('#g7-data-average');
+    const averageFeedback = section.querySelector('#g7-data-average-feedback');
     query.innerHTML = '<option value="">選一組查詢</option>' + demoRecords.map(item => `<option value="${item.id}">${item.id}</option>`).join('');
     const cost = item => item.count * item.width;
-    const signature = () => `${threshold}:${records.map(item => `${item.count}-${item.width}`).join(',')}`;
+    const sum = list => list.reduce((total, item) => total + cost(item), 0);
+    const bestOf = () => records.filter(item => item.blocked).sort((a, b) => cost(a) - cost(b))[0];
+    const correct = () => checked && prediction.value === bestOf().id;
+    const working = () => `（${records.map(cost).join('＋')}）÷ ${records.length}＝${sum(records) / records.length}`;
+    const signature = item => `${item.threshold}:${item.pairs.join(' ')}`;
     const newCase = () => {
-      let attempts = 0;
-      do {
-        threshold = randomInt(12, 22);
-        const pairs = shuffle([
-          [randomInt(2, 4), randomInt(1, 2)], // 明確未通過
-          [randomInt(7, 10), randomInt(4, 5)], // 明確通過
-          [randomInt(3, 9), randomInt(1, 5)],
-          [randomInt(3, 9), randomInt(1, 5)]
-        ]);
-        records = pairs.map(([count, width], index) => ({ id: demoRecords[index].id, count, width, blocked: count * width >= threshold }));
-      } while (signature() === previous && ++attempts < 12);
-      if (signature() === previous) threshold = threshold === 22 ? 12 : threshold + 1;
-      records.forEach(item => { item.blocked = item.count * item.width >= threshold; });
-      previous = signature();
-      mode = '練習題';
+      if (firstDone) round = 2;
+      const draw = () => ({ threshold: randomInt(12, 22), pairs: Array.from({ length: 4 }, () => [randomInt(2, 9), randomInt(1, 5)]) });
+      const usable = item => fair(item) && signature(item) !== previous;
+      let next = draw();
+      for (let attempts = 0; !usable(next) && attempts < 200; attempts++) next = draw();
+      if (!usable(next)) next = spareCases.map(item => ({ ...item, pairs: shuffle(item.pairs) })).find(usable);
+      previous = signature(next);
+      threshold = next.threshold;
+      records = shuffle(next.pairs).map(([count, width], index) => ({ id: demoRecords[index].id, count, width, blocked: count * width >= threshold }));
+      demo = false;
       resetCase();
     };
     const resetCase = () => {
-      searched = false;
+      searched = !demo && round === 2; // 第 1 題已經練過查詢，第 2 題直接比較。
       checked = false;
+      averaged = false;
       query.value = '';
       found.textContent = '';
       prediction.value = '';
       prediction.disabled = false;
-      section.removeAttribute('data-lesson-activity');
+      averageField.value = '';
+      averageField.disabled = false;
+      averageFeedback.textContent = '';
       run(false);
     };
     const run = (reveal = true) => {
-      const demo = mode === '固定示範';
-      const average = records.reduce((total, item) => total + cost(item), 0) / records.length;
-      const bestCost = Math.min(...records.filter(item => item.blocked).map(cost));
-      const best = records.filter(item => item.blocked && cost(item) === bestCost);
-      const predicted = records.find(item => item.id === prediction.value);
-      const correct = best.includes(predicted);
-      if (reveal && !demo && searched && predicted && !checked) {
+      if (reveal && !demo && searched && prediction.value && !checked) {
         checked = true;
         prediction.disabled = true;
-        if (correct) section.setAttribute('data-lesson-activity', '');
+        if (correct()) { firstDone = true; section.setAttribute('data-round-done', ''); }
       }
+      const state = demo || (checked && !correct()) ? 'retry' : averaged ? 'done' : checked ? (round === 1 ? 'next' : 'average') : searched ? 'predict' : 'query';
+      const feedback = {
+        retry: demo ? '看完固定示範後，按「再產生一題」自己做。' : '預測不同。對照表格的門檻與消耗量，再按「再產生一題」試一次。',
+        done: '把四組消耗量、選這一組的理由和平均算式，寫進紀錄表。',
+        next: '預測符合條件。按「做第 2 題」，這次還要算平均。',
+        average: '預測符合條件。接著算全部四組的平均。',
+        predict: '比較表格，在第 2 步選出達到門檻且消耗量最小的一組。',
+        query: '先在第 1 步選一個測試編號並查詢。'
+      }[state];
       const showResults = demo || checked;
-      const feedback = demo ? '看完固定示範後，按「再產生一題」完成練習。'
-        : checked ? (correct ? '預測符合條件，可以完成這一步。' : '預測不同。對照表格的門檻與消耗量，再按「再產生一題」試一次。')
-        : searched ? '比較表格，在第 2 步選出達到門檻且消耗量最小的一組。' : '先在第 1 步選一個測試編號並查詢。';
-      const comparison = best.length ? `有效且最省資源的是 ${best.map(item => item.id).join('、')}（消耗量 ${bestCost}）。` : '目前結果中沒有通過測試的組合。';
-      const summary = showResults ? `共 ${records.length} 筆；平均消耗量 ${average.toFixed(1)}。${comparison}` : '';
-      section.setAttribute('data-task-state', demo || (checked && !correct) ? 'retry' : searched ? 'predict' : 'query');
-      result.innerHTML = `<p>${mode}；本題${escapeHtml(defense.labThreshold)}為 ${threshold}，圖形數 × 筆跡寬度達到門檻才算${escapeHtml(defense.outcome)}。</p><table><caption>測試資料（消耗量＝圖形數 × 筆跡寬度）</caption><thead><tr><th>編號</th><th>圖形數</th><th>寬度</th><th>${escapeHtml(defense.outcome)}</th><th>消耗量</th></tr></thead><tbody>${records.map(item => `<tr><td>${item.id}</td><td>${item.count}</td><td>${item.width}</td><td>${item.blocked ? '是' : '否'}</td><td>${showResults ? cost(item) : '？'}</td></tr>`).join('')}</tbody></table><p>${summary}${feedback}</p>`;
+      const best = bestOf();
+      const summary = showResults ? `有效且最省資源的是 ${best.id}（消耗量 ${cost(best)}）。${demo || averaged ? `四組平均＝${working()}。` : ''}` : '';
+      section.setAttribute('data-task-state', state);
+      another.textContent = state === 'next' ? '做第 2 題' : '再產生一題';
+      another.hidden = section.querySelector('#g7-data-demo').hidden = state === 'average'; // 還沒算平均以前，不讓題目被換掉。
+      averageTask.hidden = !['average', 'done'].includes(state);
+      section.querySelector('#g7-data-average-question').innerHTML = averageTask.hidden ? ''
+        : `四組的消耗量是 ${records.map(item => `${item.id} ${cost(item)}`).join('、')}。<mark class="quiz-keyword">全部四組</mark>的平均消耗量是多少？`;
+      result.innerHTML = `<p>${demo ? '固定示範' : `第 ${round} 題，共 2 題`}；本題${escapeHtml(defense.labThreshold)}為 ${threshold}，圖形數 × 筆跡寬度達到門檻才算${escapeHtml(defense.outcome)}。</p><table><caption>測試資料（消耗量＝圖形數 × 筆跡寬度）</caption><thead><tr><th>編號</th><th>圖形數</th><th>寬度</th><th>${escapeHtml(defense.outcome)}</th><th>消耗量</th></tr></thead><tbody>${records.map(item => `<tr><td>${item.id}</td><td>${item.count}</td><td>${item.width}</td><td>${item.blocked ? '是' : '否'}</td><td>${showResults ? cost(item) : '？'}</td></tr>`).join('')}</tbody></table><p>${summary}${feedback}</p>`;
     };
     section.querySelector('#g7-data-search').addEventListener('click', () => {
       const record = records.find(item => item.id === query.value);
@@ -309,13 +345,31 @@
     });
     section.querySelector('#g7-data-run').addEventListener('click', () => {
       run();
-      window.LessonRoute?.showTask?.(result);
+      window.LessonRoute?.showTask?.(averageTask.hidden ? result : averageTask);
     });
-    section.querySelector('#g7-data-new').addEventListener('click', newCase);
+    // 送出以前不顯示平均值；算錯時只說漏了哪一步。
+    section.querySelector('#g7-data-average-check').addEventListener('click', () => {
+      if (!correct() || round !== 2 || averaged) return;
+      const value = averageField.value.trim() === '' ? NaN : Number(averageField.value);
+      const valid = records.filter(item => item.blocked);
+      const near = number => Math.abs(value - number) < .06;
+      if (value === sum(records) / records.length) {
+        averaged = true;
+        averageField.disabled = true;
+        averageFeedback.textContent = `答對了。平均＝${working()}。`;
+        section.setAttribute('data-lesson-activity', '');
+        run(false);
+      } else averageFeedback.textContent = !Number.isFinite(value) ? '先填一個數字。'
+        : near(sum(valid) / valid.length) ? `這題要算全部四組。沒有${defense.outcome}的也要加進去。`
+        : near(sum(records)) ? '這是四組的總和，還要再除以組數。'
+        : '先把四組的消耗量加起來，再除以 4。可以用計算機。';
+      window.LessonRoute?.showTask?.(averageTask);
+    });
+    another.addEventListener('click', newCase);
     section.querySelector('#g7-data-demo').addEventListener('click', () => {
       records = demoRecords.map(item => ({ ...item }));
       threshold = 15;
-      mode = '固定示範';
+      demo = true;
       resetCase();
     });
     newCase();
