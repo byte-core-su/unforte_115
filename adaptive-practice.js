@@ -94,7 +94,7 @@
   if (typeof document === 'undefined') return;
   const page = window.location.pathname.split('/').pop();
   if (!lessonPages.test(page)) return;
-  const main = document.querySelector('main');
+  const main = document.querySelector('[data-lesson-main]');
   if (!main) return;
   const checkLabels = { edit: '執行檢查', pick: '檢查答案', choice: '檢查答案', number: window.LessonLabels.checkPrediction };
   const section = document.createElement('section');
@@ -282,11 +282,17 @@
   check.addEventListener('click', () => {
     if (round.resolved) return;
     const reply = response(), result = current.check(reply);
+    // 手機上要看的地方可能在畫面下方：等分頁重新排好，再帶到眼前。學生已經開始填別格時不搶游標，免得數字打進錯的格子。
+    const pressed = document.activeElement;
+    const bring = target => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const now = document.activeElement;
+      if (now !== pressed && now !== target && now?.matches('input, select')) return;
+      window.LessonRoute?.showTask?.(target);
+    }));
     const say = (html, state) => {
       feedback.innerHTML = html;
       feedback.setAttribute('data-result', state);
-      // 手機上回饋可能在畫面下方：等分頁重新排好，再帶到眼前。
-      requestAnimationFrame(() => requestAnimationFrame(() => window.LessonRoute?.showTask?.(feedback)));
+      bring(feedback);
     };
     clearOpen();
     if (result.blank) {
@@ -296,7 +302,7 @@
       say(formatPrompt(result.whole ? '標示的地方要填[[整數]]，不能有小數。改好再檢查，這次不算答錯。'
         : current.input === 'edit' ? `還有 [[${open.length} 個地方]]沒完成，已經標出來了：請${gaps(result.open)}。${result.open.every(slot => current.options[slot]) ? '' : `數字${digits}`}`
         : current.input === 'number' ? `答案請填[[數字]]，${digits}` : current.input === 'pick' ? '還沒選。先點選[[寫錯的那一塊積木]]，再檢查。' : '還沒選。先[[選一個答案]]，再檢查。'), 'blank');
-      if (open[0]) requestAnimationFrame(() => requestAnimationFrame(() => window.LessonRoute?.showTask?.(open[0]))); // 帶到第一個還沒完成的地方
+      if (open[0]) bring(open[0]); // 帶到第一個還沒完成的地方
       return;
     }
     if (JSON.stringify(reply) === lastTry) { say(formatPrompt(current.input === 'edit' ? '程式[[還沒有改變]]。先改一個地方，再執行檢查。' : '答案和剛才一樣。先看提示，[[換一個答案]]再檢查。'), 'blank'); return; }

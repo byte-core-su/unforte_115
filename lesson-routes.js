@@ -640,7 +640,7 @@
   };
   for (const [entry, steps] of Object.entries(routes)) {
     const [response, answerFormat] = exitAnswers[entry];
-    Object.assign(steps.at(-1), { response, answerFormat, fill: exitFills[entry], aiReview: entry });
+    Object.assign(steps.at(-1), { response, answerFormat, fill: exitFills[entry], explain: entry });
   }
 
   const next = guide.next ? { href: guide.next, label: '前往下一單元' } : null;

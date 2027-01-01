@@ -33,7 +33,7 @@ function loadLab(page, scenario = CourseScenarios.active, random = Math.random, 
   });
   const main = { appendChild() {} };
   const document = {
-    querySelector(selector) { return selector === 'main' ? main : null; },
+    querySelector(selector) { return selector === '[data-lesson-main]' ? main : null; },
     createElement() {
       const node = makeSection();
       sections.push(node);

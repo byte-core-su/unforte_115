@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="資訊科技課程教材的使用說明：開始使用、建議的瀏覽器、隱私、使用 AI 工具的提醒、授權與問題回報。">
+    <title>使用說明與隱私｜資訊科技課程教材</title>
+    <link rel="stylesheet" href="site-theme.css">
+    <link rel="stylesheet" href="course-map.css">
+    <link rel="stylesheet" href="teacher-steps.css">
+    <script src="teacher-steps.js" defer></script>
+    <script src="display-options.js" defer></script>
+    <style>
+        .site-guide .teacher-step h3 { margin: 1.2rem 0 .4rem; }
+        .site-guide .teacher-step :is(p, li, dd) { line-height: 1.8; }
+        .site-guide .teacher-step p { margin: .5rem 0; }
+        .site-guide .teacher-step :is(ol, ul) { margin: .5rem 0; padding-left: 1.5rem; }
+        .site-guide .teacher-step ol { list-style: decimal; }
+        .site-guide .teacher-step ul { list-style: disc; }
+        .site-guide .teacher-step li + li { margin-top: .35rem; }
+        .site-guide a { overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
+        .site-guide table { width: 100%; margin: .75rem 0; border-collapse: collapse; }
+        .site-guide :is(th, td) { padding: .55rem .7rem; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; line-height: 1.6; }
+        .site-guide thead th { background: #eef2ff; }
+        .site-guide__mail { padding: .8rem 1rem; border-left: 4px solid #4338ca; border-radius: .4rem; background: #eef2ff; }
+        @media (max-width: 720px) {
+            .site-guide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            .site-guide :is(table, tbody, tr, th, td) { display: block; }
+            .site-guide tr { margin-bottom: .7rem; border: 1px solid #cbd5e1; border-radius: .5rem; overflow: hidden; }
+            .site-guide :is(tbody th, td) { border: 0; }
+            .site-guide tbody th { background: #eef2ff; }
+            .site-guide td::before { content: attr(data-label) "："; font-weight: 700; }
+        }
+    </style>
+</head>
+<body class="site-home teacher-page">
+    <header class="home-header">
+        <div class="home-wrap home-header-inner">
+            <div><h1>使用說明與隱私</h1><p>給學生、家長和想使用這份教材的老師。</p></div>
+            <nav class="home-nav" aria-label="頁面導覽">
+                <a href="index.html">回到首頁</a>
+                <a href="teacher-resources.html">← 教師備課</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="home-wrap home-main site-guide">
+        <div class="teacher-steps" data-teacher-steps data-word="頁">
+        <section id="start" class="teacher-step teacher-card" data-step="開始使用" data-group="使用">
+            <h2>開始使用</h2>
+            <ol>
+                <li>打開<a href="index.html">課程首頁</a>，選年級，再點單元。</li>
+                <li>每個畫面只看右下角的「現在要做」，做完才會變成「下一步」。</li>
+                <li>卡住時，按「給我一個提示」。提示不會直接說出答案，也不扣能量。</li>
+                <li>下課前回到課程總覽，按「下載進度檔」。下次按「讀回進度檔」，就能接著做。</li>
+            </ol>
+            <p>不用註冊，也不用帳號。老師第一次使用，請從<a href="teacher-resources.html#first-time">教師備課</a>開始。</p>
+        </section>
+
+        <section id="browser" class="teacher-step teacher-card" data-step="建議的瀏覽器" data-group="使用">
+            <h2>建議使用 Chrome</h2>
+            <p>請用<strong>最新版的 Google Chrome</strong>，電腦或 Android 手機都可以。本站的操作流程都是用 Chrome 檢查的。</p>
+            <ul>
+                <li>其他瀏覽器大多也能開，但沒有逐項測試。畫面怪怪的時候，先換 Chrome 試試。</li>
+                <li>不要用無痕視窗。關掉視窗後，紀錄會消失。</li>
+                <li>排積木建議用電腦或平板，畫面比較大。</li>
+                <li>Python Lab 第一次執行程式，要連網下載執行環境。</li>
+            </ul>
+            <h3>字太小，或看不清楚</h3>
+            <p>按住 Ctrl 再按「＋」，可以放大整個畫面；Mac 按住 ⌘。</p>
+            <p><label><input type="checkbox" data-block-text> 積木字改成黑色，看得更清楚</label></p>
+            <p>上課時也可以在積木實作的「更多」裡切換。</p>
+            <h3>不方便用滑鼠</h3>
+            <p>按 Tab 移到下一個按鈕，按 Enter 或空白鍵選取。</p>
+            <p>積木實作也能用鍵盤：按 Tab 移到工具箱，用上、下鍵選積木，按 Enter 拿起，再按一次 Enter 放下。按 T 可以回到工具箱，按 Delete 可以刪除選到的積木。</p>
+        </section>
+
+        <section id="privacy" class="teacher-step teacher-card" data-step="隱私說明" data-group="隱私與安全">
+            <h2>隱私說明</h2>
+            <p><strong>作答和紀錄只存在學生自己的瀏覽器，不會傳給網站作者，也不會傳給老師。</strong>本站沒有廣告，也沒有安裝流量分析工具。</p>
+            <table>
+                <thead><tr><th scope="col">資料</th><th scope="col">用來做什麼</th><th scope="col">存在哪裡</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">班級、座號（學號）、姓名</th><td data-label="用來做什麼">印在完成證明和進度檔上，分辨是誰的紀錄</td><td data-label="存在哪裡">這臺裝置的瀏覽器，和你下載的檔案</td></tr>
+                    <tr><th scope="row">作答、積木、程式、闖關進度</th><td data-label="用來做什麼">下次接著做</td><td data-label="存在哪裡">這臺裝置的瀏覽器，和你下載的進度檔</td></tr>
+                    <tr><th scope="row">交給老師的作業</th><td data-label="用來做什麼">老師批改</td><td data-label="存在哪裡">學校使用的班級平台，不在這個網站</td></tr>
+                </tbody>
+            </table>
+            <h3>和別人共用電腦時</h3>
+            <p>離開前先下載進度檔，再到課程總覽按「換人使用」，清除這臺電腦上的課程紀錄。CodeGame 的關卡紀錄會依班級和學號留在電腦裡；要全部刪除，請清除瀏覽器的網站資料。</p>
+            <details class="teacher-more">
+                <summary>開啟網頁時，會連到哪些服務</summary>
+                <ul>
+                    <li><strong>GitHub Pages</strong>：放置這個網站。GitHub 會為了安全記錄訪客的 IP 位址，見 <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages" target="_blank" rel="noopener">GitHub 的說明</a>。</li>
+                    <li><strong>Google Fonts</strong>：下載中文字型，Google 會收到 IP 位址，見 <a href="https://developers.google.com/fonts/faq/privacy" target="_blank" rel="noopener">Google Fonts 的說明</a>。</li>
+                    <li><strong>jsDelivr</strong>：只有在 Python Lab 執行程式時，下載 Python 執行環境。</li>
+                </ul>
+                <p>這些服務都不會收到學生的姓名或作答。</p>
+                <p>Python Lab 另有「Chrome 進度同步」。自己安裝擴充功能並啟用後，Python Lab 的進度才會存到登入 Chrome 的 Google 帳號；沒有啟用就不會。</p>
+            </details>
+        </section>
+
+        <section id="ai" class="teacher-step teacher-card" data-step="使用 AI 工具的提醒" data-group="隱私與安全">
+            <h2>使用 AI 工具的提醒</h2>
+            <p><strong>這個網站不使用 AI。</strong>答案都由網頁自己檢查，不會把學生寫的內容送給 AI。</p>
+            <p>老師如果另外安排學生用 AI 工具輔助學習，請先看這幾點：</p>
+            <ol>
+                <li><strong>先確認可以用。</strong>遵守工具的年齡限制和學校規定，優先選教育專用的工具。</li>
+                <li><strong>在校由老師帶著用。</strong>在家使用非教育專用的工具時，要先得到家長或監護人同意，並由他們陪同。</li>
+                <li><strong>不要輸入個人資料。</strong>姓名、班級座號、照片、電話、帳號和密碼都不要放進去。</li>
+                <li><strong>先自己想，再問 AI。</strong>可以請它解釋觀念或出類似的題目，不要直接要答案。</li>
+                <li><strong>AI 會說錯。</strong>把它的說法放回積木跑一次，看看結果對不對。</li>
+                <li><strong>交作業時說清楚。</strong>寫明用了哪個工具、哪些部分請它幫忙。</li>
+            </ol>
+            <p>完整規範請看教育部<a href="https://eliteracy.edu.tw/Upload/pdfs/附件1-中小學使用生成式人工智慧注意事項2.1_教師_行政人員及家長版_F1150211-.pdf" target="_blank" rel="noopener">《中小學使用「生成式人工智慧」注意事項 2.1》（教師、行政人員及家長版）</a>。</p>
+        </section>
+
+        <section id="license" class="teacher-step teacher-card" data-step="授權" data-group="分享">
+            <h2>歡迎使用和改編</h2>
+            <p>可以免費使用、複製、修改和再分享，也可以放到自己學校的網站。只要註明出處。</p>
+            <ul>
+                <li><strong>教材內容</strong>（文字、題目、教案、上課稿、紀錄表、關卡和圖片）：<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="license noopener">創用 CC 姓名標示 4.0（CC BY 4.0）</a></li>
+                <li><strong>程式碼</strong>：<a href="https://github.com/byte-core-su/unforte_115/blob/main/LICENSE" target="_blank" rel="noopener">MIT 授權</a></li>
+            </ul>
+            <h3>出處可以這樣寫</h3>
+            <p>資訊科技課程教材（unforte_115），作者 SuYungSheng，CC BY 4.0，https://github.com/byte-core-su/unforte_115</p>
+            <p>有改過內容時，請加一句「內容經過修改」。</p>
+            <details class="teacher-more">
+                <summary>不在這兩種授權裡的部分</summary>
+                <p>Blockly、React、Lucide、Tailwind CSS、Pyodide 和字型，依各自的授權。Scratch 的名稱、角色和畫面屬於 Scratch 基金會。清單見 <a href="https://github.com/byte-core-su/unforte_115/blob/main/LICENSE-CONTENT.md" target="_blank" rel="noopener">LICENSE-CONTENT.md</a>。</p>
+            </details>
+        </section>
+
+        <section id="report" class="teacher-step teacher-card" data-step="問題回報" data-group="分享">
+            <h2>問題回報</h2>
+            <p class="site-guide__mail"><strong>SuYungSheng</strong><br><a href="mailto:suyungsheng@mail.qfm.kh.edu.tw?subject=%E8%B3%87%E8%A8%8A%E7%A7%91%E6%8A%80%E6%95%99%E6%9D%90%E5%95%8F%E9%A1%8C%E5%9B%9E%E5%A0%B1">suyungsheng@mail.qfm.kh.edu.tw</a></p>
+            <p>信裡寫這四件事，可以更快找到原因：</p>
+            <ol>
+                <li>哪一課、哪一步。例如：七年級第 3 課，第 2／6 步。</li>
+                <li>你做了什麼、看到什麼、原本以為會怎樣。</li>
+                <li>用什麼裝置和瀏覽器。例如：學校電腦、Chrome。</li>
+                <li>附上畫面截圖。<strong>先把姓名和座號遮起來。</strong></li>
+            </ol>
+            <p>學生遇到問題，請先告訴自己的老師。</p>
+        </section>
+        </div>
+    </main>
+
+    <footer class="home-footer"><div class="home-wrap">115 學年度資訊科技課程教材 V-2｜<a href="index.html">回到首頁</a></div></footer>
+</body>
+</html>

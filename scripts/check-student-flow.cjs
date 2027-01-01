@@ -2,7 +2,7 @@
 // 用法：npm run check:flow　手機：加上 -- --phone
 // 只跑幾項：npm run check:flow -- 1150703 second practice numbers codegame python demo teacher
 // （second 是先上第二節、進度檔和換人使用；owner 是下一位沒按「換人使用」就打開；practice 是進階挑戰六種題型；numbers 是數字亂填；demo 是老師在學生電腦上示範；teacher 是教師備課和上課稿）
-// 離堂題的 AI 判讀接到測試用的假後端，不會連到真的 Claude，也不花費額度。
+// 填空和離堂說明的正確答案照網站的判定規則現場算出來（scripts/student-flow/solve.cjs），不寫在公開的檔案裡。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -12,17 +12,16 @@ const { chromium } = require('playwright-core');
 const { createPreviewServer } = require('./preview.cjs');
 const { loadLayoutAssets } = require('./lesson-layout-assets.cjs');
 const createBuilder = require('./student-flow/build-program.cjs');
-const { blanks, tasks } = require('./student-flow/lesson-tasks.cjs');
+const { tasks } = require('./student-flow/lesson-tasks.cjs');
+const { blanksOf, gameSolutions, loadExplain, loadRoutes, solveExplain, solveFill } = require('./student-flow/solve.cjs');
 const practice = require('./student-flow/practice.cjs');
-const { backend, good, junk } = require('../tests/fixtures/ai-backend.cjs');
-const solutions = require('../tests/fixtures/codegame-solutions.json');
+const solutions = gameSolutions(), lessonRoutes = loadRoutes(), explain = loadExplain();
 
 const root = path.resolve(__dirname, '..');
 const lessons = [7, 8].flatMap(grade => [1, 2, 3, 4, 5, 6].map(lesson => `1150${grade}0${lesson}`));
 const phone = process.argv.includes('--phone');
 const chosen = process.argv.slice(2).filter(value => !value.startsWith('--'));
 const size = phone ? { width: 390, height: 720 } : { width: 1366, height: 768 };
-const endpoint = fs.readFileSync(path.join(root, 'ai-review.js'), 'utf8').match(/const endpoint = '([^']*)'/)[1];
 const student = { className: '801', seat: '05', name: '流程測試' };
 const done = '.lesson-route--completion [data-action="done"]';
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'unforte-flow-'));
@@ -31,11 +30,6 @@ async function openContext(browser, useAssets) {
   const context = await browser.newContext({ viewport: size, isMobile: phone, hasTouch: phone, acceptDownloads: true });
   await useAssets(context);
   await context.addInitScript(practice.spy);
-  const server = backend();
-  if (endpoint) await context.route(endpoint, route => route.fulfill({
-    contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-    body: server.context.doPost({ postData: { contents: route.request().postData() } }).text
-  }));
   // Python 執行環境：預設從網路下載；沒有網路的電腦可用 PYODIDE_DIR 指到已下載的資料夾。
   await context.route('https://cdn.jsdelivr.net/pyodide/**', async route => {
     if (!process.env.PYODIDE_DIR) return route.continue();
@@ -44,7 +38,7 @@ async function openContext(browser, useAssets) {
     const types = { '.wasm': 'application/wasm', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json' };
     return route.fulfill({ body: fs.readFileSync(file), headers: { 'access-control-allow-origin': '*', 'content-type': types[path.extname(file)] || 'application/octet-stream' } });
   });
-  return { context, server };
+  return { context };
 }
 
 // 教師端要用學生看得到的名詞。上課稿黃色標出的按鈕自動核對；沒有標色的名詞列在這裡。
@@ -139,7 +133,7 @@ const stateOf = page => page.evaluate(done => {
     ready: Boolean(next) && !document.querySelector('.lesson-route--completion').hidden,
     blanks: visible('[data-action="check-fill"]') && !document.querySelector('[data-fill-feedback][data-ready]')
       ? [...document.querySelectorAll('[data-fill]')].map(field => field.dataset.fill).join() : '',
-    review: Boolean(document.querySelector('[data-lesson-ai]:not([hidden])')) && !document.querySelector('[data-ai-feedback][data-ready]'),
+    review: Boolean(document.querySelector('[data-lesson-explain]:not([hidden])')) && !document.querySelector('[data-explain-feedback][data-ready]'),
     program: program && {
       id: program.id, guide: program.getAttribute('data-program-guide'), passed: program.hasAttribute('data-program-passed'),
       coaching: program.hasAttribute('data-program-coaching') && Boolean(program.querySelector('[data-coach-target]')),
@@ -254,9 +248,10 @@ async function workOnProgram(walk, program) {
   return click(`${at}[data-program-run]`);
 }
 
-async function answerBlanks({ page, tools: { wait } }, names) {
-  const answers = blanks[names];
-  assert.ok(answers, `scripts/student-flow/lesson-tasks.cjs 沒有這題填空的答案：${names}`);
+async function answerBlanks({ page, lesson, tools: { wait } }, names) {
+  const { fill } = lessonRoutes[`${lesson}.html`].find(step => step.fill && String(blanksOf(step.fill).map(blank => blank.id)) === names) || {};
+  const answers = fill && solveFill(fill)?.map(String);
+  assert.ok(answers, `算不出這題填空的答案：${names}`);
   const submit = values => page.evaluate(values => {
     document.querySelectorAll('[data-fill]').forEach((field, index) => {
       // 選單沒有這個選項時會變成空白，等於沒有作答。
@@ -272,30 +267,26 @@ async function answerBlanks({ page, tools: { wait } }, names) {
   await wait(150);
 }
 
-async function answerReview({ page, server, lesson, tools: { wait } }) {
-  const write = answer => page.evaluate(answer => {
-    const field = document.querySelector('[data-ai-answer]');
-    field.focus();
-    field.value = answer;
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    document.querySelector('[data-ai-code]').value = 'blue whale';
-    return document.querySelector('[data-action="ai-review"]').disabled;
-  }, answer);
-  const before = server.calls.length;
-  for (const careless of [...junk.slice(0, 8), await page.evaluate(() => document.querySelector('.lesson-question[for="lesson-ai-answer"]').textContent)])
-    assert.equal(await write(careless), true, `離堂說明「${careless}」不應該可以送出`);
-  assert.equal(server.calls.length, before, '亂寫的內容不能用掉 AI 額度');
-  assert.equal(await write(good[`${lesson}.html`][0]), false, '正確的說明被擋下來');
-  // AI 忙碌時不能卡住學生：馬上出現可以先往下做的按鈕。
-  if (lesson === '1150701') {
-    await page.route(endpoint, route => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":false,"reason":"busy","message":"AI 現在很忙。"}' }), { times: 1 });
-    await page.evaluate(() => document.querySelector('[data-action="ai-review"]').click());
-    await page.waitForSelector('[data-action="ai-later"]:not([hidden])');
-    assert.equal((await page.innerText('[data-action="ai-later"]')).trim(), '先往下做，交給老師看');
-  }
-  await page.evaluate(() => document.querySelector('[data-action="ai-review"]').click());
-  await page.waitForSelector('[data-ai-feedback][data-ready]');
+async function answerReview({ page, lesson, tools: { wait } }) {
+  await arrange(page, `${lesson}.html`);
   await wait(150);
+}
+// 把說明排完整：先排一組不對的，確認過不了、也不會直接說出答案，再換成對的。
+async function arrange(page, key) {
+  const answer = solveExplain(explain.questions[key]), others = [0, 1, 2, 3, 4, 5].filter(card => !answer.includes(card));
+  await page.waitForTimeout(300); // 填空通過後畫面會翻到說明題，等它停下來。
+  const check = page.locator('[data-action="explain-check"]'), feedback = page.locator('[data-explain-feedback]');
+  const pick = async card => { await page.locator(`[data-explain-card="${card}"]`).click(); await page.waitForSelector(`[data-explain-card="${card}"][aria-pressed="true"]`, { timeout: 2000 }); }, clear = async () => { for (const slot of [0, 1, 2]) await page.locator(`[data-explain-slot="${slot}"]`).click(); };
+  assert.equal(await check.isDisabled(), true, '還沒選句子就能檢查說明');
+  for (const card of others) await pick(card);
+  await check.click();
+  await page.waitForFunction(() => /還有不對的地方/.test(document.querySelector('[data-explain-feedback]').textContent), null, { timeout: 4000 });
+  for (const card of answer) assert.ok(!(await feedback.textContent()).includes(explain.questions[key].cards[card]), `${key} 的提示說出了答案`);
+  assert.equal(await check.isDisabled(), true, '同一組句子不用再送一次');
+  await clear();
+  for (const card of answer) await pick(card);
+  await check.click();
+  await page.waitForSelector('[data-explain-feedback][data-ready]');
 }
 
 // 起點：看完示範、完成暖身，再按「開始第一節」。
@@ -403,9 +394,9 @@ async function downloadProof({ page }, kind = 'course') {
 }
 
 async function openLesson(browser, tools, lesson, watch = false) {
-  const { context, server } = await openContext(browser, tools.useAssets);
+  const { context } = await openContext(browser, tools.useAssets);
   const { page, errors, shown, pressed } = await openPage(context, `${tools.origin}${lesson}.html`);
-  const walk = { context, server, page, errors, shown, pressed, lesson, tools: toolsFor(page), builder: await createBuilder(page, phone), built: new Set() };
+  const walk = { context, page, errors, shown, pressed, lesson, tools: toolsFor(page), builder: await createBuilder(page, phone), built: new Set() };
   // 新學生：示範還沒看完就不能開始，後面的關卡也都沒開。
   const locked = await page.evaluate(() => ({
     start: document.querySelector('[data-lesson-start]').disabled, second: document.querySelector('[data-lesson-second]')?.disabled ?? true,
@@ -711,6 +702,15 @@ async function hintsAndRecords(context, tools) {
       assert.ok(open.result === 'blank' && open.fields.length && open.fields.every(([tag, marked, tip]) => marked === 'true' && tip === (tag === 'SELECT' ? '← 還沒選' : '← 還沒填')), `${kind} 沒有標出還沒完成的地方：${JSON.stringify(open)}`);
       assert.equal(/選單/.test(open.text), menus > 0, `${kind} 的說明和欄位不符：${open.text}`);
       assert.equal(/數字/.test(open.text), menus < open.fields.length, `${kind} 的說明和欄位不符：${open.text}`);
+      // 剛按完檢查就去填別格，游標不能被帶回第一格，否則數字會打進錯的格子。
+      assert.equal(await page.evaluate(async () => {
+        const fields = document.querySelectorAll('#adaptive-practice [data-answer]');
+        if (fields.length < 2) return true;
+        document.querySelector('.adaptive-practice__check').click();
+        fields[1].focus();
+        await new Promise(done => setTimeout(done, 300));
+        return document.activeElement === fields[1];
+      }), true, '正在填別格時，游標被帶回第一格');
       await practice.fill(page, await practice.look(page), false);
       assert.equal(await page.locator('.adaptive-practice__open').count(), 0, '填好以後，標示沒有拿掉');
     }
@@ -833,6 +833,12 @@ async function pythonLab(browser, tools) {
     await write('print("我會觀察")\nprint("我會修改")\nprint("我會驗證")');
     for (let turn = 0; turn < 3 && !await stars(); turn++) await go();
     assert.equal(await stars(), 1, `Python Lab 正確的程式沒有過關：${await guide()}`);
+    // 離堂題和 12 課一樣：把說明排完整，通過後頁尾才會換成下一步。
+    await page.evaluate(() => { location.hash = 'unit=1&step=exit'; });
+    await page.waitForSelector('[data-explain-card]');
+    assert.match(await guide(), /選第 1 句/);
+    await arrange(page, 'python-01');
+    await page.waitForFunction(() => document.querySelector('#main-action').dataset.kind === 'next', null, { timeout: 3000 });
     clean({ errors });
   } catch (error) { await capture(page, 'PythonLab', error); throw error; } finally { await context.close(); }
 }
@@ -852,13 +858,13 @@ async function teacherPages(browser, tools) {
       await fits(`教師備課 ${id} `);
     }
     // 其他頁面的舊連結，會打開對應的分類。
-    for (const [hash, id] of [['grade-8', 'prepare'], ['course-map', 'prepare'], ['class-guide', 'class'], ['ai-setup', 'more']]) {
+    for (const [hash, id] of [['grade-8', 'prepare'], ['course-map', 'prepare'], ['class-guide', 'class'], ['site-guide', 'more']]) {
       await page.goto('about:blank');
       await page.goto(`${tools.origin}teacher-resources.html#${hash}`);
       assert.deepEqual(await shown(), [id], `#${hash} 沒有打開「${id}」`);
     }
     for (const [file, place] of [['teacher-resources.html#class', '上課操作'], ...fs.readdirSync(path.join(root, 'teaching-notes')).map(name => [`teaching-note-${name.replace('.json', '')}.html`, '上課稿']),
-      ['lesson-plan-grade-7.html', '七年級教案'], ['lesson-plan-grade-8.html', '八年級教案'], ['curriculum-alignment.html', '課綱對照'], ['ai-setup.html', 'AI 設定']]) {
+      ['lesson-plan-grade-7.html', '七年級教案'], ['lesson-plan-grade-8.html', '八年級教案'], ['curriculum-alignment.html', '課綱對照'], ['guide.html', '使用說明']]) {
       await page.goto(`${tools.origin}${file}`);
       const total = await page.locator('.teacher-steps__map button').count();
       assert.ok(total >= 5, `${place}沒有分步驟`);
@@ -874,7 +880,7 @@ async function teacherPages(browser, tools) {
       assert.equal(await page.locator('.teacher-step:visible').getAttribute('data-step'), last, `${place}重新整理後跳回第一步`);
     }
     // 從別的頁面點進來，直接打開那一課；同一頁裡再換 # 也會跟著換。
-    for (const [file, name] of [['lesson-plan-grade-7.html#lesson-3', '迴圈多邊形'], ['lesson-plan-grade-8.html#data-trace-rubric', '四級規準'], ['lesson-plan-grade-8.html#section-3', '清單基本操作與搜尋'], ['curriculum-alignment.html#g8-05', '洗牌與相鄰比較排序'], ['ai-setup.html#trouble', '排除問題'], ['ai-setup.html#gemini', '比較兩種版本']]) {
+    for (const [file, name] of [['lesson-plan-grade-7.html#lesson-3', '迴圈多邊形'], ['lesson-plan-grade-8.html#data-trace-rubric', '四級規準'], ['lesson-plan-grade-8.html#section-3', '清單基本操作與搜尋'], ['curriculum-alignment.html#g8-05', '洗牌與相鄰比較排序'], ['guide.html#report', '問題回報'], ['guide.html#license', '授權']]) {
       await page.goto(`${tools.origin}${file}`);
       assert.equal(await page.locator('.teacher-step:visible').getAttribute('data-step'), name, `${file} 沒有打開「${name}」`);
     }
@@ -911,10 +917,10 @@ async function teacherPages(browser, tools) {
     await page.setViewportSize(size);
     // 去看設定再回來，要回到剛才的分類。
     await page.goto(`${tools.origin}teacher-resources.html#more`);
-    await page.locator('a[href="ai-setup.html#claude"]:visible').click();
+    await page.locator('a[href="guide.html#privacy"]:visible').click();
     await page.locator('a[href="teacher-resources.html"]').first().click();
     await page.waitForSelector('.teacher-tabs a[aria-current]');
-    assert.deepEqual(await shown(), ['more'], '從 AI 設定回來，沒有回到剛才的分類');
+    assert.deepEqual(await shown(), ['more'], '從使用說明回來，沒有回到剛才的分類');
     // 複製的作業要附上教材網址，學生才點得進去。
     await page.goto(`${tools.origin}student-record-g7-01.html`);
     await page.evaluate(() => { navigator.clipboard.write = async items => { window.copied = await (await items[0].getType('text/plain')).text(); }; });
@@ -1003,7 +1009,7 @@ async function teacherDemo(browser, tools) {
     await page.goto(`${tools.origin}codegame/index.html`);
     await page.waitForTimeout(400);
     assert.doesNotMatch(await page.locator('body').innerText(), /陳小華/, 'CodeGame 示範時讀到學生的資料');
-    await page.evaluate(() => { document.querySelector('#run-speed').innerHTML = '<option value="30">快</option>'; window.LightbotLearning.setStudent({ name: '老師', studentId: 'T1', className: '示範' }); });
+    await page.evaluate(() => { document.querySelector('#run-speed').innerHTML = '<option value="30">快</option>'; window.CodeGameLearning.setStudent({ name: '老師', studentId: 'T1', className: '示範' }); });
     if (await page.locator('.slot[data-section=main][data-index="0"]').isHidden()) await page.locator('.level-panel button:visible').first().click();
     while (await page.evaluate(() => document.querySelector('#demo-dialog').open)) { await page.click('#demo-next'); await page.waitForTimeout(120); }
     await page.click('.slot[data-section=main][data-index="0"]');

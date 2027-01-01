@@ -164,7 +164,7 @@ npm run check:materials
 2. 概念示範與引導練習
 3. 獨立挑戰：在模擬器組裝並執行積木程式
 4. 成果證據：作品、程式說明或資料追蹤表
-5. 離堂檢核：用自己的話解釋規則、結果或除錯方式
+5. 離堂檢核：填空，再把規則、結果或除錯方式排成完整的說明
 
 ### 學習路線引導（單一路線、依序解鎖）
 
@@ -175,7 +175,7 @@ npm run check:materials
 | ① 探索 | 操作互動活動，填答案或做預測 | 至少一題要答對，不能只按按鈕 |
 | ② 實作 | 在模擬器排積木 | 執行看到畫面，再讓「比對檢查」的預設測試全部通過 |
 | ③ 挑戰 | 做進階題 | 六種題型每輪隨機抽三種，三種都達標（至少一題動手改程式）；部分課程另有一項應用題 |
-| ④ 離堂 | 填空並用自己的話說明 | 填空驗算通過、AI 看過說明、勾選已繳交 |
+| ④ 離堂 | 填空，並把說明排完整 | 填空驗算通過、說明檢查通過、勾選已繳交 |
 
 各階段的活動數量會依主題增減，課程內容也不同。標準由 `tests/lesson-standard.test.cjs` 逐課核對，任何一課不符合，發布前的檢查就不會通過。`npm run check:flow` 會另外開啟瀏覽器，像新學生一樣把 12 課從入口走到完成證明：每一步沒做完不能往下、空的積木程式和亂寫的答案不能通過；也會試先上第二節再補第一節、進度檔換電腦、換人使用、進階挑戰的六種題型與三層提示、數字亂填、CodeGame 前兩關、Python Lab 的第一個任務，以及老師在學生電腦上示範時不會動到學生紀錄。離堂說明使用測試用的假後端，不會用到 AI 額度。
 
@@ -183,7 +183,7 @@ npm run check:materials
 - **每一步都有引導**：活動前列出操作說明與提示，小助手會說明現在該做什麼；達成條件後才能繼續。
 - **沒有可以略過的步驟**：八年級第 2 課的錄音比對需要自備錄音，已移出學生路線；老師可用示範模式的「全部展開」操作。
 - **離堂題要驗算**：離堂題是填空題，按「檢查答案」時會核對數字與理由是否說得通，亂填不會通過。學生可以填自己的實測數據。「已到班級平台繳交」由學生自行勾選，網站無法查證，仍請老師在班級平台確認。
-- **AI 判讀離堂說明（選用）**：設定後，學生填空通過還要用自己的話寫一句說明，由 Claude 判斷是否說到重點。送出前要符合三個條件（滿 10 個字、用自己的話、提到本題的詞），避免亂寫浪費額度。沒有設定就不會顯示，也不會連線。設定步驟、Gemini 免費版與付費版說明見 [AI 判讀設定](ai-setup.html)。後端程式是 `backend/Code.gs`（Google Apps Script），網頁端是 `ai-review.js`。**API 金鑰只能放在 Apps Script 的指令碼屬性，不要放進這個專案。**
+- **離堂說明在網頁上判斷**：填空通過後，學生從 6 句裡選 3 句，照「因為、所以、例如」排成一段說明。全部在瀏覽器裡檢查，不需要後端、帳號或通行碼，也不使用 AI。前兩次沒通過只請學生回想，第三次起才指出從哪一句改起；複製的答案會附上檢查次數，老師看得出是不是一直試出來的。題目在 `explain-task.js`，只存雜湊，不寫出答案。
 - **自動保存進度**：12 課的步驟、作答和達標紀錄都存在學生自己的瀏覽器，重新整理會接續原本的步驟，不會傳到網站。有還原卡的電腦，下課前要下載進度檔。
 - **教師示範模式**：在[教師備課](teacher-resources.html)按最上方的「開啟教師示範模式」，再用同一分頁進入課程。各課的路線面板可以直接跳到任一步，也能按「全部展開」一次看到整頁。CodeGame 的關卡也會開啟。關閉分頁或按「結束示範」會恢復學生路線。也可在課程網址後加 `?teacher=1`（加 `?route=all` 會直接全部展開）。
 - 路線設定在 `lesson-routes.js`，引導程式在 `lesson-route.js`、`lesson-route.css`。
@@ -230,17 +230,18 @@ CodeGame 與 Python Lab 的操作方式：
 | `curriculum-map.html` | 七、八年級 12 單元的概念關聯圖與成果卡片 |
 | `student-records.html`、`student-record-g*-*.html` | 學習紀錄表目錄與 12 份可獨立分享、複製的單元紀錄表 |
 | `curriculum-alignment.html` | 108 課綱逐課對照 |
-| `ai-setup.html` | 老師用的 AI 判讀設定：Claude API、Gemini 免費版與付費版、給學生與家長的說明 |
+| `guide.html` | 使用說明：開始使用、建議的瀏覽器、隱私、使用 AI 工具的提醒、授權、問題回報 |
+| `404.html` | 網址打錯時顯示的頁面 |
 
 ## 使用方式
 
 直接以瀏覽器開啟 `index.html`，或部署至靜態網站服務（例如 GitHub Pages）。12 課的互動元件和樣式都放在專案內，只有字型來自 Google Fonts；連不上時改用電腦內建字型，不影響操作。
 
-CodeGame 點亮任務保存在 `codegame/`，可開啟 `codegame/index.html`，或在本機預覽開啟 `http://127.0.0.1:4173/codegame/`。它是自行開發的機器人指令解謎遊戲，逐關重現指定 Lightbot Code Hour 保存版本的 20 關地圖、高度、起點、方向與指令容量，另外加上自行設計的 4 個暖身關、4 個除錯關和 5 個條件關。1-5～1-8 與 3-3 的原版格數剛好等於最少步數，多給兩格；最少張數改成加分星。每關有兩層提示，沒過關才逐層開放；第一次用 P1、P2、迴圈和「如果」前會先看一小段示範。頁尾只有一個主要按鈕，33 關完成後可下載證書。支援前進、轉向、跳躍、點燈、P1/P2 程序、遞迴迴圈、單步執行與通關判定。原版嵌入頁保留在 `codegame/lightbot.html`。
+CodeGame 點亮任務保存在 `codegame/`，可開啟 `codegame/index.html`，或在本機預覽開啟 `http://127.0.0.1:4173/codegame/`。它是自行開發的機器人指令解謎遊戲，33 關地圖全部自行設計：基礎 8 關、程序 7 關、迴圈 9 關、除錯 4 關、條件 5 關。用較少的圖卡過關，可以拿加分星。每關有兩層提示，沒過關才逐層開放；第一次用 P1、P2、迴圈和「如果」前會先看一小段示範。頁尾只有一個主要按鈕，33 關完成後可下載證書。支援前進、轉向、跳躍、點燈、P1/P2 程序、遞迴迴圈、單步執行與通關判定。
 
-學生姓名、學號、班級顯示在遊戲上方；草稿、通關、最佳指令、嘗試次數與學習時間依班級及學號保存於此瀏覽器，重新整理後可繼續練習。可下載包含學生資料、遊戲狀態及指令的 PNG，或匯出學習紀錄 JSON。尚未提供登入驗證與資料庫同步。後續可透過 `window.LightbotLearning.setStudent(...)` 更新學生，透過 `exportData()` 及 `codegame:progress` 事件取得紀錄；詳細規則、來源與資料介面見 [CodeGame 說明](codegame/README.md)。
+學生姓名、學號、班級顯示在遊戲上方；草稿、通關、最佳指令、嘗試次數與學習時間依班級及學號保存於此瀏覽器，重新整理後可繼續練習。可下載包含學生資料、遊戲狀態及指令的 PNG，或匯出學習紀錄 JSON。尚未提供登入驗證與資料庫同步。後續可透過 `window.CodeGameLearning.setStudent(...)` 更新學生，透過 `exportData()` 及 `codegame:progress` 事件取得紀錄；詳細規則與資料介面見 [CodeGame 說明](codegame/README.md)。
 
-Python Lab 是獨立課程，可從首頁「其他課程」開啟；Python Lab 頁面本身不連回首頁，`pythonlab/` 仍可單獨部署。可將 `pythonlab/` 單獨部署；本機執行 `npm run preview`（或 `node scripts/preview.cjs`）後，開啟 `http://127.0.0.1:4173/pythonlab/index.html`。Python 執行環境固定使用 Pyodide 0.27.7，首次載入需網路。程式草稿與離堂說明保存在原電腦。安裝並啟用 Chrome 進度同步擴充功能後，星級、位置、通關日期與累計時間可隨 Chrome 個人資料同步。下載及上架步驟見 [Chrome 進度同步指南](pythonlab/CHROME_SYNC_GUIDE.md)。詳細教學流程與維護方式見 [Python Lab 說明](pythonlab/README.md)，課程規劃見 [Python 課程設計](PYTHON_COURSE_PLAN.md)。
+Python Lab 是獨立課程，可從首頁「其他課程」開啟；Python Lab 頁面本身不連回首頁，單獨部署 `pythonlab/` 時，要連同上一層的 `explain-task.js`；本機執行 `npm run preview`（或 `node scripts/preview.cjs`）後，開啟 `http://127.0.0.1:4173/pythonlab/index.html`。Python 執行環境固定使用 Pyodide 0.27.7，首次載入需網路。程式草稿與離堂說明保存在原電腦。安裝並啟用 Chrome 進度同步擴充功能後，星級、位置、通關日期與累計時間可隨 Chrome 個人資料同步。下載及上架步驟見 [Chrome 進度同步指南](pythonlab/CHROME_SYNC_GUIDE.md)。詳細教學流程與維護方式見 [Python Lab 說明](pythonlab/README.md)，課程規劃見 [Python 課程設計](PYTHON_COURSE_PLAN.md)。
 
 Python 的十二個單元依序為輸出、變數與輸入、型態與運算、條件、for 累加、巢狀迴圈、while、清單、函式與模組、購物結帳專題、資料排序、字典票選統計。每單元固定 6 步：看懂、示範、引導、初階一星、進階二星、離堂，步驟和單元全部開放，可以直接點選。提示與解答逐層開放；看過初階解答的學生，要再完成一題換過條件的題目才有一星。離堂題和 12 課共用同一個 AI 判讀後端。三星的進階挑戰也已開放，為選做。以前取得的星星都保留。
 
@@ -251,5 +252,19 @@ Python 的十二個單元依序為輸出、變數與輸入、型態與運算、�
 - 靜態 HTML、CSS、原生 JavaScript 為主
 - 12 課共用的 `lesson-tailwind.css`、`lucide-1.72.0.js`、`react-18.3.1.js` 和 `list-lesson.js` 由 `npm run build:lesson-assets` 產生，不從外部網站載入。改了課程頁的 Tailwind 樣式或 `list-lesson.jsx` 後要重新執行
 - `learning-guides.js` 顯示逐課目標與完成證據；`curriculum-labs.js` 提供課綱補強互動活動；進階挑戰由四個檔案組成：`practice-blocks.js`（執行積木）、`practice-bank-7.js` 與 `practice-bank-8.js`（各課程式與情境）、`practice-questions.js`（把程式變成六種題型）、`adaptive-practice.js`（關卡規則與畫面）
-- 12 課的進度以瀏覽器 `localStorage` 保存，可下載成進度檔；網站不記錄全站成績，也沒有作業繳交後端；選用的 AI 判讀後端由老師自行部署，只收課次、離堂作答、通行碼與匿名代號，不收姓名座號
+- 12 課的進度以瀏覽器 `localStorage` 保存，可下載成進度檔；網站不記錄全站成績，也沒有作業繳交後端；離堂說明也在瀏覽器裡檢查，不會送出作答
 - Python Lab 另以 `localStorage` 保存自身的練習草稿與挑戰驗證；Python 在可停止的 Worker 執行，每次任務使用新的變數命名空間，限制執行時間與輸出量，並提供多組案例驗證。這些是形成性練習，不是正式評分或安全隔離服務。
+
+## 無障礙
+
+目標是 WCAG 2.1 AA。`npm run check:a11y` 用 axe-core 掃過首頁、教師頁、12 課每一步、CodeGame 和 Python Lab（電腦和手機寬度），再用鍵盤走一遍，並只用鍵盤排出七年級第 1 課的程式；發布前的 `check:release` 也會跑。
+
+- Scratch 積木的亮色底配白字是原本的配色，對比不到 4.5：1。為了讓學生認得類別，預設照原樣保留；在積木實作的「更多」或[使用說明](guide.html#browser)可以改成黑字，電腦開了「提高對比」時自動切換。
+- 沒有檢查 Blockly 畫布內部的標籤（由 Blockly 產生），也還沒有請使用讀屏軟體的人實際試用。
+
+## 授權與聯絡
+
+- 教材內容（文字、題目、教案、上課稿、紀錄表、關卡和圖片）採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hant)，可以複製、修改和再分享，請註明出處。說明見 [LICENSE-CONTENT.md](LICENSE-CONTENT.md)。
+- 程式碼採 [MIT 授權](LICENSE)。
+- 隨附的 Blockly、React、Lucide、Tailwind CSS 等元件依各自的授權，列在 [LICENSE-CONTENT.md](LICENSE-CONTENT.md)。
+- 問題回報：SuYungSheng，suyungsheng@mail.qfm.kh.edu.tw

@@ -44,7 +44,7 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
 }
 
 .site-course--g8 {
-  --grade-primary: #0891b2;
+  --grade-primary: #0e7490;
   --grade-soft: #ecfeff;
   --grade-border: #a5f3fc;
 }

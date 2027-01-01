@@ -53,7 +53,7 @@ for (const grade of [7, 8]) {
     };
     const main = { parentNode: { insertBefore(node) { assert.equal(node, section); } } };
     const elements = [section, mission, player];
-    const document = { querySelector: selector => selector === 'main' ? main : null, createElement: () => elements.shift(), body: { classList: { add() {} } } };
+    const document = { querySelector: selector => selector === '[data-lesson-main]' ? main : null, createElement: () => elements.shift(), body: { classList: { add() {} } } };
     const id = `g${grade}-0${lesson}`;
     const module = require(`../modules/${id}.json`);
     const location = { pathname: `/${page}` };

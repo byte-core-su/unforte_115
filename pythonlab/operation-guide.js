@@ -39,9 +39,7 @@ export function mainAction({ step, activity, code, input, demo = {}, passed = fa
 
 function exitAction(exit) {
   if (!exit || exit.settled) return next('finish', exit?.last ? '領取完成證書' : '領取通關證書', '這個單元完成了！');
-  if (exit.sending) return { kind: 'wait', label: 'AI 正在看', text: '大約要幾秒鐘。' };
-  if (exit.stuck && exit.canSend) return act('exit-later', '交給老師看', 'AI 現在沒辦法看。你寫的內容會留著，可以先往下做。');
-  if (!exit.canSend) return act('exit-focus', exit.failed ? '改寫說明' : '寫下你的說明', exit.advice || '用自己的話寫，三項都打勾就能送出。');
-  if (exit.needsCode) return act('exit-code', '輸入班級通行碼', '通行碼請問老師。');
-  return act('exit-send', exit.online ? '請 AI 看看' : '交給老師看', '三項都打勾了，可以送出。');
+  if (exit.ready) return act('exit-check', '檢查說明', '三句都放好了。從頭讀一次，再按「檢查說明」。');
+  if (exit.picked === 3) return act('exit-swap', '換掉句子', exit.advice);
+  return act('exit-pick', `選第 ${(exit.picked || 0) + 1} 句`, exit.advice || '6 句裡有 3 句是對的，照「因為、所以、例如」的順序選。');
 }

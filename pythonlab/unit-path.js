@@ -12,7 +12,8 @@ export const STEPS = [
 export const CHALLENGE = { key: 'star3', name: '挑戰 ★★★', stage: 4 };
 export const UNITS = 12;
 export const stepOf = key => [...STEPS, CHALLENGE].find(step => step.key === key);
-const settledExit = exit => ['pass', 'care', 'later'].includes(exit?.status);
+// 以前由 AI 判讀或交給老師看的紀錄（status）仍然算完成。
+const settledExit = exit => exit?.passed === true || ['pass', 'care', 'later'].includes(exit?.status);
 const stars = (state, id) => earnedStars(state.completed?.[id]);
 // 全部開放以後，先做後面的單元，不能代表前面的離堂題寫過了。
 const OPENED_AT = Date.parse('2026-12-27T00:00:00+08:00');

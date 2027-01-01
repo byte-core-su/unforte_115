@@ -438,7 +438,7 @@
             <button type="button" data-program-center>${procedures.length ? '換一區' : '回到起點'}</button>
             <p role="status" data-program-hint-text></p>
           </div>
-          <div class="block-program__canvas" data-program-canvas tabindex="-1" aria-label="積木畫布"></div>
+          <div class="block-program__canvas" data-program-canvas tabindex="-1" role="group" aria-label="積木畫布"></div>
         </div>` : `<div data-program-panel="build" data-program-palette><h4 data-program-palette-heading tabindex="-1">積木工具箱</h4><button type="button" class="block-program__jump" data-program-jump="work">前往程式區</button>${procedures.length ? '<label class="block-program__destination">點選積木時加入 <select data-program-insertion-target><option value="">主程式</option></select></label>' : ''}<div class="block-program__palette">${Object.entries(categories).map(([category, name]) => {
           const group = palette.filter(([, block]) => block.view[0] === category);
           return group.length ? `<div class="block-program__category is-${category}" data-program-category><h5>${name}</h5>
@@ -485,6 +485,7 @@
         <button type="button" data-program-copy-all disabled>複製試跑紀錄</button>
         ${decoyIds.length ? `<label class="block-program__challenge"><input type="checkbox" data-program-challenge ${challenge ? 'checked' : ''}> 挑戰模式：工具箱混入 ${decoyIds.length} 塊用不到的積木</label>
         <p data-program-challenge-note></p>` : ''}
+        ${task.freeAssembly && Studio ? `<label class="block-program__challenge"><input type="checkbox" data-block-text ${document.documentElement?.classList?.contains('dark-block-text') ? 'checked' : ''}> 積木字改成黑色，看得更清楚</label>` : ''}
         ${task.freeAssembly ? '</div></details>' : ''}
       </div>
       <p role="status" data-program-feedback></p>

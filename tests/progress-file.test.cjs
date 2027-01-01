@@ -91,12 +91,11 @@ test('a computer that uses Chrome sync keeps its synced Python Lab progress', ()
 
 test('switching to the next student leaves nothing personal behind', () => {
   const guest = 'codegame.codehour.v1:["11501","1510100"]';
-  const page = open({ ...full, [guest]: '{"version":1,"levels":{"1-1":{"completed":true}}}', 'unforte-student-v1': JSON.stringify(an), 'unforte:ai:v1': '{"code":"abc","client":"x"}' });
+  const page = open({ ...full, [guest]: '{"version":1,"levels":{"1-1":{"completed":true}}}', 'unforte-student-v1': JSON.stringify(an) });
   page.clearStudent();
   const left = Object.keys(plain(page.localStorage));
   // CodeGame 依學號分開存的紀錄留著，本人再登入還看得到。
-  assert.deepEqual(left.sort(), ['codegame.codehour.v1:["701","710105"]', 'other', 'unforte:ai:v1']);
-  assert.equal(page.localStorage['unforte:ai:v1'], '{"code":"abc"}', '只留班級通行碼');
+  assert.deepEqual(left.sort(), ['codegame.codehour.v1:["701","710105"]', 'other']);
   assert.match(page.save(yi), /還沒有紀錄/, '下一位不能下載到上一位的紀錄');
   const synced = open({ 'pythonlab-storage-mode': 'chrome', 'pythonlab-chrome-v1': 'x', 'pythonlab-v1': 'y' }); synced.clearStudent();
   assert.equal(synced.localStorage['pythonlab-chrome-v1'], 'x', 'Chrome 同步的紀錄跟著帳號，不能刪');
@@ -113,8 +112,8 @@ test('every student record the site stores is cleared or listed here as safe to 
   const site = path.join(__dirname, '..'), found = new Set();
   const files = ['.', 'codegame', 'pythonlab'].flatMap(folder => fs.readdirSync(path.join(site, folder)).filter(name => /^(?!scratch_educators|spiral-blocks|1150702-blockly-trial).*\.(js|html)$/.test(name)).map(name => path.join(folder, name)));
   for (const file of files) for (const [, key] of fs.readFileSync(path.join(site, file), 'utf8').matchAll(/['"`]((?:unforte|codegame|pythonlab)[-_:.][^'"`$]*?v1[^'"`$]*|unforte115_[^'"`]*|unforte[-:][^'"`$]*restored)/g)) found.add(key);
-  const cleared = ['unforte:lesson:v1:', 'pythonlab-v1', 'codegame.student.v1', 'codegame.codehour.v1:', 'unforte-student-v1', 'unforte:ai:v1', 'unforte-last-active-v1'];
-  const kept = ['unforte-progress-restored', 'pythonlab-chrome-v1', 'pythonlab-chrome-meta-v1', 'pythonlab-extension-v1', 'pythonlab-page-v1']; // 通知，和跟著 Chrome 帳號走的同步紀錄
+  const cleared = ['unforte:lesson:v1:', 'pythonlab-v1', 'codegame.student.v1', 'codegame.codehour.v1:', 'unforte-student-v1', 'unforte-last-active-v1'];
+  const kept = ['unforte-progress-restored', 'pythonlab-chrome-v1', 'pythonlab-chrome-meta-v1', 'pythonlab-extension-v1', 'pythonlab-page-v1', 'unforte:ai:v1', 'unforte-block-text-v1']; // 通知、裝置的顯示設定、以前 AI 判讀留下的通行碼（一打開課程就刪除），和跟著 Chrome 帳號走的同步紀錄
   assert.deepEqual([...found].filter(key => !cleared.includes(key) && !kept.includes(key)), [], '新增的紀錄要在 clearStudent() 一起清除');
 });
 

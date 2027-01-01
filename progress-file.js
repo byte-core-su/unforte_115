@@ -16,7 +16,7 @@
   const readLesson = file => { try { return parse(localStorage.getItem(prefix + folder + file)); } catch { return null; } };
 
   // 學生身分：三個地方都可能填過，以最近在進度檔或完成證明填的為準。
-  const studentKey = 'unforte-student-v1', aiKey = 'unforte:ai:v1';
+  const studentKey = 'unforte-student-v1';
   const limits = { className: 16, seat: 4, name: 32 };
   const cleanStudent = value => Object.fromEntries(Object.entries(limits).map(([key, max]) => [key, String(value?.[key] ?? '').normalize('NFKC').trim().slice(0, max)]));
   const isComplete = student => Object.values(student).every(Boolean);
@@ -47,7 +47,7 @@
   // CodeGame 依「班級＋學號」分開存每位學生；只拿目前這一位的，不帶走其他同學的紀錄。
   const gameStudentKey = 'codegame.student.v1', gameRecordKey = student => 'codegame.codehour.v1:' + JSON.stringify([student.className, student.studentId]);
   const isGameStudent = value => ['name', 'studentId', 'className'].every(key => typeof value?.[key] === 'string' && value[key].trim());
-  // 還沒填資料就開始玩的紀錄，存在 CodeGame 的訪客代號（codegame/lightbot.js 的 guest）。
+  // 還沒填資料就開始玩的紀錄，存在 CodeGame 的訪客代號（codegame/game.js 的 guest）。
   const guestKey = gameRecordKey({ className: '11501', studentId: '1510100' });
   const hasPlayed = record => Object.values(isRecord(record?.levels) ? record.levels : {}).some(level => level?.completed === true || level?.attempts > 0);
   function gameFrom(get) {
@@ -140,9 +140,6 @@
     localStorage.removeItem(guestKey);
     localStorage.removeItem(studentKey);
     localStorage.removeItem(activeKey);
-    // AI 判讀只留班級通行碼；匿名代號換一組，才不會和上一位算成同一個人。
-    const ai = parse(read(aiKey));
-    if (ai) localStorage.setItem(aiKey, JSON.stringify(ai.code ? { code: ai.code } : {}));
   }
   // 通知其他分頁裡的課程、CodeGame、Python Lab 重新載入，才不會又存回舊的紀錄。
   const announce = () => localStorage.setItem('unforte-progress-restored', String(Date.now()));

@@ -12,7 +12,8 @@
     <script src="teacher-demo.js" defer></script>
     <script src="progress-file.js" defer></script>
     <script src="lesson-proofs.js" defer></script>
-    <script src="ai-review.js" defer></script>
+    <script src="display-options.js" defer></script>
+    <script src="explain-task.js" defer></script>
     <script src="lesson-route.js" defer></script>
     <script src="block-program-tasks.js" defer></script>
     <script src="blockly-13.5.1.js" defer></script>
@@ -54,8 +55,8 @@
         </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative">
-        <a data-course-direction="outline" href="1150700.html" class="mb-8 inline-flex items-center text-sm font-medium text-slate-400 hover:text-slate-800 transition-colors">
+    <div role="main" data-lesson-main class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative">
+        <a data-course-direction="outline" href="1150700.html" class="mb-8 inline-flex items-center text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg> 返回課程總覽
         </a>
         <div class="polygon-lesson-shell bg-white rounded-3xl shadow-sm border border-gray-100 p-8 md:p-12 mb-8 slide-up-fade">
@@ -91,7 +92,7 @@
                             </h4>
                             <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm min-h-[250px] flex items-center justify-center" id="pen-svg-container">
                                 <!-- 預設鎖定畫面 -->
-                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
+                                <div class="text-slate-500 font-bold text-sm flex flex-col items-center">
                                     <span class="text-4xl mb-3">🔒</span>
                                     請先完成 A 區的積木組裝以解鎖動畫
                                 </div>
@@ -101,13 +102,13 @@
                             <summary>對照積木與程式步驟</summary>
                             <p class="text-sm text-slate-600">對照畫面中的紅線。先設定顏色和寬度，再下筆移動 100 點。停筆後，即使角色繼續移動也不會留下線條。</p>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto">
-<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-400 italic">// 畫布清理與角色初始化</span>
+<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-500 italic">// 畫布清理與角色初始化</span>
 筆跡全部清除
 筆跡顏色設為 [紅色]
 筆跡寬度設為 5
 下筆
 
-<span class="text-slate-400 italic">// 畫出第一條線</span>
+<span class="text-slate-500 italic">// 畫出第一條線</span>
 移動 100 點
 停筆</pre>
                             </div>
@@ -146,7 +147,7 @@
                             </h4>
                             <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm min-h-[250px] flex items-center justify-center" id="sq-svg-container">
                                 <!-- 預設鎖定畫面 -->
-                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
+                                <div class="text-slate-500 font-bold text-sm flex flex-col items-center">
                                     <span class="text-4xl mb-3">🔒</span>
                                     請先完成 A 區的積木組裝以解鎖動畫
                                 </div>
@@ -156,11 +157,11 @@
                             <summary>對照積木與程式步驟</summary>
                             <p class="text-sm text-slate-600">找出「移動 100 點、右轉 90 度」出現幾組，再想想這組動作怎麼放進迴圈。</p>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto">
-<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-400 italic">// 初始化與畫筆準備</span>
+<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-500 italic">// 初始化與畫筆準備</span>
 畫筆設定
 下筆
 
-<span class="text-slate-400 italic">// 手動重複 4 次，畫出正方形</span>
+<span class="text-slate-500 italic">// 手動重複 4 次，畫出正方形</span>
 移動 100 點
 右轉 90 度
 移動 100 點
@@ -203,11 +204,11 @@
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-6">
                                 <p class="lesson-question lesson-question--spaced" data-question-label="填充題">要畫出正方形，請在「重複執行」填入<mark class="quiz-keyword">次數</mark>，在「右轉」填入<mark class="quiz-keyword">角度</mark>。</p>
                                 <div class="font-mono text-sm text-slate-600 leading-relaxed bg-white border border-slate-100 p-5 rounded-lg mb-4 shadow-inner">
-                                    <span class="text-slate-400 italic">// 任務：精簡畫出正方形的控制指令</span><br>
+                                    <span class="text-slate-500 italic">// 任務：精簡畫出正方形的控制指令</span><br>
                                     <label for="fill-times" class="text-orange-500 font-bold">重複執行</label>
-                                    ( <input id="fill-times" type="text" inputmode="numeric" placeholder="？" class="w-10 text-center border-b-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-bold text-indigo-600 bg-transparent" maxlength="3"> )次 <span class="text-slate-400 text-xs font-light">← 提示：正方形共有幾條邊？</span><br>
+                                    ( <input id="fill-times" type="text" inputmode="numeric" placeholder="？" class="w-10 text-center border-b-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-bold text-indigo-600 bg-transparent" maxlength="3"> )次 <span class="text-slate-500 text-xs font-light">← 提示：正方形共有幾條邊？</span><br>
                                     &nbsp;&nbsp;移動 100 點<br>
-                                    &nbsp;&nbsp;<label for="fill-angle">每次右轉</label> ( <input id="fill-angle" type="text" inputmode="numeric" placeholder="？" class="w-12 text-center border-b-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-bold text-indigo-600 bg-transparent" maxlength="3"> ) 度 <span class="text-slate-400 text-xs font-light">← 轉向正方形的下一條邊</span><br>
+                                    &nbsp;&nbsp;<label for="fill-angle">每次右轉</label> ( <input id="fill-angle" type="text" inputmode="numeric" placeholder="？" class="w-12 text-center border-b-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-bold text-indigo-600 bg-transparent" maxlength="3"> ) 度 <span class="text-slate-500 text-xs font-light">← 轉向正方形的下一條邊</span><br>
                                     停筆
                                 </div>
                                 <div class="flex items-center gap-3">
@@ -366,10 +367,10 @@
         </div>
         
         <div class="flex justify-between items-center">
-            <a data-course-direction="previous" href="1150702.html" class="text-sm text-slate-400 hover:text-slate-800 transition-colors">⬅ 上一個單元</a>
+            <a data-course-direction="previous" href="1150702.html" class="text-sm text-slate-500 hover:text-slate-800 transition-colors">⬅ 上一個單元</a>
             <a data-course-direction="next" href="1150704.html" class="inline-block text-center text-sm font-medium text-slate-600 bg-white border border-gray-200 px-6 py-3 rounded-full hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-sm">下一個單元 ➔</a>
         </div>
-    </main>
+    </div>
 
     <script>
         // ====== 第一階段：畫筆組裝遊戲 ======
@@ -433,7 +434,7 @@
             const tgt = document.getElementById('pen-target-container');
             if(!src || !tgt) return;
             
-            src.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
+            src.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
             cPen.forEach(id => {
                 const b = document.createElement('button');
                 b.className = "w-full mb-3 transform hover:scale-[1.02] transition-transform text-left";
@@ -442,7 +443,7 @@
                 src.appendChild(b);
             });
 
-            tgt.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-4 w-full text-center border-b border-slate-100 pb-2">程式組裝區</p>';
+            tgt.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-4 w-full text-center border-b border-slate-100 pb-2">程式組裝區</p>';
             
             for (let i = 1; i <= 6; i++) {
                 const row = document.createElement('div');
@@ -458,7 +459,7 @@
                 if (tPen.includes(i)) {
                     slot.innerHTML = penData[i];
                 } else {
-                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-9 flex items-center justify-center text-[10px] text-slate-400 font-bold shadow-inner">等待積木...</div>`;
+                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-9 flex items-center justify-center text-[10px] text-slate-500 font-bold shadow-inner">等待積木...</div>`;
                 }
                 
                 row.appendChild(desc);
@@ -567,7 +568,7 @@
             const tgt = document.getElementById('sq-target-container');
             if(!src || !tgt) return;
             
-            src.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
+            src.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
             const grid = document.createElement('div');
             grid.className = 'grid grid-cols-2 gap-2';
             cSq.forEach(id => {
@@ -579,7 +580,7 @@
             });
             src.appendChild(grid);
 
-            tgt.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-4 w-full text-center border-b border-slate-100 pb-2">程式組裝區</p>';
+            tgt.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-4 w-full text-center border-b border-slate-100 pb-2">程式組裝區</p>';
             
             // 預先放好的畫筆積木
             const preBlocks = [
@@ -617,7 +618,7 @@
                 if (i < tSq.length) {
                     slot.innerHTML = sqData[tSq[i]];
                 } else {
-                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-8 flex items-center justify-center text-[10px] text-slate-400 font-bold shadow-inner">等待積木...</div>`;
+                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-8 flex items-center justify-center text-[10px] text-slate-500 font-bold shadow-inner">等待積木...</div>`;
                 }
                 
                 row.appendChild(desc);

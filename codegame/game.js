@@ -44,7 +44,7 @@
     const changes = () => level.fixes ? countChanges(level.broken, entry().programs) : 0;
     function collectTime() { const now = performance.now(); if (!document.hidden) { const elapsed = Math.max(0, Math.round(now - checkpoint)); sessionMs += elapsed; if (!browsingLevels) entry().elapsedMs += elapsed; } checkpoint = now; }
     const duration = ms => { const seconds = Math.floor(ms / 1000); return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; };
-    function exportData() { return JSON.parse(JSON.stringify({ version: 1, game: 'codegame-codehour', savedAt: new Date().toISOString(), student, progress: record })); }
+    function exportData() { return JSON.parse(JSON.stringify({ version: 1, game: 'codegame', savedAt: new Date().toISOString(), student, progress: record })); }
     let replaced = false; // 紀錄剛被進度檔取代：重新載入前不能再把舊的存回去
     const recordStamp = () => { try { return storage?.getItem('unforte-progress-restored') ?? null; } catch { return null; } };
     const openedWith = recordStamp(), reloadIfReplaced = () => { if (replaced || recordStamp() === openedWith) return; replaced = true; location.reload(); };
@@ -387,7 +387,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) { const elapsed = Math.max(0, Math.round(performance.now() - checkpoint)); sessionMs += elapsed; if (!browsingLevels) entry().elapsedMs += elapsed; stop(); save(); } checkpoint = performance.now(); });
     window.addEventListener('pagehide', () => { collectTime(); save(); }); let pulses = 0; setInterval(() => { collectTime(); $('session-time').textContent = duration(sessionMs); if (++pulses % 5 === 0) save(); }, 1000);
     $('session-date').textContent = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(new Date());
-    window.LightbotLearning = { setStudent, getStudent: () => ({ ...student }), getProgress: () => exportData().progress, exportData }; renderStudent(); selectLevel(record.currentLevel);
+    window.CodeGameLearning = { setStudent, getStudent: () => ({ ...student }), getProgress: () => exportData().progress, exportData }; renderStudent(); selectLevel(record.currentLevel);
 
     // 全部完成後的證書。
     function paintCertificate() {

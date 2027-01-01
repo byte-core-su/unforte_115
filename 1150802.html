@@ -13,7 +13,8 @@
     <script src="teacher-demo.js" defer></script>
     <script src="progress-file.js" defer></script>
     <script src="lesson-proofs.js" defer></script>
-    <script src="ai-review.js" defer></script>
+    <script src="display-options.js" defer></script>
+    <script src="explain-task.js" defer></script>
     <script src="lesson-route.js" defer></script>
     <script src="block-program-tasks.js" defer></script>
     <script src="blockly-13.5.1.js" defer></script>
@@ -51,7 +52,7 @@
         
         /* 琴鍵按壓動畫輔助 */
         .key-pressed { transform: scaleY(0.98); box-shadow: inset 0 4px 6px rgba(0,0,0,0.35); }
-        .key-active-white { background-color: #6366f1 !important; color: white !important; }
+        .key-active-white { background-color: #4f46e5 !important; color: white !important; }
         .key-active-black { background-color: #4f46e5 !important; border-color: #4338ca !important; }
     </style>
     <link rel="stylesheet" href="site-theme.css">
@@ -78,11 +79,11 @@
         <div class="absolute bottom-0 right-40 w-72 h-72 bg-sky-50 rounded-full mix-blend-multiply filter blur-3xl opacity-70"></div>
     </header>
 
-    <main id="app-container" class="max-w-6xl mx-auto px-6 lg:px-8 py-12 relative min-h-[50vh]"></main>
+    <div role="main" data-lesson-main id="app-container" class="max-w-6xl mx-auto px-6 lg:px-8 py-12 relative min-h-[50vh]"></div>
 
     <footer class="bg-slate-50 border-t border-slate-200 mt-10 py-8">
         <div class="max-w-5xl mx-auto px-6 lg:px-8 text-center">
-            <p data-scenario-text="footer" class="text-sm font-medium text-slate-400">© 演算法與程式設計 - 積木程式：清單與資料演算法</p>
+            <p data-scenario-text="footer" class="text-sm font-medium text-slate-500">© 演算法與程式設計 - 積木程式：清單與資料演算法</p>
         </div>
     </footer>
 
@@ -332,7 +333,7 @@
                                         </button>
                                     </div>
                                 </div>
-                                <div class="bg-slate-50 p-4 sm:p-6 rounded-xl border border-slate-100 flex-1 overflow-y-auto custom-scrollbar">
+                                <div tabindex="0" role="group" aria-label="程式積木" class="bg-slate-50 p-4 sm:p-6 rounded-xl border border-slate-100 flex-1 overflow-y-auto custom-scrollbar">
                                     <div id="jianpu-container" class="flex flex-col gap-y-3 sm:gap-y-4 text-xl sm:text-2xl font-bold text-slate-800 leading-none items-start w-full">
                                         <!-- JS 動態產生樂譜符號 -->
                                     </div>
@@ -373,8 +374,8 @@
                                 
                                 <!-- ✅ 新增：目標樂譜選擇器 -->
                                 <div class="mb-5 bg-slate-900 p-4 rounded-xl border border-slate-800 shadow-sm">
-                                    <label class="block text-xs font-bold text-slate-400 mb-2">要比對的曲目 <span class="font-normal text-slate-500">（也可以自己選曲）</span></label>
-                                    <select id="ai-target-song-select" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500 transition-colors">
+                                    <label class="block text-xs font-bold text-slate-400 mb-2">要比對的曲目 <span class="font-normal text-slate-400">（也可以自己選曲）</span></label>
+                                    <select id="ai-target-song-select" aria-label="要比對的曲目" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500 transition-colors">
                                         <option value="auto_detect" class="text-indigo-300">自動選擇最相近的曲目</option>
                                         <!-- JS 會動態將 SONGS_DB 的歌曲塞入此處 -->
                                     </select>
@@ -383,7 +384,7 @@
                                 <label id="ai-upload-zone" class="border-2 border-dashed border-slate-700 bg-slate-950/80 hover:bg-slate-900 hover:border-indigo-500 p-8 rounded-xl flex flex-col items-center justify-center gap-3 cursor-pointer transition-all mb-4 text-center group min-h-[160px]">
                                     <i data-lucide="upload-cloud" class="w-10 h-10 text-indigo-400 group-hover:scale-110 transition-transform"></i>
                                     <span id="ai-upload-filename" class="font-bold text-slate-300 w-full truncate px-2">點選或拖曳自己的錄音或影片</span>
-                                    <span class="text-xs text-slate-500">支援 MP4、MP3、WAV 等格式</span>
+                                    <span class="text-xs text-slate-400">支援 MP4、MP3、WAV 等格式</span>
                                     <input type="file" id="ai-file-input" accept="audio/*, video/mp4, video/quicktime, .mp4, .mov" class="hidden">
                                 </label>
 
@@ -409,7 +410,7 @@
 
                             <!-- 右側：結果面板 -->
                             <div id="ai-result-dashboard" class="lg:col-span-2 bg-slate-950/60 p-6 rounded-2xl border border-slate-800 flex flex-col items-center justify-center min-h-[300px]">
-                                <div class="text-slate-600 text-center flex flex-col items-center gap-4 py-12">
+                                <div class="text-slate-400 text-center flex flex-col items-center gap-4 py-12">
                                     <i data-lucide="activity" class="w-16 h-16 opacity-30"></i>
                                     <p class="text-sm font-bold tracking-wide">比對結果會顯示在這裡。</p>
                                 </div>
@@ -638,7 +639,7 @@
                 html += `
                     <div id="key-auto-${midiCode}" class="flex-1 h-full rounded-b-xl border-r last:border-r-0 border-slate-300 flex flex-col justify-end items-center pb-2 sm:pb-3 transition-all duration-100 bg-white text-slate-800">
                         <span class="${textSize} font-bold pointer-events-none">${displayLabel}</span>
-                        <span class="text-[9px] opacity-70 uppercase pointer-events-none mt-0.5 font-medium">${note.name}</span>
+                        <span class="text-[9px] uppercase pointer-events-none mt-0.5 font-medium">${note.name}</span>
                     </div>`;
             });
 
@@ -791,7 +792,7 @@
             
             els.aiProgressContainer.classList.add('hidden');
             els.aiResultDashboard.innerHTML = `
-                <div class="text-slate-600 text-center flex flex-col items-center gap-4 py-12">
+                <div class="text-slate-400 text-center flex flex-col items-center gap-4 py-12">
                     <i data-lucide="activity" class="w-16 h-16 opacity-30"></i>
                     <p class="text-sm font-bold tracking-wide">比對結果會顯示在這裡。</p>
                 </div>
@@ -1110,7 +1111,7 @@
 
                 return `
                     <div class="flex flex-col items-center shrink-0 w-12 border rounded-xl py-2 shadow-sm ${statusColor}">
-                        <div class="text-[10px] text-slate-500 font-bold mb-1 border-b border-slate-800/80 w-full text-center pb-1.5" title="原曲音符">${col.templateNote === '0' ? '休' : col.templateNote}</div>
+                        <div class="text-[10px] text-slate-400 font-bold mb-1 border-b border-slate-800/80 w-full text-center pb-1.5" title="原曲音符">${col.templateNote === '0' ? '休' : col.templateNote}</div>
                         <div class="text-xs my-1">${icon}</div>
                         <div class="text-base font-black ${statusTextColor}" title="您的採樣">${col.studentNote === '0' ? '休' : col.studentNote}</div>
                     </div>`;
@@ -1154,7 +1155,7 @@
                                 <i data-lucide="bar-chart-2" class="w-4 h-4 text-indigo-400"></i>
                                 音符逐項比對（編輯距離）
                             </span>
-                            <span class="text-[10px] text-slate-500">比對項目： ${res.alignment.length}</span>
+                            <span class="text-[10px] text-slate-400">比對項目： ${res.alignment.length}</span>
                         </h5>
                         <div class="flex overflow-x-auto pb-4 gap-2 custom-scrollbar">
                             ${alignmentHtml}

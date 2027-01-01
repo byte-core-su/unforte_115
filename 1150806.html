@@ -13,7 +13,8 @@
     <script src="teacher-demo.js" defer></script>
     <script src="progress-file.js" defer></script>
     <script src="lesson-proofs.js" defer></script>
-    <script src="ai-review.js" defer></script>
+    <script src="display-options.js" defer></script>
+    <script src="explain-task.js" defer></script>
     <script src="lesson-route.js" defer></script>
     <script src="block-program-tasks.js" defer></script>
     <script src="blockly-13.5.1.js" defer></script>
@@ -67,11 +68,11 @@
         <div class="absolute bottom-0 right-40 w-72 h-72 bg-indigo-50 rounded-full mix-blend-multiply filter blur-3xl opacity-70"></div>
     </header>
 
-    <main id="app-container" class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative min-h-[50vh]"></main>
+    <div role="main" data-lesson-main id="app-container" class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative min-h-[50vh]"></div>
 
     <footer class="bg-slate-50 border-t border-slate-200 mt-10 py-8">
         <div class="max-w-5xl mx-auto px-6 lg:px-8 text-center">
-            <p data-scenario-text="footer" class="text-sm font-medium text-slate-400">© 演算法與程式設計 - 積木程式：清單與資料演算法</p>
+            <p data-scenario-text="footer" class="text-sm font-medium text-slate-500">© 演算法與程式設計 - 積木程式：清單與資料演算法</p>
         </div>
     </footer>
 
@@ -101,18 +102,18 @@
                     const isFought = idx < simBattleIndex;
                     let cls = "bg-slate-800 text-slate-400 border-slate-700";
                     if(isFighting) cls = "bg-indigo-600 text-white border-indigo-400 ring-2 ring-indigo-300 scale-105 shadow-lg z-10";
-                    else if(isFought) cls = "bg-indigo-900/50 text-indigo-300 border-indigo-800 opacity-60";
+                    else if(isFought) cls = "bg-indigo-900/50 text-indigo-200 border-indigo-800";
                     return `
                         <div class="px-2 py-1.5 border rounded-lg font-bold text-xs flex justify-between items-center transition-all ${cls} group">
                             <div class="flex items-center gap-1.5 overflow-hidden">
-                                <span class="text-[9px] font-mono w-3 text-right opacity-50 shrink-0">${idx+1}</span>
+                                <span class="text-[9px] font-mono w-3 text-right shrink-0">${idx+1}</span>
                                 <span class="truncate">${escapeDuelText(item.text)}</span>
                             </div>
                             <span class="bg-black/30 px-1.5 py-0.5 rounded text-[10px] font-mono group-hover:bg-black/40 shrink-0">戰力 ${item.power}</span>
                         </div>
                     `;
                 }).join('');
-                if(simSquadWeapons.length === 0) squadEl.innerHTML = '<div class="text-xs text-slate-500 w-full text-center py-2">尚未取得裝備</div>';
+                if(simSquadWeapons.length === 0) squadEl.innerHTML = '<div class="text-xs text-slate-400 w-full text-center py-2">尚未取得裝備</div>';
             }
 
             if (enemyEl) {
@@ -121,18 +122,18 @@
                     const isFought = idx < simBattleIndex;
                     let cls = "bg-slate-800 text-slate-400 border-slate-700";
                     if(isFighting) cls = "bg-purple-600 text-white border-purple-400 ring-2 ring-purple-300 scale-105 shadow-lg z-10";
-                    else if(isFought) cls = "bg-purple-900/50 text-purple-300 border-purple-800 opacity-60";
+                    else if(isFought) cls = "bg-purple-900/50 text-purple-200 border-purple-800";
                     return `
                         <div class="px-2 py-1.5 border rounded-lg font-bold text-xs flex justify-between items-center transition-all ${cls} group">
                             <div class="flex items-center gap-1.5 overflow-hidden">
-                                <span class="text-[9px] font-mono w-3 text-right opacity-50 shrink-0">${idx+1}</span>
+                                <span class="text-[9px] font-mono w-3 text-right shrink-0">${idx+1}</span>
                                 <span class="truncate">${escapeDuelText(item.text)}</span>
                             </div>
                             <span class="bg-black/30 px-1.5 py-0.5 rounded text-[10px] font-mono group-hover:bg-black/40 shrink-0">戰力 ${item.power}</span>
                         </div>
                     `;
                 }).join('');
-                if(simEnemyFleet.length === 0) enemyEl.innerHTML = '<div class="text-xs text-slate-500 w-full text-center py-2">尚未遭遇敵軍</div>';
+                if(simEnemyFleet.length === 0) enemyEl.innerHTML = '<div class="text-xs text-slate-400 w-full text-center py-2">尚未遭遇敵軍</div>';
             }
 
             if (logEl) {
@@ -429,7 +430,7 @@
                                     <div class="absolute top-0 left-0 bg-slate-800 text-slate-300 text-[10px] px-2 py-1 rounded-br-lg border-b border-r border-slate-700 shadow-sm font-bold tracking-widest z-10">
                                         清單：裝備分配 (1 ~ 24 洗牌後)
                                     </div>
-                                    <div id="prep-modal-deck" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 sm:gap-2 content-start w-full overflow-y-auto custom-scrollbar pt-6 pb-2 px-1 flex-1">
+                                    <div id="prep-modal-deck" tabindex="0" role="group" aria-label="裝備清單" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 sm:gap-2 content-start w-full overflow-y-auto custom-scrollbar pt-6 pb-2 px-1 flex-1">
                                     </div>
                                 </div>
                                 
@@ -438,7 +439,7 @@
                                     <div class="absolute top-0 left-0 bg-indigo-600 text-white text-[10px] px-2 py-1 rounded-br-lg border-b border-r border-indigo-700 shadow-sm font-bold tracking-widest z-10">
                                         清單：小隊裝備 (前 6 項)
                                     </div>
-                                    <div id="prep-squad-box" class="flex flex-wrap gap-1.5 sm:gap-2 content-start w-full overflow-y-auto custom-scrollbar pt-6 pb-1 px-1 flex-1">
+                                    <div id="prep-squad-box" tabindex="0" role="group" aria-label="小隊裝備" class="flex flex-wrap gap-1.5 sm:gap-2 content-start w-full overflow-y-auto custom-scrollbar pt-6 pb-1 px-1 flex-1">
                                     </div>
                                 </div>
                             </div>
@@ -460,7 +461,7 @@
                                 <h4 id="arena-squad-title" class="text-indigo-400 font-bold flex items-center gap-2 text-sm"><i data-lucide="shield" class="w-4 h-4"></i> 清單：小隊裝備</h4>
                             </div>
                             <div id="arena-squad" class="flex flex-col gap-2 flex-1 overflow-y-auto custom-scrollbar">
-                                <div class="text-xs text-slate-500 w-full text-center py-2">尚未整備裝備</div>
+                                <div class="text-xs text-slate-400 w-full text-center py-2">尚未整備裝備</div>
                             </div>
                         </div>
 
@@ -478,7 +479,7 @@
                                 <h4 class="text-purple-400 font-bold flex items-center gap-2 text-sm"><i data-lucide="rocket" class="w-4 h-4"></i> 清單：外星裝備</h4>
                             </div>
                             <div id="arena-enemy" class="flex flex-col gap-2 flex-1 overflow-y-auto custom-scrollbar">
-                                <div class="text-xs text-slate-500 w-full text-center py-2">尚未遭遇敵軍</div>
+                                <div class="text-xs text-slate-400 w-full text-center py-2">尚未遭遇敵軍</div>
                             </div>
                         </div>
                     </div>
@@ -714,7 +715,7 @@
 
                     <!-- Step 1: 建立初始裝備庫存 -->
                     <div class="flex flex-col lg:flex-row items-center lg:items-start gap-6 w-full">
-                        <div class="flex-shrink-0 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 flex flex-col items-center lg:items-start min-w-[250px] lg:max-w-[55%] custom-scrollbar">
+                        <div tabindex="0" role="group" aria-label="程式積木" class="flex-shrink-0 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 flex flex-col items-center lg:items-start min-w-[250px] lg:max-w-[55%] custom-scrollbar">
                             <div class="bg-[#F9F9F9] border border-slate-200 p-4 rounded-xl shadow-inner w-max flex flex-col gap-0 items-start">
                                 ${lesson.scratchBlocksPart1.map((b, i) => renderScratchBlock(b, i === 0)).join('')}
                             </div>
@@ -732,7 +733,7 @@
 
                     <!-- Step 2: 打亂裝備順序 -->
                     <div class="flex flex-col lg:flex-row items-center lg:items-start gap-6 w-full">
-                        <div class="flex-shrink-0 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 flex flex-col items-center lg:items-start min-w-[250px] lg:max-w-[55%] custom-scrollbar">
+                        <div tabindex="0" role="group" aria-label="程式積木" class="flex-shrink-0 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 flex flex-col items-center lg:items-start min-w-[250px] lg:max-w-[55%] custom-scrollbar">
                             <div class="bg-[#F9F9F9] border border-slate-200 p-4 rounded-xl shadow-inner w-max flex flex-col gap-0 items-start">
                                 ${lesson.scratchBlocksPart2.map((b, i) => renderScratchBlock(b, i === 0)).join('')}
                             </div>
@@ -752,7 +753,7 @@
 
                     <!-- Step 3: 提取小隊裝備 -->
                     <div class="flex flex-col lg:flex-row items-center lg:items-start gap-6 w-full">
-                        <div class="flex-shrink-0 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 flex flex-col items-center lg:items-start min-w-[250px] lg:max-w-[55%] custom-scrollbar">
+                        <div tabindex="0" role="group" aria-label="程式積木" class="flex-shrink-0 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 flex flex-col items-center lg:items-start min-w-[250px] lg:max-w-[55%] custom-scrollbar">
                             <div class="bg-[#F9F9F9] border border-slate-200 p-4 rounded-xl shadow-inner w-max flex flex-col gap-0 items-start">
                                 ${lesson.scratchBlocksPart3.map((b, i) => renderScratchBlock(b, i === 0)).join('')}
                             </div>
@@ -882,7 +883,7 @@
                                         </div>
                                         
                                         <div class="flex flex-col lg:flex-row items-center lg:items-start gap-8 w-full">
-                                            <div class="flex-shrink-0 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 flex flex-col items-center lg:items-start min-w-[250px] lg:max-w-[55%] custom-scrollbar">
+                                            <div tabindex="0" role="group" aria-label="程式積木" class="flex-shrink-0 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0 flex flex-col items-center lg:items-start min-w-[250px] lg:max-w-[55%] custom-scrollbar">
                                                 <div class="bg-slate-800 border border-slate-700 p-4 sm:p-6 rounded-2xl shadow-inner w-max flex flex-col gap-0 items-start">
                                                     ${lesson.scratchBlocksSecret.map((b, i) => renderScratchBlock(b, i === 0)).join('')}
                                                 </div>

@@ -1,7 +1,9 @@
 (function (root) {
     'use strict';
     const PREFIX = 'codegame.codehour.v1:';
-    const emptyRecord = () => ({ version: 1, currentLevel: '1-1', levels: {}, demos: [], opened: [] });
+    // 第 1～3 組的地圖換過一次（maps 2）。舊紀錄保留「已完成」，但舊地圖的程式和張數不再算數。
+    const MAPS = 2, redrawn = /^[123]-\d$/;
+    const emptyRecord = () => ({ version: 1, maps: MAPS, currentLevel: '1-1', levels: {}, demos: [], opened: [] });
     const clone = value => JSON.parse(JSON.stringify(value));
     const studentKey = student => PREFIX + JSON.stringify([student.className, student.studentId]);
 
@@ -25,19 +27,20 @@
                 for (const level of this.levels) {
                     const entry = input.levels[level.id];
                     if (!entry || typeof entry !== 'object') continue;
+                    const outdated = input.maps !== MAPS && redrawn.test(level.id);
                     const programs = {};
                     for (const section of ['main', 'p1', 'p2']) {
-                        const commands = entry.programs?.[section];
+                        const commands = outdated ? [] : entry.programs?.[section];
                         programs[section] = Array.isArray(commands) ? commands.slice(0, level.capacity[section]).filter(command => level.commands.includes(command)) : [];
                     }
                     const number = value => Number.isSafeInteger(value) && value >= 0 ? Math.min(value, 1e9) : 0;
                     result.levels[level.id] = {
                         programs, attempts: number(entry.attempts), fails: number(entry.fails), elapsedMs: number(entry.elapsedMs), completed: entry.completed === true,
-                        bestCommands: Number.isSafeInteger(entry.bestCommands) && entry.bestCommands > 0 && entry.bestCommands <= 28 ? entry.bestCommands : null,
+                        bestCommands: !outdated && Number.isSafeInteger(entry.bestCommands) && entry.bestCommands > 0 && entry.bestCommands <= 28 ? entry.bestCommands : null,
                         completedAt: typeof entry.completedAt === 'string' && !Number.isNaN(Date.parse(entry.completedAt)) ? entry.completedAt : null,
                         ...(level.fixes ? { bestChanges: Number.isSafeInteger(entry.bestChanges) && entry.bestChanges > 0 && entry.bestChanges <= level.fixes.max ? entry.bestChanges : null } : {}),
-                        bestProgram: this.validBest(level, entry.bestProgram),
-                        lastRun: this.validRun(entry.lastRun)
+                        bestProgram: outdated ? null : this.validBest(level, entry.bestProgram),
+                        lastRun: outdated ? null : this.validRun(entry.lastRun)
                     };
                 }
                 return result;

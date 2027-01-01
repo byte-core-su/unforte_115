@@ -112,11 +112,7 @@ test('output differences point at the exact line and character', async () => {
   assert.equal(first('80', '81', { numeric: true }).note, '算出來的數字不同。');
 });
 
-test('every unit has an exit question shared by the page and the backend', async () => {
-  const { lessons } = await load('course-data.js');
-  const review = fs.readFileSync(path.join(root, 'ai-review.js'), 'utf8'), backend = fs.readFileSync(path.join(root, 'backend/Code.gs'), 'utf8');
-  for (const { id, exit } of lessons) for (const [name, text] of [['ai-review.js', review], ['Code.gs', backend]]) {
-    const line = text.split('\n').find(row => row.includes(`'python-${String(id).padStart(2, '0')}.html'`));
-    assert.ok(line?.includes(`q: '${exit}'`), `${name} 第 ${id} 單元題目不同`);
-  }
+test('every unit shows the exit question written in its course data', async () => {
+  const { lessons } = await load('course-data.js'), { questions } = require('../scripts/student-flow/solve.cjs').loadExplain();
+  for (const { id, exit } of lessons) assert.equal(questions[`python-${String(id).padStart(2, '0')}`].q, exit, `第 ${id} 單元`);
 });

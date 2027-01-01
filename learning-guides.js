@@ -192,7 +192,7 @@
   const guide = assessment ? { ...info, ...assessment } : info;
   // Shared with lesson-route.js, which turns the exit task and evidence into route steps.
   window.LearningGuide = { page, ...guide };
-  const main = document.querySelector('main');
+  const main = document.querySelector('[data-lesson-main]');
   if (!main) return;
 
   const section = document.createElement('section');

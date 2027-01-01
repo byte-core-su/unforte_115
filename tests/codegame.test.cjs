@@ -1,36 +1,27 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const levels = require('../codegame/levels.js');
-const source = require('../codegame/source-levels.json');
-const solutions = require('./fixtures/codegame-solutions.json');
+const solutions = require('../scripts/student-flow/solve.cjs').gameSolutions();
 const { Machine, run, countChanges } = require('../codegame/engine.js');
 const { ProgressStore, emptyRecord } = require('../codegame/progress.js');
 
-const original = levels.filter(level => level.sourceName);
-test('all 20 original boards match the archived Code Hour level constants', () => {
-    assert.deepEqual([1, 2, 3].map(group => original.filter(level => level.group === group).length), [8, 6, 6]);
-    assert.equal(original.length, 20);
+test('33 levels of our own: well-formed maps in a fixed order, and no trace of another game', () => {
+    const { readdirSync, readFileSync } = require('node:fs'), { join } = require('node:path'), folder = join(__dirname, '..', 'codegame');
+    assert.deepEqual([1, 2, 3, 4, 5].map(group => levels.filter(level => level.group === group).length), [8, 7, 9, 4, 5]);
     assert.equal(new Set(levels.map(level => level.id)).size, 33);
-    original.forEach((level, index) => {
-        const raw = source.levels[index];
-        assert.equal(level.sourceName, raw.sourceName);
-        assert.equal(level.board.length, raw.r);
-        // 1-5～1-8 與 3-3 的原版格數剛好等於最少步數，多給新手兩格。
-        const extra = ['1-5', '1-6', '1-7', '1-8'].includes(level.id) ? 2 : 0;
-        assert.deepEqual(level.capacity, { main: raw.mainmax + extra, p1: raw.p1max + (level.id === '3-3' ? 2 : 0), p2: raw.p2max });
-        assert.deepEqual(level.start, { row: raw.botx, col: raw.boty, direction: raw.startr });
-        const goals = [];
-        for (let r = 0; r < raw.r; r++) {
-            assert.equal(level.board[r].length, raw.c);
-            for (let c = 0; c < raw.c; c++) {
-                const offset = r * source.stride + c;
-                assert.equal(level.board[r][c], raw.leveltypes[offset] === 6 ? null : raw.levelgrid[offset], `${level.id} (${r},${c})`);
-                if (raw.leveltypes[offset] === 1) goals.push([r, c]);
-            }
-        }
-        assert.deepEqual(level.goals, goals);
-        assert.notEqual(level.board[level.start.row][level.start.col], null);
-    });
+    for (const level of levels) {
+        const width = level.board[0].length, goals = level.goals.map(String);
+        assert.ok(level.board.every(row => row.length === width && row.every(cell => cell === null || (Number.isInteger(cell) && cell >= 0 && cell <= 5))), level.id);
+        assert.ok(goals.length && new Set(goals).size === goals.length, level.id);
+        for (const [row, col] of [...level.goals, [level.start.row, level.start.col]]) assert.notEqual(level.board[row]?.[col] ?? null, null, level.id);
+        assert.ok([0, 1, 2, 3].includes(level.start.direction), level.id);
+    }
+    // 換方向、左右相反也不能和別關一樣（暖身A、B 刻意共用一座樓梯）。
+    const turn = board => board[0].map((_, col) => board.map(row => row[col]).reverse());
+    const shape = level => { let map = level.board.map((row, r) => row.map((cell, c) => `${cell}${level.goals.some(([a, b]) => a === r && b === c) ? '*' : ''}`)); const all = []; for (let i = 0; i < 8; i++) { all.push(JSON.stringify(map)); map = turn(map); if (i === 3) map = map.map(row => [...row].reverse()); } return all.sort()[0]; };
+    const maps = levels.filter(level => level.group < 4 && level.id !== '暖身B').map(shape);
+    assert.equal(new Set(maps).size, maps.length);
+    for (const file of readdirSync(folder)) { assert.doesNotMatch(file, /light-?bot/i); assert.doesNotMatch(readFileSync(join(folder, file), 'utf8'), /light-?bot|code hour|原版/i, file); }
 });
 
 for (const level of levels) test(`${level.id}: independent witness solves the level within its instruction capacity`, () => {
@@ -92,7 +83,7 @@ test('early loop detection agrees with a plain interpreter on random programs', 
 });
 test('rejects unavailable commands and over-capacity programs', () => {
     assert.throws(() => new Machine(levels[0], { main: ['jump'] }), TypeError);
-    assert.throws(() => new Machine(levels[0], { main: ['forward', 'forward', 'light', 'light'] }), RangeError);
+    assert.throws(() => new Machine(levels[0], { main: Array(6).fill('forward') }), RangeError);
 });
 function memoryStorage() { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }; }
 test('student/class records and drafts survive a fresh store without leaking to another student', () => {
@@ -116,10 +107,8 @@ test('every level has a reachable bonus target, room to spare and two hints that
     const { guides } = require('../codegame/guides.js');
     const names = { forward: '前進', left: '左轉', right: '右轉', jump: '跳躍', light: '點燈' };
     assert.deepEqual(Object.keys(guides), levels.map(level => level.id));
-    // 比獨立解答更短的已知解，用來確認門檻做得到。
-    const shorter = { '3-4': { main: ['p1'], p1: ['right', 'forward', 'light', 'left', 'forward', 'p1'], p2: [] } };
     for (const level of levels) {
-        const { par, hints } = guides[level.id], best = shorter[level.id] || solutions[level.id];
+        const { par, hints } = guides[level.id], best = solutions[level.id];
         assert.equal(run(level, best).status, 'won');
         assert.equal(Object.values(best).flat().length, par, `${level.id} 加分星門檻`);
         if (level.group === 1 && level.id !== '1-1') assert.ok(level.capacity.main >= par + 2, `${level.id} 要留多走兩步的空間`);
@@ -242,4 +231,29 @@ test('failed tries and seen demos survive reload; damaged values are dropped', (
     store.save(student, record);
     assert.deepEqual(store.load(student).demos, ['2-1']);
     assert.equal(store.load(student).levels['1-1'].fails, 2);
+});
+
+test('maps redrawn: old records keep the finished mark but drop programs and counts made for the old maps', () => {
+    const data = new Map(), storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+    const store = new ProgressStore(storage, levels), student = { className: '701', studentId: '1' };
+    const done = id => ({ programs: solutions[id], completed: true, attempts: 3, bestCommands: 7, bestProgram: solutions[id], completedAt: '2026-12-20T01:00:00Z', lastRun: { status: 'won', steps: 9 } });
+    store.save(student, { version: 1, currentLevel: '2-1', levels: { '1-3': done('1-3'), '暖身A': done('暖身A'), '4-1': done('4-1') } });
+    const { levels: kept, maps } = store.load(student);
+    assert.equal(maps, 2);
+    assert.equal(kept['1-3'].completed, true); assert.equal(kept['1-3'].attempts, 3); assert.equal(kept['1-3'].completedAt, '2026-12-20T01:00:00Z');
+    assert.deepEqual(kept['1-3'].programs, { main: [], p1: [], p2: [] });
+    assert.deepEqual([kept['1-3'].bestCommands, kept['1-3'].bestProgram, kept['1-3'].lastRun], [null, null, null]);
+    assert.equal(kept['暖身A'].bestCommands, 7); assert.equal(kept['4-1'].bestCommands, 7);
+    // 換過以後再存，就照新地圖的紀錄保留。
+    const now = store.load(student); now.levels['1-3'] = { ...kept['1-3'], ...done('1-3'), bestCommands: 5 }; store.save(student, now);
+    assert.equal(store.load(student).levels['1-3'].bestCommands, 5);
+});
+
+test('written out step by step, the procedure and loop levels do not fit in the main program', () => {
+    for (const level of levels.filter(item => item.group === 2 || item.group === 3)) {
+        const machine = new Machine(level, solutions[level.id]); let moves = 0;
+        do { machine.step(); if (!['p1', 'p2'].includes(machine.last.command)) moves++; } while (machine.status === 'running');
+        assert.equal(machine.status, 'won'); assert.ok(moves > level.capacity.main, level.id);
+        if (level.group === 3) assert.equal(level.capacity.main, 1, level.id);
+    }
 });

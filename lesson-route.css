@@ -533,7 +533,7 @@ html:not([data-teacher-route]) [data-draw-pseudocode]:not(:has(#btn-check-puzzle
 .block-program .block-program__grab:active:not(:disabled) { cursor: grabbing; }
 .block-program button:disabled { opacity: .5; }
 .block-program [data-program-feedback] { margin: .55rem 0; font-weight: 700; }
-.block-program svg:not([class*="blockly"]) { display: block; width: min(100%, 25rem); height: 13rem; border: 1px solid #e2e8f0; border-radius: .5rem; background: #f8fafc; }
+.block-program svg:not([class*="blockly"]):not([class*="blockly"] *) { display: block; width: min(100%, 25rem); height: 13rem; border: 1px solid #e2e8f0; border-radius: .5rem; background: #f8fafc; }
 .block-program__table { overflow-x: auto; }
 .block-program table { width: 100%; font-variant-numeric: tabular-nums; }
 .block-program :is(th, td) { padding: .35rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
@@ -928,19 +928,23 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
 .lesson-fill__feedback[data-ready] { border-color: #15803d; background: #f0fdf4; color: #14532d; }
 .lesson-route__submit:has(input:disabled) { opacity: .55; }
 .lesson-route__response textarea { box-sizing: border-box; width: 100%; padding: .55rem .7rem; border: 1px solid #94a3b8; border-radius: .45rem; font: inherit; color: #0f172a; background: #fff; }
-.lesson-ai { padding: .8rem .9rem; border: 1px solid #c4b5fd; border-radius: .7rem; background: #faf8ff; }
-.lesson-ai[hidden], .lesson-ai [hidden] { display: none; }
-.lesson-ai textarea { font-size: 1.05rem; line-height: 1.55; }
-.lesson-ai button:disabled { opacity: .5; cursor: not-allowed; }
-.lesson-fill__actions .lesson-ai__later { background: #fff; color: #1d4ed8; }
-.lesson-ai__code { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-weight: 700; color: #0f172a; }
-.lesson-ai__code input { width: 11rem; max-width: 100%; min-height: 2.6rem; padding: .3rem .6rem; border: 2px solid #64748b; border-radius: .5rem; background: #fff; color: #0f172a; font: inherit; }
-.lesson-ai__checks { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: 0; padding: 0; list-style: none; color: #475569; font-size: .95rem; font-weight: 650; }
-.lesson-ai__checks li { display: flex; gap: .35rem; }
-.lesson-ai__checks [data-done] { color: #15803d; }
-.lesson-ai__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.lesson-ai__note { margin: 0; color: #475569; font-size: .9rem; line-height: 1.55; }
-.lesson-ai__note a { color: #1d4ed8; text-decoration: underline; }
+.lesson-explain { padding: .8rem .9rem; border: 1px solid #c4b5fd; border-radius: .7rem; background: #faf8ff; }
+.lesson-explain[hidden] { display: none; }
+.explain-line { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.explain-line li { display: flex; align-items: stretch; gap: .5rem; }
+.explain-line b { flex: 0 0 3.4rem; display: grid; place-items: center; border-radius: .5rem; background: #4338ca; color: #fff; font-size: 1.05rem; }
+.explain-line button { flex: 1; min-width: 0; min-height: 2.75rem; padding: .35rem .8rem; border: 2px dashed #64748b; border-radius: .5rem; background: #fff; color: #475569; font: inherit; font-weight: 650; line-height: 1.45; text-align: left; }
+.explain-line button[data-next] { border-color: #b45309; color: #7c2d12; }
+.explain-line button[data-filled] { border: 2px solid #4338ca; color: #0f172a; cursor: pointer; }
+.explain-line button[data-filled]:disabled { border-color: #15803d; cursor: default; }
+.explain-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.explain-cards button { min-height: 2.9rem; padding: .4rem .8rem; border: 2px solid #64748b; border-radius: .6rem; background: #fff; color: #0f172a; font: inherit; font-weight: 650; line-height: 1.45; text-align: left; cursor: pointer; }
+.explain-cards button:is(:hover, :focus-visible):not(:disabled) { border-color: #4338ca; background: #eef2ff; }
+.explain-cards button[aria-pressed="true"] { border-style: dashed; background: #e2e8f0; color: #334155; }
+.explain-cards button:disabled { cursor: not-allowed; }
+.explain-old { margin: 0; padding: .6rem .9rem; border-radius: .6rem; background: #fff; }
+.lesson-explain [data-action="explain-check"]:disabled { border-color: #64748b; background: #e2e8f0; color: #334155; cursor: not-allowed; }
+@media (max-width: 700px) { .explain-cards { grid-template-columns: 1fr; } .explain-line b { flex-basis: 2.9rem; font-size: 1rem; } }
 .lesson-route__primary:disabled { opacity: .65; cursor: not-allowed; }
 
 @media (max-width: 640px) {
@@ -1000,7 +1004,8 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
   margin: 0 .6rem 4px;
   padding: .2rem 1.1rem;
   border: 0;
-  background: none;
+  border-radius: 999px;
+  background: #fff;
   color: #475569;
   font-size: .9rem;
   font-weight: 750;
@@ -1299,7 +1304,7 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
 .block-program__coach p { flex: 1 1 18rem; margin: 0; font-size: 1.1rem; }
 .block-program__coach button { padding: .35rem .7rem; border: 1px solid #d6a14a; border-radius: .5rem; background: #fff; }
 .block-program[data-program-coaching] :is(.block-program__assembly-intro, .block-program__jump, .block-program__toolbar-note, .block-program__cases, [data-program-reset], [data-program-copy], [data-program-copy-all], [data-program-append]) { display: none; }
-.block-program[data-program-coaching] :is([data-program-add], [data-program-run], [data-program-compare]):not([data-coach-target]) { opacity: .35; }
+.block-program[data-program-coaching] :is([data-program-add], [data-program-run], [data-program-compare]):not([data-coach-target]) { opacity: .75; }
 .block-program [data-coach-target] { outline: 3px solid #f59e0b; outline-offset: 4px; border-radius: .5rem; }
 @media (prefers-reduced-motion: no-preference) {
   .block-program [data-coach-target] { animation: coach-pulse 1.4s ease-in-out infinite; }
@@ -1376,7 +1381,7 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
     .block-program__testing > .block-program__actions { order: -1; }
     .block-program__testing > h4 { order: -2; }
     [data-program-script] { min-height: 9rem; }
-    svg:not([class*="blockly"]) { width: 100%; height: clamp(9rem, 26vh, 15rem); }
+    svg:not([class*="blockly"]):not([class*="blockly"] *) { width: 100%; height: clamp(9rem, 26vh, 15rem); }
   }
   .lesson-book .block-program[data-program-bench][data-program-started]:not([data-about-open], [data-program-guide="variables"], [data-program-guide="functions"]) .block-program__goal > p:nth-child(n + 2) { display: none; }
 }
@@ -1476,7 +1481,7 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
 .block-program__list { padding: .4rem .5rem .5rem; border: 1px solid #f3c6ae; border-radius: .6rem; background: #fff7f2; }
 .block-program__list small { color: #7c4a2d; }
 .block-program__list ol { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; padding: 0; list-style: none; }
-.block-program__list li { display: grid; justify-items: center; min-width: 1.95rem; padding: 0 .25rem .1rem; border-radius: .4rem; background: #ff661a; color: #fff; font-weight: 700; line-height: 1.35; }
+.block-program__list li { display: grid; justify-items: center; min-width: 1.95rem; padding: 0 .25rem .1rem; border-radius: .4rem; background: #c2410c; color: #fff; font-weight: 700; line-height: 1.35; }
 .block-program .block-program__list li small { color: #fff; font-size: .72rem; font-weight: 400; }
 .block-program__list li.is-focus { background: #1d4ed8; box-shadow: 0 0 0 3px #fde047; }
 .block-program__list.is-found li.is-focus { background: #15803d; }
@@ -1530,3 +1535,9 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
     .block-program__coach button { padding: .1rem .5rem; }
   }
 }
+
+/* 看不清楚亮色積木上的白字時，改成黑字（display-options.js）。白底的輸入格和選單本來就是深色字。 */
+.dark-block-text .block-program__canvas :is(.blocklyText, .blocklyFlyoutButton text) { fill: #111 !important; }
+.dark-block-text :is([class*="bg-[#FFBF00]" i], [class*="bg-[#FFD500]" i], [class*="bg-[#4C97FF]" i], [class*="bg-[#9966FF]" i], [class*="bg-[#FFAB19]" i], [class*="bg-[#5CB1D6]" i], [class*="bg-[#59C059]" i], [class*="bg-[#FF8C1A]" i], [class*="bg-[#FF661A]" i], [class*="bg-[#FF6680]" i], [class*="bg-[#0FBD8C]" i], [class*="bg-[#CF63CF]" i], .scratch-list-color),
+.dark-block-text :is([class*="bg-[#FFBF00]" i], [class*="bg-[#FFD500]" i], [class*="bg-[#4C97FF]" i], [class*="bg-[#9966FF]" i], [class*="bg-[#FFAB19]" i], [class*="bg-[#5CB1D6]" i], [class*="bg-[#59C059]" i], [class*="bg-[#FF8C1A]" i], [class*="bg-[#FF661A]" i], [class*="bg-[#FF6680]" i], [class*="bg-[#0FBD8C]" i], [class*="bg-[#CF63CF]" i], .scratch-list-color) * { color: #111 !important; }
+.dark-block-text [class*="bg-[#"] [class*="bg-black/"] { background: rgb(255 255 255 / .3) !important; }

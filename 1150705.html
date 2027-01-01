@@ -12,7 +12,8 @@
     <script src="teacher-demo.js" defer></script>
     <script src="progress-file.js" defer></script>
     <script src="lesson-proofs.js" defer></script>
-    <script src="ai-review.js" defer></script>
+    <script src="display-options.js" defer></script>
+    <script src="explain-task.js" defer></script>
     <script src="lesson-route.js" defer></script>
     <script src="block-program-tasks.js" defer></script>
     <script src="blockly-13.5.1.js" defer></script>
@@ -64,8 +65,8 @@
         </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative">
-        <a data-course-direction="outline" href="1150700.html" class="mb-8 inline-flex items-center text-sm font-medium text-slate-400 hover:text-slate-800 transition-colors">
+    <div role="main" data-lesson-main class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative">
+        <a data-course-direction="outline" href="1150700.html" class="mb-8 inline-flex items-center text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg> 返回課程總覽
         </a>
         <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 md:p-12 mb-8 slide-up-fade">
@@ -101,7 +102,7 @@
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 參考：有參數的自訂積木
                             </h4>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto h-full">
-<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-400 italic">// 定義有參數 N 的自訂積木</span>
+<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-500 italic">// 定義有參數 N 的自訂積木</span>
 <span class="text-pink-500 font-bold">定義</span> <span class="text-pink-600">畫一個正N邊形( <span class="text-pink-500">N</span> )</span>: 
   重複執行 ( <span class="text-pink-500">N</span> ) 次:
     移動 50 點
@@ -113,7 +114,7 @@
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">C</span> 測試自訂積木
                             </h4>
                             <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[220px] flex flex-col items-center justify-center" id="single-sim-container">
-                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
+                                <div class="text-slate-500 font-bold text-sm flex flex-col items-center">
                                     <span class="text-4xl mb-3">🔒</span>
                                     先排好 A 區的積木，再到這裡測試。
                                 </div>
@@ -152,7 +153,7 @@
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 曼陀羅繪圖動畫
                             </h4>
                             <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm min-h-[220px] flex flex-col items-center justify-center" id="main-sim-container">
-                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
+                                <div class="text-slate-500 font-bold text-sm flex flex-col items-center">
                                     <span class="text-4xl mb-3">🔒</span>
                                     請先完成 A 區的曼陀羅主程式
                                 </div>
@@ -162,7 +163,7 @@
                             <summary>對照積木與程式步驟</summary>
                             <p class="text-sm text-slate-600">每一輪呼叫一次自訂積木畫五邊形，再右轉 30 度。轉 12 次剛好繞完一圈。</p>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto">
-<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-400 italic">// 只要改變呼叫時的參數，就能畫出曼陀羅</span>
+<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-500 italic">// 只要改變呼叫時的參數，就能畫出曼陀羅</span>
 下筆
 <span class="text-orange-500 font-bold">重複執行</span> ( <span class="text-indigo-600 font-bold">12</span> ) 次: 
   <span class="text-pink-500 font-bold">呼叫</span> <span class="text-pink-600">畫一個正N邊形( <span class="text-orange-500">5</span> )</span>
@@ -203,14 +204,14 @@
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">B</span> 參考：用一個自訂積木呼叫另一個
                             </h4>
                             <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto h-full">
-<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-400 italic">// 定義負責畫出 X 個圖形的第二層函式</span>
+<pre class="font-mono text-sm text-slate-600 leading-relaxed"><span class="text-slate-500 italic">// 定義負責畫出 X 個圖形的第二層函式</span>
 <span class="text-pink-500 font-bold">定義</span> <span class="text-pink-600">畫幾個圖形( <span class="text-pink-500">X</span> )</span>: 
   重複執行 ( <span class="text-pink-500">X</span> ) 次:
     <span class="text-pink-500 font-bold">呼叫</span> <span class="text-pink-600">畫一個正N邊形( <span class="text-orange-500">4</span> )</span>
     右轉 <span class="text-pink-500">360 / X</span> 度
 
-<span class="text-slate-400 italic">---------------------------------</span>
-<span class="text-slate-400 italic">// 主程式現在只需要簡單的三行！</span>
+<span class="text-slate-500 italic">---------------------------------</span>
+<span class="text-slate-500 italic">// 主程式現在只需要簡單的三行！</span>
 下筆
 <span class="text-pink-500 font-bold">呼叫</span> <span class="text-pink-600">畫幾個圖形( <span class="text-indigo-600">12</span> )</span>
 停筆</pre>
@@ -221,7 +222,7 @@
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">C</span> 試跑兩個自訂積木
                             </h4>
                             <div class="sim-window bg-white border border-slate-200 rounded-2xl shadow-sm h-full min-h-[220px] flex flex-col items-center justify-center" id="func2-sim-container">
-                                <div class="text-slate-400 font-bold text-sm flex flex-col items-center">
+                                <div class="text-slate-500 font-bold text-sm flex flex-col items-center">
                                     <span class="text-4xl mb-3">🔒</span>
                                     先排好 A 區的自訂積木
                                 </div>
@@ -330,10 +331,10 @@
             </div>
         </div>
         <div class="flex justify-between items-center">
-            <a data-course-direction="previous" href="1150704.html" class="text-sm text-slate-400 hover:text-slate-800 transition-colors">⬅ 上一個單元</a>
+            <a data-course-direction="previous" href="1150704.html" class="text-sm text-slate-500 hover:text-slate-800 transition-colors">⬅ 上一個單元</a>
             <a data-course-direction="next" href="1150706.html" class="inline-block text-center text-sm font-medium text-slate-600 bg-white border border-gray-200 px-6 py-3 rounded-full hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-sm">下一個單元 ➔</a>
         </div>
-    </main>
+    </div>
 
     <script>
         // ====== 第一階段：定義函式積木挑戰 ======
@@ -384,7 +385,7 @@
             const tgt = document.getElementById('func-target-container');
             if(!src || !tgt) return;
             
-            src.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
+            src.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
             cFunc.forEach(id => {
                 const b = document.createElement('button');
                 b.className = "w-full mb-2 transform hover:scale-[1.01] transition-transform text-left";
@@ -393,7 +394,7 @@
                 src.appendChild(b);
             });
 
-            tgt.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-2 w-full text-center border-b border-slate-100 pb-2">自訂積木組裝區</p>';
+            tgt.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-2 w-full text-center border-b border-slate-100 pb-2">自訂積木組裝區</p>';
             
             const innerContainer = document.createElement('div');
             innerContainer.className = "w-full space-y-1.5";
@@ -413,7 +414,7 @@
                 if (tFunc.includes(i)) {
                     slot.innerHTML = funcData[i];
                 } else {
-                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-7 flex items-center justify-center text-[10px] text-slate-400 font-bold shadow-inner">等待積木...</div>`;
+                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-7 flex items-center justify-center text-[10px] text-slate-500 font-bold shadow-inner">等待積木...</div>`;
                 }
                 
                 row.appendChild(desc); 
@@ -550,7 +551,7 @@
             const tgt = document.getElementById('main-target-container');
             if(!src || !tgt) return;
             
-            src.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
+            src.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
             cMain.forEach(id => {
                 const b = document.createElement('button');
                 b.className = "w-full mb-2 transform hover:scale-[1.01] transition-transform text-left";
@@ -559,7 +560,7 @@
                 src.appendChild(b);
             });
 
-            tgt.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-2 w-full text-center border-b border-slate-100 pb-2">主程式組裝區</p>';
+            tgt.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-2 w-full text-center border-b border-slate-100 pb-2">主程式組裝區</p>';
             
             const outerContainer = document.createElement('div');
             outerContainer.className = "w-full space-y-1.5";
@@ -579,7 +580,7 @@
                 if (tMain.includes(i)) {
                     slot.innerHTML = mainData[i];
                 } else {
-                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-7 flex items-center justify-center text-[10px] text-slate-400 font-bold shadow-inner">等待積木...</div>`;
+                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-7 flex items-center justify-center text-[10px] text-slate-500 font-bold shadow-inner">等待積木...</div>`;
                 }
                 
                 row.appendChild(desc); 
@@ -654,7 +655,7 @@
             const tgt = document.getElementById('func2-target-container');
             if(!src || !tgt) return;
             
-            src.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
+            src.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-4 w-full text-center border-b border-slate-100 pb-2">待排積木區</p>';
             cFunc2.forEach(id => {
                 const b = document.createElement('button');
                 b.className = "w-full mb-2 transform hover:scale-[1.01] transition-transform text-left";
@@ -663,7 +664,7 @@
                 src.appendChild(b);
             });
 
-            tgt.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-2 w-full text-center border-b border-slate-100 pb-2">第二個自訂積木組裝區</p>';
+            tgt.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-2 w-full text-center border-b border-slate-100 pb-2">第二個自訂積木組裝區</p>';
             
             const innerContainer = document.createElement('div');
             innerContainer.className = "w-full space-y-1.5";
@@ -683,7 +684,7 @@
                 if (tFunc2.includes(i)) {
                     slot.innerHTML = func2Data[i];
                 } else {
-                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-7 flex items-center justify-center text-[10px] text-slate-400 font-bold shadow-inner">等待積木...</div>`;
+                    slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-7 flex items-center justify-center text-[10px] text-slate-500 font-bold shadow-inner">等待積木...</div>`;
                 }
                 
                 row.appendChild(desc); 

@@ -7,6 +7,12 @@ const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const lessons = [7, 8].flatMap(grade => [1, 2, 3, 4, 5, 6].map(lesson => `1150${grade}0${lesson}.html`));
 
+// 和白字、白底的對比至少 4.5：1，視力較弱的學生也看得清楚（WCAG 2.1 AA）。
+const readable = {
+  slate: { 500: '#526077' }, emerald: { 500: '#047857', 600: '#047857' }, rose: { 500: '#be123c', 600: '#be123c' }, orange: { 500: '#c2410c', 600: '#c2410c' },
+  amber: { 500: '#b45309', 600: '#b45309' }, cyan: { 500: '#0e7490', 600: '#0e7490' }, red: { 500: '#b91c1c' }, teal: { 600: '#0f766e' }, blue: { 500: '#1d4ed8', 600: '#1d4ed8' }
+};
+
 async function build() {
   const postcss = require('postcss');
   const tailwindcss = require('tailwindcss');
@@ -15,7 +21,7 @@ async function build() {
   const loaded = lessons.flatMap(page => [...read(page).matchAll(/<script src="([\w.-]+\.js)"/g)].map(([, file]) => file));
   const own = [...new Set([...loaded, 'list-lesson.jsx'])].filter(file => !/^(blockly-|lucide-|react-|list-lesson\.js$)/.test(file)).sort();
   const content = [...lessons, ...own].map(file => ({ raw: read(file), extension: path.extname(file).slice(1) }));
-  const { css } = await postcss([tailwindcss({ content })])
+  const { css } = await postcss([tailwindcss({ content, theme: { extend: { colors: readable } } })])
     .process('@tailwind base; @tailwind components; @tailwind utilities;', { from: undefined });
   const { code } = babel.transform(read('list-lesson.jsx'), { presets: [['react', { runtime: 'classic' }]], sourceType: 'script' });
   const generated = '由 scripts/build-lesson-assets.cjs 產生，請勿直接修改。';

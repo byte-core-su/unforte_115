@@ -12,7 +12,8 @@
     <script src="teacher-demo.js" defer></script>
     <script src="progress-file.js" defer></script>
     <script src="lesson-proofs.js" defer></script>
-    <script src="ai-review.js" defer></script>
+    <script src="display-options.js" defer></script>
+    <script src="explain-task.js" defer></script>
     <script src="lesson-route.js" defer></script>
     <script src="block-program-tasks.js" defer></script>
     <script src="blockly-13.5.1.js" defer></script>
@@ -71,11 +72,11 @@
         <div class="absolute bottom-0 right-40 w-72 h-72 bg-sky-50 rounded-full mix-blend-multiply filter blur-3xl opacity-70"></div>
     </header>
 
-    <main id="app-container" class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative min-h-[50vh]"></main>
+    <div role="main" data-lesson-main id="app-container" class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative min-h-[50vh]"></div>
 
     <footer class="bg-slate-50 border-t border-slate-200 mt-10 py-8">
         <div class="max-w-5xl mx-auto px-6 lg:px-8 text-center">
-            <p data-scenario-text="footer" class="text-sm font-medium text-slate-400">© 演算法與程式設計 - 積木程式：清單與資料演算法</p>
+            <p data-scenario-text="footer" class="text-sm font-medium text-slate-500">© 演算法與程式設計 - 積木程式：清單與資料演算法</p>
         </div>
     </footer>
 
@@ -564,7 +565,7 @@
 
             if (classList.length === 0) {
                 container.innerHTML = `
-                    <div class="col-span-full text-center text-slate-500 py-12 font-bold border-2 border-dashed border-slate-700 rounded-xl">
+                    <div class="col-span-full text-center text-slate-400 py-12 font-bold border-2 border-dashed border-slate-700 rounded-xl">
                         <i data-lucide="users" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
                         ${drawnCount ? '候選已抽完。要重來，請按「依序填入座號」。' : '清單目前為空，請按「依序填入座號」。'}
                     </div>
@@ -578,7 +579,7 @@
                 const isHighlight = idx === highlightedIndex;
                 const bgClass = isHighlight ? 'bg-amber-400 border-amber-300 ring-4 ring-amber-500/50 scale-110 z-20 shadow-lg shadow-amber-500/50' : 'bg-slate-800 border-slate-600 shadow-sm z-0';
                 const textClass = isHighlight ? 'text-slate-900' : 'text-cyan-400';
-                const numClass = isHighlight ? 'text-amber-800' : 'text-slate-400';
+                const numClass = isHighlight ? 'text-amber-950' : 'text-slate-400';
 
                 return `
                 <div class="relative ${bgClass} rounded-lg p-2.5 flex flex-col items-center justify-center transition-all duration-100">
@@ -630,7 +631,7 @@
                 renderClassListUI();
             }
 
-            statusEl.innerHTML = '✅ 資料建立完成！(長度：30)<br><span class="text-xs text-emerald-600 mt-1 block">請點擊下方按鈕進行「隨機抽籤」。</span>';
+            statusEl.innerHTML = '✅ 資料建立完成！(長度：30)<br><span class="text-xs text-emerald-400 mt-1 block">請點擊下方按鈕進行「隨機抽籤」。</span>';
             btnCreate.disabled = false;
             btnCreate.classList.remove('opacity-50', 'cursor-not-allowed');
             btnDraw.disabled = false;
@@ -762,7 +763,7 @@
                             <div class="text-sm font-bold text-slate-400 mb-1 flex items-center gap-2">
                                 <span class="bg-slate-700 text-white w-5 h-5 rounded flex items-center justify-center text-xs">1</span> 建立初始資料
                             </div>
-                            <p class="text-xs text-slate-500 mb-1 leading-relaxed">利用迴圈與變數累加，將 1 到 30 依序存入清單中。</p>
+                            <p class="text-xs text-slate-400 mb-1 leading-relaxed">利用迴圈與變數累加，將 1 到 30 依序存入清單中。</p>
                             <button id="btn-create-data" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2">
                                 <i data-lucide="list-plus" class="w-5 h-5"></i> 依序填入座號 (1~30)
                             </button>
@@ -772,7 +773,7 @@
                             <div class="text-sm font-bold text-slate-400 mb-1 flex items-center gap-2">
                                 <span class="bg-slate-700 text-white w-5 h-5 rounded flex items-center justify-center text-xs">2</span> 隨機抽籤與刪除
                             </div>
-                            <p class="text-xs text-slate-500 mb-1 leading-relaxed">「先抽出數值」存入變數，再「透過數值反查項目編號」並將其刪除，防止未來重複。</p>
+                            <p class="text-xs text-slate-400 mb-1 leading-relaxed">「先抽出數值」存入變數，再「透過數值反查項目編號」並將其刪除，防止未來重複。</p>
                             <button id="btn-draw" disabled class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 opacity-50 cursor-not-allowed">
                                 <i data-lucide="crosshair" class="w-5 h-5"></i> 抽出 1 名隊員 (防重複)
                             </button>

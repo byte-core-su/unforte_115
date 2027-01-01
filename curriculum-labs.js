@@ -2,7 +2,7 @@
   const { active, escapeHtml, formatPrompt, inventorySearchPool } = window.CourseScenarios;
   const { defense, duel } = active;
   const page = window.location.pathname.split('/').pop();
-  const main = document.querySelector('main');
+  const main = document.querySelector('[data-lesson-main]');
   if (!main) return;
 
   const labs = {

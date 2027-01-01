@@ -1081,6 +1081,7 @@
       nav.hidden = labels.length < 3;
     }
 
+    let settling;
     const shelves = {}; // 分類 → 把工具箱捲到那一區
     /* ----- 建立畫布 ----- */
     function inject(state) {
@@ -1101,6 +1102,12 @@
       load(state);
       workspace.addChangeListener(event => {
         if (quiet || event.isUiEvent || event.type === Blockly.Events.FINISHED_LOADING) return;
+        // 用鍵盤放下積木時，最後一個通知來的時候還算在搬動中；等放好再讀一次畫布。
+        clearTimeout(settling);
+        if (workspace.isDragging()) {
+          const again = () => { if (!workspace) return; if (workspace.isDragging()) settling = setTimeout(again, 120); else { flush(); onHistory?.(); } };
+          settling = setTimeout(again, 120);
+        }
         flush() || onMove?.();
         onHistory?.();
       });

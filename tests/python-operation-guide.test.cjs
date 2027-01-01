@@ -46,11 +46,11 @@ const { pathToFileURL } = require('node:url');
       checked += kinds.length;
     }
   }
-  const exit = more => mainAction({ step: 'exit', exit: { online: true, ...more } });
-  assert.equal(exit({ canSend: false }).action, 'exit-focus');
-  assert.equal(exit({ canSend: true, needsCode: true }).action, 'exit-code');
-  assert.equal(exit({ canSend: true }).action, 'exit-send');
-  assert.equal(exit({ sending: true }).kind, 'wait');
+  const exit = more => mainAction({ step: 'exit', exit: { ready: false, picked: 0, ...more } });
+  assert.deepEqual([exit({}).action, exit({}).label], ['exit-pick', '選第 1 句']);
+  assert.equal(exit({ picked: 2 }).label, '選第 3 句');
+  assert.equal(exit({ picked: 3, ready: true }).action, 'exit-check');
+  assert.equal(exit({ picked: 3, advice: '還有不對的地方。' }).action, 'exit-swap');
   assert.equal(exit({ settled: true }).kind, 'next');
   console.log(`Student guide: ${checked} situations each give exactly one main action.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

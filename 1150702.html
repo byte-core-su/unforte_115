@@ -12,7 +12,8 @@
     <script src="teacher-demo.js" defer></script>
     <script src="progress-file.js" defer></script>
     <script src="lesson-proofs.js" defer></script>
-    <script src="ai-review.js" defer></script>
+    <script src="display-options.js" defer></script>
+    <script src="explain-task.js" defer></script>
     <script src="lesson-route.js" defer></script>
     <script src="block-program-tasks.js" defer></script>
     <script src="blockly-13.5.1.js" defer></script>
@@ -69,16 +70,16 @@
         </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative">
-        <a data-course-direction="outline" href="1150700.html" class="mb-6 inline-flex items-center text-sm font-medium text-slate-400 hover:text-slate-800 transition-colors">
+    <div role="main" data-lesson-main class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative">
+        <a data-course-direction="outline" href="1150700.html" class="mb-6 inline-flex items-center text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg> 返回課程總覽
         </a>
         
         <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 md:p-10 mb-8 relative slide-up-fade">
             <div class="flex border-b border-slate-200 mb-8 overflow-x-auto relative z-10" data-route-tab-picker>
                 <button id="l2-tab-seq" onclick="switchL2Tab('seq')" class="px-6 py-3 text-sm font-bold border-b-2 transition-all whitespace-nowrap flex items-center text-emerald-600 border-emerald-500">1. 循序結構 <span id="mark-seq" class="ml-1"></span></button>
-                <button id="l2-tab-sel" onclick="switchL2Tab('sel')" class="px-6 py-3 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition-all whitespace-nowrap flex items-center">2. 選擇結構 <span id="mark-sel" class="ml-1"></span></button>
-                <button id="l2-tab-rep" onclick="switchL2Tab('rep')" class="px-6 py-3 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition-all whitespace-nowrap flex items-center">3. 重複結構 <span id="mark-rep" class="ml-1"></span></button>
+                <button id="l2-tab-sel" onclick="switchL2Tab('sel')" class="px-6 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-600 transition-all whitespace-nowrap flex items-center">2. 選擇結構 <span id="mark-sel" class="ml-1"></span></button>
+                <button id="l2-tab-rep" onclick="switchL2Tab('rep')" class="px-6 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-600 transition-all whitespace-nowrap flex items-center">3. 重複結構 <span id="mark-rep" class="ml-1"></span></button>
             </div>
 
             <!-- Seq Tab -->
@@ -416,10 +417,10 @@
         </div>
         
         <div class="flex justify-between items-center">
-            <a data-course-direction="previous" href="1150701.html" class="text-sm text-slate-400 hover:text-slate-800 transition-colors">⬅ 上一個單元</a>
+            <a data-course-direction="previous" href="1150701.html" class="text-sm text-slate-500 hover:text-slate-800 transition-colors">⬅ 上一個單元</a>
             <a data-course-direction="next" href="1150703.html" class="inline-block bg-white border border-gray-200 px-6 py-3 rounded-full font-medium text-sm hover:bg-slate-50 transition-colors">下一個單元 ➔</a>
         </div>
-    </main>
+    </div>
 
     <script>
         // 核心邏輯
@@ -477,12 +478,12 @@
                 if(!btn || !content) return;
                 content.toggleAttribute("data-l2-review", t === tab && reviewing);
                 if (t === tab) {
-                    btn.classList.replace('text-slate-400', t==='seq'?'text-emerald-600':t==='sel'?'text-indigo-600':'text-rose-600');
+                    btn.classList.replace('text-slate-500', t==='seq'?'text-emerald-600':t==='sel'?'text-indigo-600':'text-rose-600');
                     btn.classList.add(t==='seq'?'border-emerald-500':t==='sel'?'border-indigo-500':'border-rose-500');
                     btn.classList.remove('border-transparent');
                     content.classList.remove('hidden-view');
                 } else {
-                    btn.className = "px-6 py-3 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition-all whitespace-nowrap flex items-center";
+                    btn.className = "px-6 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-600 transition-all whitespace-nowrap flex items-center";
                     content.classList.add('hidden-view');
                 }
             });
@@ -606,8 +607,8 @@
             const src = document.getElementById('seq-source-container');
             const tgt = document.getElementById('seq-target-container');
             // 修復並補上標題
-            src.innerHTML = '<p class="text-[10px] font-bold text-slate-400 mb-2 w-full text-center">待排積木 (點擊加入)</p>';
-            tgt.innerHTML = '<p class="text-[10px] font-bold text-slate-400 mb-2 w-full text-center">直式流程圖</p>';
+            src.innerHTML = '<p class="text-[10px] font-bold text-slate-500 mb-2 w-full text-center">待排積木 (點擊加入)</p>';
+            tgt.innerHTML = '<p class="text-[10px] font-bold text-slate-500 mb-2 w-full text-center">直式流程圖</p>';
             
             cSeq.forEach(id=>{
                 const b = document.createElement('button');
@@ -747,8 +748,8 @@
             if(!src || !tgt) return;
             
             // 修復：每次渲染前，必須清空右側目標容器並加上標題，避免積木重複疊加
-            src.innerHTML = '<p class="text-[10px] font-bold text-slate-400 mb-2 w-full text-center">待排積木 (點擊加入)</p>';
-            tgt.innerHTML = '<p class="text-[10px] font-bold text-slate-400 mb-2 w-full text-center">直式流程圖</p>';
+            src.innerHTML = '<p class="text-[10px] font-bold text-slate-500 mb-2 w-full text-center">待排積木 (點擊加入)</p>';
+            tgt.innerHTML = '<p class="text-[10px] font-bold text-slate-500 mb-2 w-full text-center">直式流程圖</p>';
             
             cSel.forEach(id=>{
                 const b = document.createElement('button');
@@ -896,8 +897,8 @@
             if(!src || !tgt) return;
             
             // 修復：每次渲染前，必須清空右側目標容器並加上標題，避免積木重複疊加
-            src.innerHTML = '<p class="text-[10px] font-bold text-slate-400 mb-2 w-full text-center">待排積木 (點擊加入)</p>';
-            tgt.innerHTML = '<p class="text-[10px] font-bold text-slate-400 mb-2 w-full text-center">直式流程圖</p>';
+            src.innerHTML = '<p class="text-[10px] font-bold text-slate-500 mb-2 w-full text-center">待排積木 (點擊加入)</p>';
+            tgt.innerHTML = '<p class="text-[10px] font-bold text-slate-500 mb-2 w-full text-center">直式流程圖</p>';
             
             cRep.forEach(id=>{
                 const b = document.createElement('button');

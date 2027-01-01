@@ -100,17 +100,15 @@ test('every challenge ends with the same three-kind practice', () => {
   });
 });
 
-test('every exit ticket has checked blanks, one AI question and a submission', () => {
+test('every exit ticket has checked blanks, one explanation and a submission', () => {
   const [{ todo, hints }] = routes[pages[0]].slice(-1);
-  const { QUESTIONS } = (() => { const server = {}; vm.createContext(server); vm.runInContext(read('backend/Code.gs'), server); return server; })();
   every((page, steps) => {
     const exit = steps.at(-1);
     assert.ok(exit.submission && catalog.window.LessonAssessments[page].evidence.length >= 1 && exit.response && exit.answerFormat, page);
     assert.equal(exit.todo, todo, page);
     assert.deepEqual(plain(exit.hints), plain(hints), page);
     assert.ok(exit.fill.parts.filter(part => part.id).length >= 3, `${page} 至少三格`);
-    assert.equal(exit.aiReview, page);
-    assert.ok(QUESTIONS[page].q && QUESTIONS[page].must && QUESTIONS[page].hint && QUESTIONS[page].words.length >= 6, page);
+    assert.equal(exit.explain, page);
   });
 });
 
@@ -118,7 +116,7 @@ test('every lesson page loads the same shared files and nothing but the font fro
   const own = new Set(['quiz-verification.js', 'list-lesson.js', 'react-18.3.1.js', 'lucide-1.72.0.js', 'curriculum-labs.js', 'course-scenarios.js']);
   const shared = html => [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(([, file]) => file.replace(/^practice-bank-[78]\.js$/, 'practice-bank.js')).filter(file => !own.has(file)).sort(); // 題庫依年級分成兩個檔案
   const expected = shared(read(pages[0]));
-  assert.ok(expected.includes('ai-review.js') && expected.includes('lesson-tailwind.css'));
+  assert.ok(expected.includes('explain-task.js') && expected.includes('lesson-tailwind.css'));
   every(page => {
     const html = read(page);
     assert.deepEqual(shared(html), expected, page);

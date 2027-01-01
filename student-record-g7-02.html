@@ -79,6 +79,7 @@
             if (wrapper.matches('.lesson-table-scroll') && wrapper.closest('.lesson-record')) return;
             const record = wrapper.matches('.lesson-record');
             const content = record ? wrapper : wrapper.querySelector('table');
+            for (const scroller of record ? wrapper.querySelectorAll('.lesson-table-scroll') : [wrapper]) scroller.tabIndex = 0; // 表格比畫面寬時，可以用鍵盤左右捲動。
             const heading = record ? document.querySelector('h1').textContent.trim() : (() => {
                 for (let node = wrapper.previousElementSibling; node; node = node.previousElementSibling) {
                     if (/^H[23]$/.test(node.tagName)) return node.textContent.trim();
@@ -89,7 +90,7 @@
             button.type = 'button';
             button.className = 'copy-table-button';
             button.textContent = record ? '複製本課紀錄與要求' : '複製表格';
-            button.setAttribute('aria-label', '複製「' + heading + '」' + (record ? '紀錄與要求' : '表格'));
+            button.setAttribute('aria-label', button.textContent + '：' + heading);
             button.addEventListener('click', async () => {
                 document.querySelector('.copy-fallback')?.remove(); // 上次留下的手動複製框，重新複製時先收掉。
                 const copy = content.cloneNode(true);

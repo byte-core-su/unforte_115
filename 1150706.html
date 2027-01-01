@@ -13,7 +13,8 @@
     <script src="teacher-demo.js" defer></script>
     <script src="progress-file.js" defer></script>
     <script src="lesson-proofs.js" defer></script>
-    <script src="ai-review.js" defer></script>
+    <script src="display-options.js" defer></script>
+    <script src="explain-task.js" defer></script>
     <script src="lesson-route.js" defer></script>
     <script src="block-program-tasks.js" defer></script>
     <script src="blockly-13.5.1.js" defer></script>
@@ -71,8 +72,8 @@
         </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative">
-        <a data-course-direction="outline" href="1150700.html" class="mb-8 inline-flex items-center text-sm font-medium text-slate-400 hover:text-slate-800 transition-colors">
+    <div role="main" data-lesson-main class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative">
+        <a data-course-direction="outline" href="1150700.html" class="mb-8 inline-flex items-center text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg> 返回課程總覽
         </a>
         
@@ -389,11 +390,11 @@
         </div>
 
         <div class="flex justify-between items-center mt-8">
-            <a data-course-direction="previous" href="1150705.html" class="text-sm text-slate-400 hover:text-slate-800 transition-colors">⬅ 上一個單元</a>
+            <a data-course-direction="previous" href="1150705.html" class="text-sm text-slate-500 hover:text-slate-800 transition-colors">⬅ 上一個單元</a>
             <a data-course-direction="outline" data-route-finish data-scenario-text="defense.simulation.finish" href="1150700.html" class="inline-block text-center text-sm font-semibold text-slate-950 bg-orange-400 px-6 py-3 rounded-full hover:bg-orange-300 hover:shadow-lg hover:shadow-orange-400/20 transition-all shadow-sm">🏆 完成防禦工程，回到總覽</a>
         </div>
         </details>
-    </main>
+    </div>
 
     <script>
         const { active: defenseScenario, escapeHtml: escapeDefenseText } = window.CourseScenarios;
@@ -635,7 +636,7 @@
             const tgt = document.getElementById('main-target-container');
             if(!src || !tgt) return;
             
-            src.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-4 w-full text-center border-b border-slate-200 pb-2">待排積木區</p>';
+            src.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-4 w-full text-center border-b border-slate-200 pb-2">待排積木區</p>';
             cMain.forEach(id => {
                 const b = document.createElement('button');
                 b.className = "w-full mb-2 transform hover:scale-[1.01] transition-transform text-left";
@@ -644,7 +645,7 @@
                 src.appendChild(b);
             });
 
-            tgt.innerHTML = '<p class="text-xs font-bold text-slate-400 mb-2 w-full text-center border-b border-slate-200 pb-2">主程式組裝區</p>';
+            tgt.innerHTML = '<p class="text-xs font-bold text-slate-500 mb-2 w-full text-center border-b border-slate-200 pb-2">主程式組裝區</p>';
             for (let i = 1; i <= 6; i++) {
                 const row = document.createElement('div');
                 row.className = `flex items-center gap-2 w-full mb-1.5`;
@@ -655,7 +656,7 @@
                 slot.className = "w-3/5";
                 
                 if (tMain.includes(i)) slot.innerHTML = mainData[i];
-                else slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-8 flex items-center justify-center text-[10px] text-slate-400 font-bold shadow-inner">等待積木...</div>`;
+                else slot.innerHTML = `<div class="border-2 border-dashed border-slate-300 rounded-md bg-slate-50 h-8 flex items-center justify-center text-[10px] text-slate-500 font-bold shadow-inner">等待積木...</div>`;
                 
                 row.appendChild(desc); row.appendChild(slot); tgt.appendChild(row);
             }

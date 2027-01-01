@@ -423,7 +423,7 @@ for (const page of pages) {
   let preview;
   start.addEventListener = (_, callback) => { advanceOpening = callback; };
   startSecond.addEventListener = (_, callback) => { beginSecond = callback; };
-  const lookup = new Map([['main', main], ['#learning-guide', guide], ['[data-lesson-start]', start], ['#first', first],
+  const lookup = new Map([['[data-lesson-main]', main], ['#learning-guide', guide], ['[data-lesson-start]', start], ['#first', first],
     ['.learning-guide__status', element(guide)],
     ['[data-lesson-second]', startSecond], ['#flow-controls', flowControls], ['#second', second], ['#block-program', practice]]);
   const created = [];
@@ -768,11 +768,11 @@ for (const page of pages) {
 }
 
 // CodeGame 和 Python Lab 都依序開放，畫面上只有一個主要按鈕。
-const codegame = read('codegame/lightbot.js');
+const codegame = read('codegame/game.js');
 assert.match(codegame, /function levelOpen\(item\)/);
 assert.match(codegame, /button\.disabled = !open/);
 assert.match(codegame, /function guideNow\(\)/);
-for (const file of ['lesson-route.js', 'course-home.js', 'codegame/lightbot.js', 'pythonlab/app.js']) {
+for (const file of ['lesson-route.js', 'course-home.js', 'codegame/game.js', 'pythonlab/app.js']) {
   assert.match(read(file), /window\.TeacherDemo/);
 }
 const storage = new Map();

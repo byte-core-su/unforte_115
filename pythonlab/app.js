@@ -364,10 +364,8 @@ function closeTrace() {
 function exitStatus() {
   const saved = steps().exit, last = unitsDone(state) === lessons.length;
   if (stepDone(state, currentLesson.id, 'exit')) return { settled: true, last };
-  const send = $('#exit [data-action="ai-review"]'), field = $('#exit [data-ai-answer]'), row = $('#exit [data-ai-code-row]');
-  if (!field) return { canSend: false };
-  return { online: Boolean(row), sending: field.readOnly, canSend: !send.disabled, failed: saved?.status === 'retry', stuck: saved?.status !== 'retry' && $('#exit [data-action="ai-later"]')?.hidden === false,
-    needsCode: Boolean(row) && !row.hidden && !$('#exit [data-ai-code]').value.trim(), advice: $('#exit [data-ai-feedback]').textContent };
+  const picked = document.querySelectorAll('#exit [data-explain-card][aria-pressed="true"]').length;
+  return { ready: $('#exit [data-action="explain-check"]')?.disabled === false, picked, advice: $('#exit [data-explain-feedback]')?.textContent || '', tries: saved?.tries || 0 };
 }
 function guideNow() {
   if (!isPractice(currentStep)) {
@@ -387,7 +385,7 @@ function guideNow() {
     passed: stepDone(state, currentLesson.id, currentStep), run: recent.run, check: recent.check,
     trace: trace && { at: trace.at, last: trace.steps.length - 1 }, ready, busy, runtimeState, retake: inRetake() && { from: getDraft().retake.from } });
 }
-const targets = { run: '#run', check: '#check', trace: '#trace-run', edit: '#editor', guess: '#guess', 'load-input': '#use-input', reset: '#reset-code', 'trace-next': '#trace-next', 'exit-focus': '#exit [data-ai-answer]', 'exit-code': '#exit [data-ai-code]', 'exit-send': '#exit [data-action="ai-review"]', 'exit-later': '#exit [data-action="ai-later"]' };
+const targets = { run: '#run', check: '#check', trace: '#trace-run', edit: '#editor', guess: '#guess', 'load-input': '#use-input', reset: '#reset-code', 'trace-next': '#trace-next', 'exit-pick': '#exit .explain-cards', 'exit-swap': '#exit .explain-line', 'exit-check': '#exit [data-action="explain-check"]' };
 let guide = null;
 function updateGuide() {
   if (!currentLesson || !$('#main-action')) return;
@@ -422,9 +420,9 @@ function runGuide() {
   if (action === 'load-input' || action === 'reset') { showView('code'); $(targets[action]).click(); }
   if (action === 'edit') { showView('code'); focusEditor(guide.line); }
   if (action === 'guess') { showView('task'); focusOn('#guess'); }
-  if (action === 'exit-focus' || action === 'exit-code') focusOn(targets[action]);
-  if (action === 'exit-send') $('#exit [data-action="ai-review"]').click();
-  if (action === 'exit-later') $('#exit [data-action="ai-later"]').click();
+  if (action === 'exit-pick') focusOn('#exit [data-explain-card][aria-pressed="false"]:not(:disabled)');
+  if (action === 'exit-swap') focusOn('#exit [data-explain-slot]');
+  if (action === 'exit-check') $('#exit [data-action="explain-check"]').click();
 }
 function followingStep() {
   if (currentStep === 'star3') { const place = nextPlace(state, currentLesson.id); return place ? { unit: place.unit, step: place.step } : null; }
@@ -566,7 +564,7 @@ function renderLesson() {
   updateLearningClock(); updateGuide();
 }
 function learnPage(lesson) {
-  return `<section class="unit-page unit-learn"><p class="eyebrow">這一單元要學會</p><h2>${escape(lesson.goal)}</h2><p class="bridge">${escape(lesson.bridge)}</p><ol class="concepts">${lesson.concepts.map(([title, text]) => `<li><strong>${escape(title)}</strong><p>${escape(text)}</p></li>`).join('')}</ol></section>`;
+  return `<section class="unit-page unit-learn" tabindex="0" aria-label="看懂"><p class="eyebrow">這一單元要學會</p><h2>${escape(lesson.goal)}</h2><p class="bridge">${escape(lesson.bridge)}</p><ol class="concepts">${lesson.concepts.map(([title, text]) => `<li><strong>${escape(title)}</strong><p>${escape(text)}</p></li>`).join('')}</ol></section>`;
 }
 function practicePage(lesson) {
   const activity = currentActivity(), draft = getDraft(), input = usesInput(activity);
@@ -633,32 +631,14 @@ function bindPractice() {
 }
 
 /* ----- 離堂題 ----- */
-const aiPage = () => `python-${pad(currentLesson.id)}.html`;
-function exitPage(lesson) {
-  // 隱藏的課文只用來比對有沒有照抄。
-  const source = [lesson.goal, lesson.bridge, ...lesson.concepts.flat(), ...lesson.activities.flatMap(activity => [activity.task, ...activity.hints])].join('\n');
-  return `<section class="unit-page unit-exit"><p class="eyebrow">離堂題</p><h2>用自己的話說說看</h2><div id="exit" class="lesson-ai" data-lesson-ai></div><p hidden>${escape(source)}</p></section>`;
+const exitKey = id => `python-${pad(id)}`;
+function exitPage() {
+  return '<section class="unit-page unit-exit"><p class="eyebrow">離堂題</p><h2>把說明排完整</h2><div id="exit" class="lesson-explain"></div></section>';
 }
 function mountExit() {
-  const root = $('#exit'), ai = window.AiReview, page = aiPage(), lesson = currentLesson;
-  const change = next => { steps(lesson.id).exit = next; save(); renderSteps(); setTimeout(updateGuide); };
-  if (ai?.active(page)) {
-    const saved = ai.restore(steps().exit);
-    root.innerHTML = ai.markup(page, saved);
-    root.querySelector('.lesson-ai__note a').href = '../ai-setup.html#privacy';
-    ai.mount(root, { page, state: saved, sentence: () => '', change });
-    root.addEventListener('input', updateGuide);
-    root.addEventListener('click', () => setTimeout(updateGuide));
-    return;
-  }
-  // 單獨部署、沒有 AI 後端時：寫完整一句話，交給老師看。
-  const text = steps().exit?.text || '';
-  root.innerHTML = `<label class="lesson-question" for="exit-answer">${escape(lesson.exit)}</label><textarea id="exit-answer" data-ai-answer rows="3" maxlength="200" placeholder="寫一句完整的話。不要寫姓名、座號或電話。">${escape(text)}</textarea><p class="lesson-fill__feedback" data-ai-feedback role="status"></p><button type="button" class="button blue" data-action="ai-review">交給老師看</button>`;
-  const field = $('#exit-answer'), button = root.querySelector('button'), note = root.querySelector('[data-ai-feedback]');
-  const show = () => { button.disabled = new Set(field.value.match(/\p{Script=Han}/gu) || []).size < 8; note.textContent = button.disabled ? '用自己的話寫一句完整的話，至少 10 個字。' : '可以交出去了。'; updateGuide(); };
-  field.addEventListener('input', show);
-  button.addEventListener('click', () => change({ text: field.value.trim(), status: 'later' }));
-  show();
+  const root = $('#exit'), lesson = currentLesson, key = exitKey(lesson.id), state = ExplainTask.restore(steps().exit);
+  root.innerHTML = ExplainTask.markup(key, state);
+  ExplainTask.mount(root, { key, state, change(next) { steps(lesson.id).exit = next; save(); renderSteps(); setTimeout(updateGuide); } });
 }
 
 /* ----- 編輯器 ----- */
@@ -817,13 +797,14 @@ window.addEventListener('pagehide', () => { capture(); learningClock.setRunning(
 window.addEventListener('pageshow', syncLearningClock);
 setInterval(updateLearningClock, 1000);
 setInterval(() => { if (learningClock.isRunning()) save(); }, 5000);
-// AI 判讀和 12 課共用；單獨部署時沒有這個檔案，離堂題改交給老師看。
-await new Promise(resolve => {
+// 離堂說明題和 12 課共用上一層的 explain-task.js。
+await new Promise((resolve, reject) => {
   const script = document.createElement('script');
-  script.src = new URL('../ai-review.js', import.meta.url).href;
-  script.onload = script.onerror = resolve;
+  script.src = new URL('../explain-task.js', import.meta.url).href;
+  script.onload = resolve; script.onerror = () => reject(new Error('缺少上一層的 explain-task.js。'));
   document.head.append(script);
 });
+const { ExplainTask } = window;
 // 進度檔和課程總覽共用；單獨部署時沒有這個檔案，設定裡就不顯示。
 {
   const script = document.createElement('script');

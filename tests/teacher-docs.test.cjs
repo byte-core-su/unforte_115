@@ -21,7 +21,7 @@ const unit = (grade, lesson) => plans[grade].split(/^### 第 \d 課.*$/m)[lesson
 const at = (page, anchor) => routes[page].findIndex(step => (step.anchors || []).some(item => (item.up || item) === anchor));
 
 test('teacher documents do not describe behaviour the site no longer has', () => {
-  const pages = ['README.md', 'LESSON_PLAN_GRADE_7.md', 'LESSON_PLAN_GRADE_8.md', 'CURRICULUM_ALIGNMENT.md', 'STUDENT_RECORDS.md', 'COURSE_CONTENT_ANALYSIS.md', 'teacher-resources.html', 'ai-setup.html', 'student-records.html', 'student-record-g7-05.html', 'curriculum-alignment.html', 'lesson-plan-grade-7.html', 'lesson-plan-grade-8.html', '1150700.html', 'pythonlab/README.md'];
+  const pages = ['README.md', 'LESSON_PLAN_GRADE_7.md', 'LESSON_PLAN_GRADE_8.md', 'CURRICULUM_ALIGNMENT.md', 'STUDENT_RECORDS.md', 'COURSE_CONTENT_ANALYSIS.md', 'teacher-resources.html', 'guide.html', 'student-records.html', 'student-record-g7-05.html', 'curriculum-alignment.html', 'lesson-plan-grade-7.html', 'lesson-plan-grade-8.html', '1150700.html', 'pythonlab/README.md'];
   const outdated = /重新整理會從第一步|不保存姓名|勾完這一步|可勾選完成標準|僅七年級第 1、2 課|依序開放、全部必做|都完成後，才?會?開放三星|不形成通關門檻|進階學生(再|建立)|選做自訂積木|頁末自訂積木呼叫順序|整行換成上面產生的那一行。<\/li>\s*<li>[^<]*const endpoint = ''/;
   for (const page of pages) assert.doesNotMatch(read(page), outdated, page);
 });
@@ -70,11 +70,17 @@ test('the plans describe activities in the order students meet them', () => {
   assert.match(unit(8, 6), /只在教師示範/);
 });
 
-test('the AI setup page works whether or not an address is already filled in', () => {
-  const page = read('ai-setup.html');
-  assert.match(read('ai-review.js'), /^\s*const endpoint = '/m);
-  assert.match(page, /const endpoint =<\/code> 開頭的那一行/);
-  assert.match(page, /一定要換成自己的/);
+test('the guide page covers browser, privacy, AI, licence and contact, and every page people start from links to it', () => {
+  const page = read('guide.html'), text = page.replace(/<style[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, '');
+  for (const id of ['start', 'browser', 'privacy', 'ai', 'license', 'report']) assert.match(page, new RegExp(`<section id="${id}" class="teacher-step`));
+  assert.match(text, /最新版的 Google Chrome/); assert.match(text, /這個網站不使用 AI/); assert.match(text, /只存在學生自己的瀏覽器/);
+  assert.match(page, /creativecommons\.org\/licenses\/by\/4\.0/); assert.match(page, /mailto:suyungsheng@mail\.qfm\.kh\.edu\.tw/);
+  for (const file of ['index.html', '1150700.html', '1150800.html', 'teacher-resources.html', 'codegame/index.html', 'pythonlab/index.html', '404.html']) assert.match(read(file), /guide\.html/, file);
+  for (const file of ['LICENSE', 'LICENSE-CONTENT.md']) assert.ok(fs.existsSync(path.join(root, file)), file);
+  // 隱私說明列出的外部服務要和程式一致：學生頁面不能偷偷多連到別的地方。
+  const allowed = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net\/pyodide)/;
+  const pages = ['index.html', 'guide.html', ...fs.readdirSync(root).filter(file => /^1150[78]0\d\.html$/.test(file)), 'codegame/index.html', 'pythonlab/index.html'];
+  for (const file of pages) for (const [, url] of read(file).matchAll(/(?:<(?:script|img|iframe|source)[^>]+src=|<link[^>]+rel="(?:stylesheet|preconnect)"[^>]+href=|@import url\()["']?(https?:[^"')]+)/g)) assert.match(url, allowed, `${file} ${url}`);
 });
 
 test('the class guide on the teacher page names buttons that really exist', () => {
@@ -82,7 +88,7 @@ test('the class guide on the teacher page names buttons that really exist', () =
   const guide = page.match(/<section id="class-guide"[\s\S]*?(?=<section id="more")/)?.[0];
   assert.ok(guide);
   assert.equal((guide.match(/<h3>/g) || []).length, 5, '上課前、開始上課、上課中、離堂任務、下課前');
-  const system = ['course-energy.js', 'progress-file.js', 'learning-guides.js', 'lesson-route.js', 'block-program.js', 'ai-review.js', 'adaptive-practice.js', 'lesson-proofs.js', 'pythonlab/app.js', 'scripts/build-lesson-plans.cjs', 'teacher-resources.html'].map(read).join('\n').replace(guide, '');
+  const system = ['course-energy.js', 'progress-file.js', 'learning-guides.js', 'lesson-route.js', 'block-program.js', 'explain-task.js', 'adaptive-practice.js', 'lesson-proofs.js', 'pythonlab/app.js', 'scripts/build-lesson-plans.cjs', 'teacher-resources.html'].map(read).join('\n').replace(guide, '');
   const speech = new Set(['我以為會怎樣，實際怎樣']); // 學生要說的話，不是畫面上的字。
   const names = [...guide.replace(/<[^>]+>/g, '').matchAll(/「([^」]+)」/g)].map(([, name]) => name).filter(name => !speech.has(name));
   assert.ok(names.length > 15);
@@ -104,7 +110,8 @@ test('the teacher page explains the homework, the demo switch, both sessions and
   assert.match(page.match(/<header[\s\S]*?<\/header>/)[0], /<button[^>]*data-demo-toggle[^>]*>開啟教師示範模式<\/button>/, '示範開關在頁首，任何分類都看得到');
   assert.doesNotMatch(guide, /<a href="#teacher-demo">/, '不能只捲到頁尾');
   assert.match(guide, /合併兩節完成證明/);
-  assert.match(page, /試了 3 次仍沒通過/);
+  assert.match(guide, /檢查說明/);
+  assert.match(guide, /檢查了幾次才通過/);
   // 直接上第二節時，大多數課先複習流程圖；說明列出的兩課要和路線一致。
   const second = lesson => routes[`${lesson}.html`].find(step => step.period === 2);
   assert.match(second('1150701').title, /資訊使用判斷/);
@@ -215,6 +222,18 @@ test('every lesson plan describes the warm-up and both periods of hands-on work'
       const codes = text => [...new Set([...text.replace(/；資 H-IV-4 不列為[^。；]*/, '').matchAll(/(資|運) ([A-Za-z]-IV-)(\d(?:／\d)*)/g)].flatMap(([, kind, stem, numbers]) => numbers.split('／').map(number => kind + stem + number)))].sort();
       const row = read('CURRICULUM_ALIGNMENT.md').split('\n').find(line => line.includes(`](1150${grade}0${lesson}.html)`) && line.startsWith('| ['));
       assert.deepEqual(codes(body.match(/\*\*課綱對應\*\*：(.*)/)[1]), codes(row.split('|').slice(2, 4).join('|')), name);
+    }
+  }
+});
+
+test('the developer guides only name files that exist, and a new lesson copies the current script list', () => {
+  const guide = read('UNIT_AUTHORING_GUIDE.md'), sample = guide.slice(guide.indexOf('```html')).split('```')[1];
+  const files = text => [...text.matchAll(/<(?:script src|link rel="stylesheet" href)="([^":]+)"/g)].map(([, file]) => file);
+  assert.deepEqual(files(sample), files(read('1150704.html')));
+  for (const doc of ['README.md', 'DEVELOPMENT.md', 'UNIT_AUTHORING_GUIDE.md', 'codegame/README.md', 'pythonlab/README.md']) {
+    for (const [, file] of read(doc).matchAll(/`((?:tests|scripts|codegame|pythonlab)\/[\w./-]+\.\w+)`/g)) {
+      const near = [file, path.posix.join(path.posix.dirname(doc), file)];
+      assert.ok(near.some(name => fs.existsSync(path.join(root, name))), `${doc} 提到不存在的檔案：${file}`);
     }
   }
 });

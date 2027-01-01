@@ -12,7 +12,8 @@
     <script src="teacher-demo.js" defer></script>
     <script src="progress-file.js" defer></script>
     <script src="lesson-proofs.js" defer></script>
-    <script src="ai-review.js" defer></script>
+    <script src="display-options.js" defer></script>
+    <script src="explain-task.js" defer></script>
     <script src="lesson-route.js" defer></script>
     <script src="block-program-tasks.js" defer></script>
     <script src="blockly-13.5.1.js" defer></script>
@@ -67,11 +68,11 @@
         <div class="absolute bottom-0 right-40 w-72 h-72 bg-sky-50 rounded-full mix-blend-multiply filter blur-3xl opacity-70"></div>
     </header>
 
-    <main id="app-container" class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative min-h-[50vh]"></main>
+    <div role="main" data-lesson-main id="app-container" class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative min-h-[50vh]"></div>
 
     <footer class="bg-slate-50 border-t border-slate-200 mt-10 py-8">
         <div class="max-w-5xl mx-auto px-6 lg:px-8 text-center">
-            <p data-scenario-text="footer" class="text-sm font-medium text-slate-400">© 演算法與程式設計 - 積木程式：清單與資料演算法</p>
+            <p data-scenario-text="footer" class="text-sm font-medium text-slate-500">© 演算法與程式設計 - 積木程式：清單與資料演算法</p>
         </div>
     </footer>
 
@@ -334,11 +335,11 @@
                         
                         <div class="flex gap-4 mb-2 shrink-0">
                             <div class="flex-1 bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center shadow-inner">
-                                <div class="text-xs text-slate-500 font-bold mb-2">當前 [ 序號 ]</div>
+                                <div class="text-xs text-slate-400 font-bold mb-2">當前 [ 序號 ]</div>
                                 <div class="text-4xl font-black text-orange-400 font-mono tracking-wider drop-shadow-md" id="warm-index-text">0</div>
                             </div>
                             <div class="flex-1 bg-slate-950 p-4 rounded-2xl border border-slate-800 text-center shadow-inner">
-                                <div class="text-xs text-slate-500 font-bold mb-2">當前 [ 累加值 ]</div>
+                                <div class="text-xs text-slate-400 font-bold mb-2">當前 [ 累加值 ]</div>
                                 <div class="text-4xl font-black text-emerald-400 font-mono tracking-wider drop-shadow-md" id="warm-total-text">0</div>
                             </div>
                         </div>
@@ -833,7 +834,7 @@
                                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                                             <!-- 暖身回顧 -->
                                             <div class="bg-white p-4 rounded-xl border border-blue-100 shadow-sm">
-                                                <div class="text-xs font-bold text-slate-400 mb-2">回顧：暖身活動</div>
+                                                <div class="text-xs font-bold text-slate-500 mb-2">回顧：暖身活動</div>
                                                 <div class="font-mono text-sm text-slate-600 leading-relaxed">
                                                     <div class="mb-1">
                                                         <span class="text-orange-500 font-bold bg-orange-50 px-1.5 py-0.5 rounded border border-orange-100">序號</span> 改變 1
@@ -845,7 +846,7 @@
                                             </div>
                                             <!-- 具體計算 (帶有互動切換) -->
                                             <div class="bg-white p-4 rounded-xl border border-blue-100 shadow-sm relative overflow-hidden">
-                                                <div class="text-xs font-bold text-slate-400 mb-2">用清單逐項加總</div>
+                                                <div class="text-xs font-bold text-slate-500 mb-2">用清單逐項加總</div>
                                                 <div class="font-mono text-sm text-slate-600 leading-relaxed relative z-10">
                                                     <div class="mb-1 flex items-center flex-wrap gap-1">
                                                         總能源 = 總能源 + 艙房能源 第 

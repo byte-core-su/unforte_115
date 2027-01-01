@@ -1,24 +1,5 @@
 // 12 課各種活動的正確做法。每一項：畫面上有 when 就執行 run(tools)。
 // 新增一種活動時，要在這裡加一項；沒有加，流程檢查會停在那一步並指出是哪一課。
-const blanks = {
-  'block,when,what,idle': ['移動 10 點', '事件發生後，輪到它', '角色的位置', '不會執行'],
-  'from,to,before,after': ['3', '5', '6', '15'],
-  'total,rule,sides,angle': ['360', '360 ÷ 邊數', '6', '60'],
-  'start,grow,first,second': ['10', '5', '15', '10'],
-  'sides,copies,before,which,to,after': ['5', '6', '30', '圖形數', '8', '40'],
-  'sides,copies,width,cost,which,to,cost2,result': ['3', '4', '6', '24', '筆跡寬度', '7', '28', '擋住了'],
-  'item,from,to,heard': ['3', '64', '72', '3'],
-  'target,count,why': ['30', '3', '找到了'],
-  'size,can,why,first': ['0', '不能', '除數是 0，沒辦法除', '清單的長度'],
-  'a,b,c,d,why': ['30', '29', '0', '1', '已從候選清單刪除'],
-  'left,right,swap,why,low,high': ['8', '3', '需要', '比較大', '3', '8'],
-  'block,stock,need,total,enough,then': ['分配裝備', '10', '6', '12', '不足', '停止分配'],
-  'shape,edge,times': ['畫圖形的迴圈裡', '畫邊的迴圈裡', '6'],
-  'what,start,step,next': ['每個音的高低', '1', '增加 1', '5'],
-  'now,step,next': ['2', '增加 1', '3'],
-  'build,count,order,less': ['變多', '不變', '順序會打亂', '6']
-};
-
 const structures = ['seq', 'sel', 'rep'];
 const drawing = name => ({
   when: [`#${name}-run`],
@@ -219,4 +200,4 @@ const tasks = [
   } }
 ];
 
-module.exports = { blanks, tasks };
+module.exports = { tasks };

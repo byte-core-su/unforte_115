@@ -34,7 +34,6 @@
 每個教材頁都應保留：
 
 ```html
-<script src="course-scenarios.js"></script>
 <script src="lesson-assessments.js" defer></script>
 <script src="learning-guides.js" defer></script>
 <script src="lesson-labels.js" defer></script>
@@ -44,9 +43,18 @@
 <script src="adaptive-practice.js" defer></script>
 <link rel="stylesheet" href="lesson-route.css">
 <script src="teacher-demo.js" defer></script>
-<script src="ai-review.js" defer></script>
+<script src="progress-file.js" defer></script>
+<script src="lesson-proofs.js" defer></script>
+<script src="display-options.js" defer></script>
+<script src="explain-task.js" defer></script>
 <script src="lesson-route.js" defer></script>
+<script src="block-program-tasks.js" defer></script>
+<script src="blockly-13.5.1.js" defer></script>
+<script src="block-studio.js" defer></script>
+<script src="block-program.js" defer></script>
+<script src="lesson-preview.js" defer></script>
 <script src="lesson-routes.js" defer></script>
+<script src="course-scenarios.js"></script>
 <link rel="stylesheet" href="site-theme.css">
 <link rel="stylesheet" href="lesson-tailwind.css">
 ```
@@ -98,14 +106,15 @@
 4. **每一步都由程式檢查**：探索至少有一題要答對，不能只按按鈕或看動畫。
 5. **積木實作的通過條件相同**：執行一次，再通過「比對檢查」。每課都有流程圖、白話說和測試資料。
 6. **挑戰的最後一步相同**：六種題型每輪抽三種，三種都達標、至少一題動手改程式。新增課程時，在 `practice-bank-7.js` 或 `practice-bank-8.js` 每級補至少兩支程式，欄位說明寫在檔案開頭：只寫正確的積木、每塊可能寫錯的樣子、目標、概念提示和生活情境，六種題型與答案會自動產生。寫完執行 `node --test tests/practice-bank.test.cjs`，會用另一套執行方法核對每一題的答案。
-7. **離堂任務相同**：至少三格填空、一題 AI 判讀的說明、勾選繳交。
-8. **一次只有一個主要按鈕**：每個畫面都在該步驟的 `taskActions` 依順序列出要操作的元件。用 `answer(欄位, 檢查按鈕)` 表示先填再檢查，用 `press(按鈕)` 表示按下，用 `wait(說明, 條件)` 表示動畫播放中。頁尾只顯示下列其中一種：翻頁、現在要做的事、請稍等、前往下一步。重來、換題這類按鈕加進 `lesson-route.js` 的 `laterControls`，沒輪到以前會鎖住。版面檢查會逐頁確認主要按鈕只有一個。CodeGame 和 Python Lab 也用同一條規則，分別由 `codegame/lightbot.js` 的 `guideNow()` 和 `pythonlab/operation-guide.js` 決定。
+7. **離堂任務相同**：至少三格填空、一題排句子的說明、勾選繳交。
+8. **一次只有一個主要按鈕**：每個畫面都在該步驟的 `taskActions` 依順序列出要操作的元件。用 `answer(欄位, 檢查按鈕)` 表示先填再檢查，用 `press(按鈕)` 表示按下，用 `wait(說明, 條件)` 表示動畫播放中。頁尾只顯示下列其中一種：翻頁、現在要做的事、請稍等、前往下一步。重來、換題這類按鈕加進 `lesson-route.js` 的 `laterControls`，沒輪到以前會鎖住。版面檢查會逐頁確認主要按鈕只有一個。CodeGame 和 Python Lab 也用同一條規則，分別由 `codegame/game.js` 的 `guideNow()` 和 `pythonlab/operation-guide.js` 決定。
 9. **載入的共用檔案相同**：除了字型，不從外部網站載入元件。補充內容放在 `teacherOnly`，只有教師的「全部展開」看得到。
 
 ## 更新單元資料與學習導航
 
 - 在 `modules/` 的單元 JSON 設定正式課名 `title`、目標 `goal`、建議節數 `periods`、標籤 `tags`、必交項目 `evidence` 陣列及達標條件 `successCriteria`。每項必交成果各占一個陣列項目。故事標題由 `course-scenarios.js` 提供。
-- 要讓 AI 判讀新單元的離堂說明時，在 `ai-review.js` 的 `lessons` 和 `backend/Code.gs` 的 `QUESTIONS` 加入相同題目與 `words`（送出條件用的詞），並在後者寫評分重點 `must` 和不透露答案的提示 `hint`；`tests/ai-review.test.cjs` 會核對兩邊一致。
+- 離堂說明題在 `explain-task.js`：6 句裡有 3 句是對的，學生照「因為、所以、例如」排好。題目檔只放加鹽雜湊，不寫出答案。要新增或修改時，把草稿寫在**專案外面**，再執行 `node scripts/seal-explain.cjs <草稿>`；格式寫在那支程式的開頭，`tests/explain-task.test.cjs` 會核對每題剛好有一組答案。不對的句子要寫學生真的會有的誤解，提示只請學生回想，不說出答案。
+- 專案是公開的，**不要把答案寫進測試檔**。需要正確答案時，用 `scripts/student-flow/solve.cjs` 照網站的規則現場算出來。
 - 在 `learning-guides.js` 寫學生本課要做的事 `action` 和教師可指定的離堂提問 `exit`。在 `STUDENT_RECORDS.md` 維護表格，保留各課的 `<!-- assessment:單元 ID -->` 標記。
 - 在 `lesson-routes.js` 設定步驟名稱、操作、檢核與提示。區塊本身有 ID 時，可直接用 `'#energy-trace'`。若 ID 在標題上，用 `{ up: '#route-energy-total' }` 找到包含標題和活動的區塊。使用既有連結的 ID 時保留原名。
 - 進階挑戰（必做）在路線步驟設 `challenge: true`，會排在必做活動後面。寫字題用 `fill` 設定填空與 `check` 驗算；`check` 回傳要修改的空格與提醒，全部正確時不回傳。

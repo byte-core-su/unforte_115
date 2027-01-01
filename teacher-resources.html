@@ -53,7 +53,7 @@
                     <a class="teacher-button" href="student-record-g7-01.html">開第 1 課紀錄表</a>
                 </li>
             </ol>
-            <p class="teacher-note">上課當天，打開<a href="#class">「上課」</a>照著做。第一次先不用管 AI 判讀、完成證明和 Scratch 檔案。</p>
+            <p class="teacher-note">上課當天，打開<a href="#class">「上課」</a>照著做。第一次先不用管完成證明和 Scratch 檔案。</p>
             <details class="teacher-more" id="words">
                 <summary>看不懂的名詞，點這裡</summary>
                 <dl class="teacher-words">
@@ -62,11 +62,10 @@
                     <dt>課程總覽</dt><dd>每個年級的選課頁，上面有 6 課和「我的闖關紀錄」。</dd>
                     <dt>紀錄表</dt><dd>每課的學習單。複製後貼到班級平台，讓學生填寫。</dd>
                     <dt>必交項目</dt><dd>這一課學生一定要交的東西，列在單元圖卡和紀錄表上。</dd>
-                    <dt>離堂任務</dt><dd>下課前的小檢查：填空，再用自己的話說明。</dd>
+                    <dt>離堂任務</dt><dd>下課前的小檢查：填空，再選 3 句排成一段說明。</dd>
                     <dt>進階挑戰</dt><dd>每課最後的練習題，每個人抽到的題目不一樣。全班都要做。</dd>
                     <dt>進度檔</dt><dd>像遊戲的存檔。下載後，下次在任何一臺電腦都能接著做。</dd>
                     <dt>還原卡</dt><dd>有些電腦教室的裝置。重開機後，電腦會變回原來的樣子，存在裡面的紀錄會消失。</dd>
-                    <dt>通行碼</dt><dd>使用 AI 判讀時，老師給學生的班級密碼。沒有用 AI 就不需要。</dd>
                 </dl>
             </details>
         </section>
@@ -226,6 +225,7 @@
 
         <section id="class" class="teacher-panel" aria-label="上課">
             <section id="class-guide" class="class-guide" aria-label="上課操作">
+                <h2 class="teacher-sr">上課操作</h2>
                 <div class="teacher-steps" id="class-step" data-teacher-steps>
                     <section class="teacher-step teacher-card" data-step="上課前">
                         <h3>上課前</h3>
@@ -233,7 +233,7 @@
                             <li><div><strong>派作業。</strong>到<a href="#course-map">備課</a>點本課的「紀錄表」，按<mark>「複製本課紀錄與要求」</mark>，貼到班級平台。貼好後看一眼：要有課名、教材網址和表格。紀錄表網頁不能填寫，不要只貼它的網址。</div></li>
                             <li><div><strong>自己走一次。</strong>直接進教材，照學生的順序做。只想看其中一步時，先按最上方的<mark>「開啟教師示範模式」</mark>，就能跳到任何一步。</div></li>
                         </ol>
-                        <div class="teacher-stack"><details class="teacher-more"><summary><small>選用</small>用 AI 判讀學生的說明</summary><p>準備好班級通行碼，也就是<a href="ai-setup.html#claude">設定時</a>自訂的 <code>CLASS_CODE</code>。</p></details><details class="teacher-more"><summary><small>看情況</small>電腦重開機會清除資料</summary><p>請學生帶隨身碟，或先確認能登入自己的雲端硬碟。</p></details></div>
+                        <div class="teacher-stack"><details class="teacher-more"><summary><small>看情況</small>電腦重開機會清除資料</summary><p>請學生帶隨身碟，或先確認能登入自己的雲端硬碟。</p></details></div>
                     </section>
                     <section class="teacher-step teacher-card" data-step="開始上課">
                         <h3>開始上課</h3>
@@ -258,11 +258,11 @@
                         <h3>離堂任務與收成果</h3>
                         <ol class="teacher-todo">
                             <li><div>先打開作業，確認試跑紀錄已經貼上。裡面有每一組的程式和結果。</div></li>
-                            <li><div>學生填好空格，按<mark>「檢查答案」</mark>。有用 AI 判讀時，再寫一句說明，按<mark>「請 AI 看看」</mark>。</div></li>
+                            <li><div>學生填好空格，按<mark>「檢查答案」</mark>。再從 6 句裡選 3 句，照「因為、所以、例如」排好，按<mark>「檢查說明」</mark>。</div></li>
                             <li><div>按<mark>「複製這段答案」</mark>，貼到同一份作業，送出。</div></li>
                             <li><div>送出後，勾選「已到班級平台繳交」。網站不知道學生有沒有真的繳交，請以班級平台為準。</div></li>
                         </ol>
-                        <div class="teacher-stack"><details class="teacher-more"><summary><small>看情況</small>程式還沒貼到作業</summary><p>按「闖關地圖」，點積木實作，再按<mark>「本步下一頁」</mark>。右邊那一欄往上捲，按<mark>「更多」</mark>，再按<mark>「複製試跑紀錄」</mark>。複製後按「下一步」，就會走回離堂任務。</p></details><details class="teacher-more"><summary><small>選用</small>用 AI 判讀學生的說明</summary><p>學生用自己的話寫一句說明，輸入通行碼，按<mark>「請 AI 看看」</mark>。標示「待老師確認」的說明，要由老師看過。</p></details></div>
+                        <div class="teacher-stack"><details class="teacher-more"><summary><small>看情況</small>程式還沒貼到作業</summary><p>按「闖關地圖」，點積木實作，再按<mark>「本步下一頁」</mark>。右邊那一欄往上捲，按<mark>「更多」</mark>，再按<mark>「複製試跑紀錄」</mark>。複製後按「下一步」，就會走回離堂任務。</p></details><details class="teacher-more"><summary><small>看情況</small>想知道學生是不是真的懂</summary><p>複製的答案最後會寫檢查了幾次才通過。次數很多時，可能是一直試出來的，請學生關掉畫面，再說一次原因給你聽。</p></details></div>
                     </section>
                     <section class="teacher-step teacher-card" data-step="下課前">
                         <h3>下課前</h3>
@@ -280,22 +280,22 @@
                     <div class="teacher-stack"><details class="teacher-more"><summary>畫面上是別人的紀錄</summary><p>到課程總覽按「換人使用」。不確定上一位有沒有存檔時，先按「先下載上一位的紀錄」，再清除。</p></details><details class="teacher-more"><summary>忘了下載，紀錄不見了</summary><p>無法復原。老師確認學生上過第一節時，可以直接選「開始第二節」。</p></details><details class="teacher-more"><summary>第一節缺席</summary><p>先選「開始第二節」跟上進度，完成後再按「補做第一節」。</p></details><details class="teacher-more"><summary>在學生電腦上示範後，進度沒有存</summary><p>示範模式還開著。按「結束示範」，再讓學生繼續做。</p></details></div>
                     <h4>操作</h4>
                     <div class="teacher-stack"><details class="teacher-more"><summary>按鈕是灰色，按不下去</summary><p>前面還有事沒做完。看右下角「現在要做」，不要先重新整理。</p></details><details class="teacher-more"><summary>切換視窗回來，題目換了</summary><p>進階挑戰開了「專注作答模式」。需要查資料時先關閉，已達標的題型不受影響。</p></details></div>
-                    <h4>AI 與連線</h4>
-                    <div class="teacher-stack"><details class="teacher-more"><summary>AI 忙碌，或次數用完</summary><p>按「先往下做，交給老師看」就能繼續，不會卡住。老師再看學生貼到班級平台的說明。</p></details><details class="teacher-more"><summary>通行碼不對</summary><p>檢查有沒有打錯字，大小寫不影響。AI 沒有回應的其他原因，見<a href="ai-setup.html#trouble">排除問題</a>。</p></details><details class="teacher-more"><summary>Python Lab 不能執行</summary><p>第一次執行要連網下載 Python。確認網路後，重新整理再試。</p></details></div>
+                    <h4>連線</h4>
+                    <div class="teacher-stack"><details class="teacher-more"><summary>Python Lab 不能執行</summary><p>第一次執行要連網下載 Python。確認網路後，重新整理再試。</p></details></div>
                 </div>
             </section>
         </section>
 
         <section id="more" class="teacher-panel" aria-label="設定與下載">
-            <section id="ai-setup" class="teacher-card" aria-labelledby="ai-setup-title">
-                <h2 id="ai-setup-title">AI 判讀（選用）</h2>
-                <p>讓 Claude 判讀學生的離堂說明，亂寫不會直接通過。沒有設定時不影響上課。</p>
-                <p>試了 3 次仍沒通過，或 AI 連不上時，學生可以先往下做，答案會標示「待老師確認」，由老師看過。</p>
+            <section id="site-guide" class="teacher-card" aria-labelledby="site-guide-title">
+                <h2 id="site-guide-title">使用說明</h2>
+                <p>要推薦給其他老師，或向學生、家長說明時，從這裡看。網站不會收到學生的作答，也不使用 AI。</p>
                 <ul class="teacher-prep__links">
-                    <li><a href="ai-setup.html#claude">Claude API 設定</a></li>
-                    <li><a href="ai-setup.html#gemini">Gemini 免費版與付費版設定</a></li>
-                    <li><a href="ai-setup.html#trouble">排除問題</a></li>
-                    <li><a href="ai-setup.html#privacy">給學生與家長的說明</a></li>
+                    <li><a href="guide.html#browser">建議的瀏覽器</a></li>
+                    <li><a href="guide.html#privacy">隱私說明</a></li>
+                    <li><a href="guide.html#ai">使用 AI 工具的提醒</a></li>
+                    <li><a href="guide.html#license">授權</a></li>
+                    <li><a href="guide.html#report">問題回報</a></li>
                 </ul>
             </section>
             <section class="teacher-card" aria-labelledby="scratch-files-title">

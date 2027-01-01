@@ -197,7 +197,7 @@
         <details class="lesson-book__progress"><summary>闖關地圖 <span class="lesson-book__energy" data-book-energy></span></summary></details>
         <p class="lesson-book__toast" data-book-toast role="status"></p>
       </header>
-      <div class="lesson-book__viewport" role="region" aria-label="教材內頁">
+      <div class="lesson-book__viewport" role="main" aria-label="教材內頁">
         <div class="lesson-book__surface"></div><div data-book-spacer aria-hidden="true"></div>
       </div>
       <button type="button" class="lesson-book__below" data-book-more-below hidden>下面還有內容 <span aria-hidden="true">↓</span></button>
@@ -253,6 +253,7 @@
       .forEach(element => content.append(element));
     document.body.append(book);
     document.body.classList.add('lesson-book-active');
+    content.querySelector('[data-lesson-main]')?.removeAttribute('role'); // 教材內頁才是主要內容，一頁只留一個。
 
     const indivisible = '[data-book-unit], .block-program, #learning-guide-heading, h1, h2, h3, h4, h5, p, label, button, summary, svg, img, video, iframe, canvas, pre, li:not(.block-program__c), tr';
     const panels = '.lesson-route, .learning-guide__card, .learning-guide__item, .lesson-preview, .lesson-question, .lesson-next-case, .lesson-route__response, .lesson-route__requirements, .curriculum-lab__card, .curriculum-lab__result, .adaptive-practice__card, .sim-window, article, section, details, fieldset, form, table, [class*="rounded"][class*="border"]';
@@ -424,7 +425,11 @@
       opened.open = false;
       opened.querySelector('summary').focus();
     });
-    content.addEventListener('focusin', event => reveal(event.target));
+    // 用鍵盤移過去時，把那一頁翻出來。用滑鼠或手指按下時不能翻：按鈕在放開前移走，這一下就按不到了。
+    let pressing = false;
+    content.addEventListener('pointerdown', () => { pressing = true; }, true);
+    for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { pressing = false; }, true);
+    content.addEventListener('focusin', event => { if (!pressing) reveal(event.target); });
     content.addEventListener('lessonbookreveal', event => {
       // A result may have been inserted below the last measured page boundary.
       measure(false);
@@ -867,7 +872,7 @@
     const completion = document.createElement('section');
     completion.className = 'lesson-route lesson-route--completion';
     completion.setAttribute('aria-label', '完成這一步');
-    const main = document.querySelector('main');
+    const main = document.querySelector('[data-lesson-main]');
     main.classList.add('lesson-activity');
     if (window.BlockProgram) {
       for (const [id, task] of Object.entries(programs)) {
@@ -990,7 +995,7 @@
       return null;
     }
 
-    // 作答的順序：填空 → 檢查 → 自己的說明 → 通行碼 → 請 AI 看 → 複製 → 繳交確認。
+    // 作答的順序：填空 → 檢查 → 把說明排完整 → 檢查說明 → 複製 → 繳交確認。
     function nextAnswer() {
       const find = selector => { const target = completion.querySelector(selector); return usable(target) ? target : null; };
       if (steps[current].fill && !fillPassed()) {
@@ -999,9 +1004,11 @@
         return at >= 0 ? goTo(blanks[at], `${blanks[at].hasAttribute('aria-invalid') ? '修改' : '填寫'}第 ${at + 1} 格`) : press(find('[data-action="check-fill"]'));
       }
       if (!reviewed()) {
-        const later = find('[data-action="ai-later"]'), review = find('[data-action="ai-review"]'), code = find('[data-ai-code]');
-        if (review && code && !code.value.trim()) return goTo(code, '輸入班級通行碼');
-        return review ? press(review) : goTo(completion.querySelector('[data-ai-answer]'), later ? '改寫自己的說明' : '寫自己的說明');
+        const check = find('[data-action="explain-check"]'), cards = [...completion.querySelectorAll('[data-explain-card]')];
+        if (check) return press(check);
+        const placed = cards.filter(card => card.getAttribute('aria-pressed') === 'true');
+        return placed.length === 3 ? goTo(completion.querySelector('[data-explain-slot]'), '換掉句子')
+          : goTo(cards.find(card => usable(card) && !placed.includes(card)), `選第 ${placed.length + 1} 句`);
       }
       const copy = find('[data-action="copy-fill"]'), submission = find('[data-check]:not(:checked)');
       if (submission && copy && !copiedAnswer) return press(copy);
@@ -1036,9 +1043,9 @@
     for (const type of ['input', 'change', 'click']) book?.content.addEventListener(type, () => setTimeout(updateTaskAction));
 
     // 填空題要按「檢查答案」通過；沒有填空設定的題目才看文字。
-    // 有開放 AI 判讀時，離堂題還要用自己的話說明，並由 AI 看過。
-    const reviewPage = () => window.AiReview?.active(steps[current].aiReview) ? steps[current].aiReview : ''; // review 是回看時要做的動作，不能同名
-    const reviewed = () => !reviewPage() || window.AiReview.settled(fills[current]?.review);
+    // 離堂題填完空格，還要把原因排成一段說明。
+    const reviewPage = () => window.ExplainTask?.has(steps[current].explain) ? steps[current].explain : ''; // review 是回看時要做的動作，不能同名
+    const reviewed = () => !reviewPage() || window.ExplainTask.settled(fills[current]?.review);
     const fillPassed = () => Boolean(fills[current]?.passed);
     const responded = () => steps[current].fill ? fillPassed() && reviewed()
       : new Set(answer.toLowerCase().match(/[\p{L}\p{N}]/gu)).size >= 4;
@@ -1064,7 +1071,7 @@
     // 複製與回看用的完整答案：填好的句子，加上學生自己的說明。
     function recordFill() {
       const review = fills[current]?.review;
-      answer = fillPassed() ? [fillSentence(), reviewPage() && window.AiReview.settled(review) ? window.AiReview.describe(review) : ''].filter(Boolean).join('\n') : '';
+      answer = fillPassed() ? [fillSentence(), reviewPage() && window.ExplainTask.settled(review) ? window.ExplainTask.describe(reviewPage(), window.ExplainTask.restore(review)) : ''].filter(Boolean).join('\n') : '';
       if (answer) answers[current] = answer; else delete answers[current];
     }
     function syncSubmission() {
@@ -1077,13 +1084,13 @@
       if (copy) copy.disabled = !ready;
     }
     function mountReview() {
-      const root = completion.querySelector('[data-lesson-ai]');
+      const root = completion.querySelector('[data-lesson-explain]');
       if (!root) return;
       const index = current;
-      window.AiReview.mount(root, {
-        page: reviewPage(), state: window.AiReview.restore(fills[index]?.review), sentence: fillSentence,
+      window.ExplainTask.mount(root, {
+        key: reviewPage(), state: window.ExplainTask.restore(fills[index]?.review),
         change(review) {
-          // AI 回覆時學生可能已經換到別的步驟。
+          // 檢查完成時，學生可能已經換到別的步驟。
           if (current !== index || !root.isConnected) return;
           fills[index] = { ...fills[index], review };
           recordFill();
@@ -1123,7 +1130,7 @@
       const feedback = completion.querySelector('[data-fill-feedback]');
       feedback.textContent = message;
       feedback.toggleAttribute('data-ready', passed);
-      const review = completion.querySelector('[data-lesson-ai]');
+      const review = completion.querySelector('[data-lesson-explain]');
       if (review) review.hidden = !passed;
       syncSubmission();
     }
@@ -1392,7 +1399,7 @@
         const status = { done: '已完成', unrecorded: '第一節未儲存在本站', skipped: '已略過', locked: '尚未開啟', current: '目前進度' }[state];
         const label = demo && state === 'locked' && index !== destination ? '教師示範，可直接開啟' : status;
         const enabled = !flowReview && (index === destination ? finished : demo || state === 'done' || state === 'current');
-        return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${!flowReview && index === displayed ? 'aria-current="step"' : ''} aria-label="${endpoint ? `${endpoint}，` : ''}${step.stageName ? `${step.stageName}階段，` : ''}${escapeHtml(title)}${optional ? '（選做）' : ''}，${label}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button>${opensStage ? `<span class="lesson-route__stage" aria-hidden="true">${stageLabel(step)}</span>` : ''}</li>`;
+        return `<li class="is-${state}${endpoint ? ' is-endpoint' : ''}"><button type="button" data-node="${index}" ${enabled ? '' : 'disabled'} ${!flowReview && index === displayed ? 'aria-current="step"' : ''} aria-label="${mark} ${escapeHtml(endpoint || title)}${optional ? '選做' : ''}，${step.stageName ? `${step.stageName}階段，` : ''}${label}"><span class="lesson-route__dot" aria-hidden="true">${mark}</span><span class="lesson-route__node-label" aria-hidden="true">${escapeHtml(endpoint || title)}${optional ? '<small>選做</small>' : ''}</span></button>${opensStage ? `<span class="lesson-route__stage" aria-hidden="true">${stageLabel(step)}</span>` : ''}</li>`;
       }).join('');
       const [earned, total] = energyCount();
       book?.setEnergy([earned, total]);
@@ -1506,7 +1513,7 @@
             ${step.answerFormat ? `<p id="lesson-route-answer-format"><strong>寫法提示</strong> ${escapeHtml(step.answerFormat)}</p>` : ''}
             <textarea id="lesson-route-response" data-response rows="3" maxlength="300" ${step.answerFormat ? 'aria-describedby="lesson-route-answer-format" ' : ''}placeholder="在這裡回答上方題目">${escapeHtml(answer)}</textarea>`}
           </div>
-          ${reviewPage() ? `<section class="lesson-route__response lesson-ai" data-lesson-ai data-book-unit ${fillPassed() ? '' : 'hidden'}>${window.AiReview.markup(reviewPage(), window.AiReview.restore(fills[current]?.review))}</section>` : ''}` : ''}
+          ${reviewPage() ? `<section class="lesson-route__response lesson-explain" aria-label="把說明排完整" data-lesson-explain data-book-unit ${fillPassed() ? '' : 'hidden'}>${window.ExplainTask.markup(reviewPage(), window.ExplainTask.restore(fills[current]?.review))}</section>` : ''}` : ''}
           ${step.submission && step.fill ? `<div class="lesson-fill__actions" data-book-unit><button type="button" data-action="copy-fill" ${responded() ? '' : 'disabled'}>複製這段答案</button><span data-copy-status role="status">完成說明後，複製答案貼到班級平台。</span></div>` : ''}
           ${step.submission ? `<label class="lesson-route__submit"><input type="checkbox" data-check="0" ${ticked[0] && responded() ? 'checked' : ''} ${step.fill && !responded() && !demo ? 'disabled' : ''}> 已到班級平台繳交</label>` : ''}
           <p class="lesson-route__msg" role="status"></p>
@@ -1622,8 +1629,8 @@
       if (!continuesPart && step.response) criteria.push(steps[current].fill
         ? { label: '填好每一格，按「檢查答案」並通過', done: fillPassed(), hint: '把句子的空格填好，再按「檢查答案」。' }
         : { label: '在題目下方填寫回答', done: hasResponse, hint: '請先在本步的回答欄完成題目。' });
-      if (!continuesPart && step.response && reviewPage()) criteria.push({ label: '用自己的話說明，並請 AI 看過', done: reviewed(),
-        hint: '寫一句自己的說明，三項條件都打勾後按「請 AI 看看」。' });
+      if (!continuesPart && step.response && reviewPage()) criteria.push({ label: '把說明排完整，按「檢查說明」並通過', done: reviewed(),
+        hint: '從 6 句裡選 3 句，照「因為、所以、例如」排好，再按「檢查說明」。' });
       if (boxes.length) criteria.push({ label: '到班級平台繳交後，勾選繳交確認', done: boxes.every(box => box.checked),
         hint: '按「複製這段答案」，貼到班級平台繳交，再勾選「已到班級平台繳交」。' });
       const firstPending = criteria.findIndex(item => !item.done);
@@ -1789,7 +1796,7 @@
         const saved = route.fills?.[step.index];
         if (step.fill && saved && typeof saved === 'object') {
           const values = Object.fromEntries(blanksOf(step.fill).map(({ id }) => [id, String(saved.values?.[id] ?? '').slice(0, 20)]));
-          fills[step.index] = { values, passed: saved.passed === true, ...(saved.review ? { review: window.AiReview?.restore(saved.review) } : {}) };
+          fills[step.index] = { values, passed: saved.passed === true, ...(saved.review ? { review: window.ExplainTask?.restore(saved.review) } : {}) };
         }
       }
       if (Array.isArray(route.skipped)) {

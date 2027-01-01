@@ -87,7 +87,7 @@
                 const col = robot.col + dc;
                 const from = this.height(robot.row, robot.col);
                 const to = this.height(row, col);
-                // Code Hour: blocked commands leave the robot in place and execution continues.
+                // Blocked commands leave the robot in place and execution continues.
                 const movable = to !== null && (command === 'forward' ? to === from : to < from || to === from + 1);
                 if (movable) Object.assign(robot, { row, col });
                 else {
