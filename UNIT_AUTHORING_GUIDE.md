@@ -124,7 +124,7 @@
 <img src="imgs/example.png" alt="範例操作畫面">
 ```
 
-單元導覽以 `data-course-direction` 標記 `previous`、`next` 或 `outline`，供單元導覽使用。簡報若要直達互動活動，可用 `?route=all#區塊ID` 展開示範。請使用站內相對連結。相對路徑可以讓教材同時適用於 GitHub Pages、本機資料夾與日後的其他部署位置。
+單元導覽以 `data-course-direction` 標記 `previous`、`next` 或 `outline`，供單元導覽使用。其他文件若要直達互動活動，可用 `?route=all#區塊ID` 展開示範。請使用站內相對連結。相對路徑可以讓教材同時適用於 GitHub Pages、本機資料夾與日後的其他部署位置。
 
 新圖片請放入 `imgs/` 下有意義的子資料夾，檔名採用英文小寫與連字號，例如 `imgs/grade-7/loop-polygon-example.png`。圖片需要提供能說明畫面的 `alt` 文字。
 

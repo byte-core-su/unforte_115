@@ -80,7 +80,7 @@ function inspectMaterials({ root = path.resolve(__dirname, '..'), registry = mat
       const check = (condition, message) => { if (!condition) errors.push(`${key}：${message}`); };
       const warn = (code, message) => warnings.push({ key, code, message });
       try {
-        const { grade, lesson, overview, animation, scratch, lessonPlan, record, presentation } = material;
+        const { grade, lesson, overview, animation, scratch, lessonPlan, record } = material;
         const archive = scenario.grades[grade].archive;
         check(page === `1150${grade}0${lesson}.html`, '年級與課號不符');
         const html = readText(page);
@@ -149,13 +149,6 @@ function inspectMaterials({ root = path.resolve(__dirname, '..'), registry = mat
         check(source.split(/\r?\n/).some(line => line.startsWith(`### 第 ${lesson} 課`)), '教案 Markdown 缺少指定單元');
         check(hasId(planHtml, planId) && hasId(planHtml, lessonPlan.assessmentId), 'HTML 教案缺少本課或評量區塊');
         check(readText(record.source).includes(`<!-- assessment:${unit.id} -->`) && hasId(readText(recordFile), unit.id), '學習紀錄表缺少本課區塊');
-
-        const deck = readText(presentation.file);
-        for (const { fragment, kind, text } of presentation.references) {
-          const marker = deck.indexOf(`id="${fragment}"`);
-          const boundary = deck.indexOf(kind === 'slide' ? '</section>' : '</table>', marker);
-          check(marker !== -1 && boundary > marker && deck.slice(marker, boundary).includes(text), `簡報位置 #${fragment} 未包含「${text}」`);
-        }
         checked.push({ key, archive, entry: scratch.entry, assets, demo: scratch.demo?.file });
       } catch (error) { errors.push(`${key}：${error.message}`); }
     }

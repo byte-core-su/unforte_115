@@ -77,7 +77,7 @@
 對象：【國中七、八年級】
 角色：【海洋觀測站的程式設計團隊】
 視覺：【藍綠、明亮、易閱讀；圖卡搭配少量任務動畫】
-範圍：【首頁、分年級課程地圖、12 個積木程式模組、單元網頁、教案、學習紀錄、課綱對照、教學簡報及 網頁積木程式模擬器】
+範圍：【首頁、分年級課程地圖、12 個積木程式模組、單元網頁、教案、學習紀錄、課綱對照及 網頁積木程式模擬器】
 先讀 README.md、MODULES_GUIDE.md、COURSE_SCENARIOS_GUIDE.md、COURSE_MATERIALS_GUIDE.md。
 先整理「原本的情境 → 新情境 → 保留的程式概念」對照，再接續完成實作。
 保留 V-1、space 原設定、模組 ID、學習目標、操作邏輯、測試規則與評量規準；Python Lab、CodeGame 和歷史開發紀錄不在改編範圍。
@@ -247,7 +247,7 @@ Python 的十二個單元依序為輸出、變數與輸入、型態與運算、�
 ## 技術概況
 
 - 七、八年級共用情境設定 `course-scenarios.js`，預設為 `space`，課名與各課名稱和課程總覽相同。共用頁首、總覽、範例下載路徑、清單資料與部分專題用語可集中替換，不必改動教學規則。新增情境的步驟及仍需同步調整的教材見[課程情境切換指南](COURSE_SCENARIOS_GUIDE.md)。
-- 兩個第 6 課的網頁動畫、教案、學習紀錄和簡報位置列入 `course-materials.json`；可執行 `npm run check:materials`，詳細對照與待同步事項見[課程資源清單](COURSE_MATERIALS_GUIDE.md)。
+- 兩個第 6 課的網頁動畫、教案和學習紀錄位置列入 `course-materials.json`；可執行 `npm run check:materials`，詳細對照與待同步事項見[課程資源清單](COURSE_MATERIALS_GUIDE.md)。
 - 靜態 HTML、CSS、原生 JavaScript 為主
 - 12 課共用的 `lesson-tailwind.css`、`lucide-1.72.0.js`、`react-18.3.1.js` 和 `list-lesson.js` 由 `npm run build:lesson-assets` 產生，不從外部網站載入。改了課程頁的 Tailwind 樣式或 `list-lesson.jsx` 後要重新執行
 - `learning-guides.js` 顯示逐課目標與完成證據；`curriculum-labs.js` 提供課綱補強互動活動；進階挑戰由四個檔案組成：`practice-blocks.js`（執行積木）、`practice-bank-7.js` 與 `practice-bank-8.js`（各課程式與情境）、`practice-questions.js`（把程式變成六種題型）、`adaptive-practice.js`（關卡規則與畫面）

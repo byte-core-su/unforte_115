@@ -64,7 +64,7 @@ test('grade 7 custom blocks are something everyone tries but nobody is graded on
 test('the plans describe activities in the order students meet them', () => {
   assert.ok(at('1150706.html', '#curriculum-lab') < at('1150706.html', '#block-program'));
   const six = unit(7, 6);
-  assert.ok(six.indexOf('資料分析活動') < six.indexOf('一鍵啟動'), '七年級第 6 課先分析資料，再排程式');
+  assert.ok(six.indexOf('兩題資料分析') < six.indexOf('按綠旗就能執行'), '七年級第 6 課先分析資料，再排程式');
   // 呼叫順序的排列活動不在學生路線，教案要寫明只在教師示範出現。
   assert.equal(at('1150806.html', '#curriculum-lab'), -1);
   assert.match(unit(8, 6), /只在教師示範/);
@@ -180,4 +180,41 @@ test('programs are handed in while the copy button is still on screen', () => {
 test('the start buttons of both grades stay readable', () => {
   // 八年級的主色不能蓋到白底的「開始第二節」，不然會變成深色字配深色底。
   assert.match(read('site-theme.css'), /\.site-course--g8 \.learning-guide__start:not\(\.learning-guide__start--second\) \{ background/);
+});
+
+test('the teaching notes say when to fill in each part of the record sheet', () => {
+  // 紀錄表的每一格，上課稿都要有一步叫學生寫；這一步學生畫面上也要真的做得到。
+  const writing = {
+    'g7-01': ['積木大考驗', '資訊判斷'], 'g7-02': ['循序', '選擇', '重複', '三種合起來'], 'g7-03': ['試畫三角形', '五邊形和新圖形', '找出規律', '一支程式畫全部'],
+    'g7-04': ['畫自己的螺旋'], 'g7-05': ['猜總邊數', '做印章'], 'g7-06': ['再練一題', '測試三組'],
+    'g8-01': ['整理清單', '寫搜尋程式'], 'g8-02': ['播放歌曲', '錄音能不能用'], 'g8-03': ['加總模擬器'],
+    'g8-04': ['抽第一個人', '寫抽籤程式'], 'g8-05': ['換不換', '寫排序程式'], 'g8-06': ['誰做什麼事', '組裝和測試']
+  };
+  for (const [id, names] of Object.entries(writing)) {
+    const { steps } = JSON.parse(read(`teaching-notes/${id}.json`));
+    for (const name of names) {
+      const step = steps.find(item => item.name === name);
+      assert.ok(step, `${id} 找不到「${name}」`);
+      assert.match(step.do.join(''), /紀錄表|追蹤表|紀錄」<\/mark>，貼到作業/, `${id}「${name}」沒有叫學生寫紀錄`);
+    }
+  }
+  // 這兩處的數字只在網頁上用，紀錄表沒有對應的格子。
+  for (const [id, name] of [['g7-04', '猜第幾段'], ['g8-03', '一圈一圈跑']]) {
+    assert.match(JSON.parse(read(`teaching-notes/${id}.json`)).steps.find(item => item.name === name).do.join(''), /紙上/);
+  }
+});
+
+test('every lesson plan describes the warm-up and both periods of hands-on work', () => {
+  for (const grade of [7, 8]) {
+    const plan = read(`LESSON_PLAN_GRADE_${grade}.md`);
+    for (let lesson = 1; lesson <= 6; lesson++) {
+      const body = plan.split(`### 第 ${lesson} 課`)[1].split('\n### ')[0], name = `${grade} 年級第 ${lesson} 課`;
+      for (const label of ['目標', '引導活動', '實作與檢核', '課綱對應', '採證重點']) assert.ok(body.includes(`**${label}**：`), `${name}缺少「${label}」`);
+      assert.match(body.match(/\*\*實作與檢核\*\*：(.*)/)[1], /^第一節.*。第二節/, `${name}的「實作與檢核」要寫兩節各做什麼`);
+      // 教案和課綱對照列的代碼要一樣；教案另外說明「不列為」的代碼不算。
+      const codes = text => [...new Set([...text.replace(/；資 H-IV-4 不列為[^。；]*/, '').matchAll(/(資|運) ([A-Za-z]-IV-)(\d(?:／\d)*)/g)].flatMap(([, kind, stem, numbers]) => numbers.split('／').map(number => kind + stem + number)))].sort();
+      const row = read('CURRICULUM_ALIGNMENT.md').split('\n').find(line => line.includes(`](1150${grade}0${lesson}.html)`) && line.startsWith('| ['));
+      assert.deepEqual(codes(body.match(/\*\*課綱對應\*\*：(.*)/)[1]), codes(row.split('|').slice(2, 4).join('|')), name);
+    }
+  }
 });

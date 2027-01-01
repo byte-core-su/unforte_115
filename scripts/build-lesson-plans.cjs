@@ -214,11 +214,6 @@ ${steps}
 `);
 }
 
-const deckFile = 'presentations/20261110.html';
-const [seven, eight] = [7, 8].map(grade => periodsFor(gradeModules(grade)));
-const deckPeriods = seven === eight ? `建議各 ${seven} 節` : `建議七年級 ${seven} 節、八年級 ${eight} 節`;
-outputs.set(deckFile, read(deckFile).replace(/(<span data-course-periods>)[^<]*(<\/span>)/, `$1${deckPeriods}$2`));
-
 for (const grade of [7, 8]) for (let lesson = 0; lesson <= 6; lesson++) {
   const entry = `1150${grade}0${lesson}.html`;
   const source = lesson ? read(entry) : read(entry)
@@ -414,12 +409,11 @@ function planSteps(page, html) {
     return {
       id: `lesson-${number}`, name: escapeHtml(item.title.split(/[：:]/)[0]), group: '選一課', mark: number,
       title: `第 ${number} 課｜${escapeHtml(item.title)}`,
-      // 簡報和舊書籤的「單元教學安排」從第 1 課開始看。
+      // 舊書籤的「單元教學安排」從第 1 課開始看。
       body: `${number === '1' ? '<span id="section-3"></span>' : ''}<div class="plan-head"><p><strong>建議節數</strong> ${item.periods} 節</p>${planLinks(item)}</div>
 <div class="plan-flow">${pacing}${optional.length ? `<p><strong>選做活動</strong> ${optional.join('、')}</p>` : ''}</div>
 <div class="plan-columns"><div>${teach}${more}</div>
-<div><div class="plan-item">${assessment(item).replace('<p>', '<p class="plan-item__title">')}</div>${review}</div></div>${item.activity ? `
-<details class="teacher-more" open><summary>網頁活動說明與提問</summary><p><strong>網頁示範</strong> ${escapeHtml(item.activity.preview)}</p>\n<p><strong>積木程式實作</strong> ${escapeHtml(item.activity.practice)}</p>\n${activityQuestions(item.activity)}</details>` : ''}`
+<div><div class="plan-item">${assessment(item).replace('<p>', '<p class="plan-item__title">')}</div>${review}</div></div>`
     };
   });
   // 評量方式：說明一頁，四級規準表一頁。
@@ -604,7 +598,7 @@ ${page.kind === 'records' || item ? '<p id="copy-status" class="copy-status" rol
 }
 
 for (const [file, content] of outputs) {
-  if (courseOnly && /^(pythonlab|codegame|presentations)\//.test(file)) continue;
+  if (courseOnly && /^(pythonlab|codegame)\//.test(file)) continue;
   if (fs.existsSync(path.join(root, file)) && read(file) === content) continue;
   if (check) {
     console.error(`${file} 尚未同步。請執行 npm run build:lesson-plans。`);

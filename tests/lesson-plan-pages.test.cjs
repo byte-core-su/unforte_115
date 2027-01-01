@@ -134,11 +134,7 @@ for (const grade of [7, 8]) {
       assert.ok(preview && practice, `${id}: the lesson plan and the student route share their instructions`);
       assert.equal(practice.link, undefined, `${id}: the record template stays in teacher prep`);
       for (const question of Object.values(module.activity.questions)) {
-        assert.ok(planSection.includes(CourseScenarios.escapeHtml(CourseScenarios.plainPrompt(question))));
         assert.ok(recordSection.includes(CourseScenarios.formatPrompt(question)));
-      }
-      for (const instruction of [module.activity.preview, module.activity.practice]) {
-        assert.ok(planSection.includes(CourseScenarios.escapeHtml(instruction)));
       }
     }
     assert.deepEqual(Array.from(exit.evidence), module.evidence);

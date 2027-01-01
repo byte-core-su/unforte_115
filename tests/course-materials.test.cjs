@@ -23,13 +23,11 @@ test('a missing nested Scratch entry or an invalid ZIP fails validation', () => 
   assert.throws(() => openZip(Buffer.alloc(8)), /找不到 ZIP 中央目錄/);
 });
 
-test('missing animation or presentation locations are reported, not silently skipped', () => {
+test('missing animation locations are reported, not silently skipped', () => {
   const broken = { space: { '1150806.html': structuredClone(registry.space['1150806.html']) } };
   broken.space['1150806.html'].animation.hostIds.push('missing-animation');
-  broken.space['1150806.html'].presentation.references[0].fragment = 'missing-slide';
   const { errors } = inspectMaterials({ registry: broken });
   assert.ok(errors.some(error => error.includes('#missing-animation')));
-  assert.ok(errors.some(error => error.includes('#missing-slide')));
 });
 
 test('a changed costume sequence is detected in both Scratch versions', () => {

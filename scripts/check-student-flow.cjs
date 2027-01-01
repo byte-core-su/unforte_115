@@ -83,6 +83,10 @@ function sameWords(lesson, { shown, pressed }) {
   const buttons = [...note.matchAll(/<mark>「([^」]+)」<\/mark>/g)].map(([, name]) => name).filter(name => !onOverview.includes(name));
   assert.deepEqual([...new Set(buttons)].filter(name => !names.some(text => text.includes(plain(name)))), [], '上課稿提到的按鈕，學生走完全課都沒看到');
   if (phone) for (const name of phoneTabs) assert.ok(names.includes(name), `教師檔案說手機有「${name}」，學生畫面找不到`);
+  // 教案「實作與檢核」引號裡的名稱，學生也要在畫面上看得到；「全部展開」只有教師示範才有。
+  const plan = fs.readFileSync(path.join(root, `LESSON_PLAN_GRADE_${lesson[4]}.md`), 'utf8').split(`### 第 ${lesson[6]} 課`)[1].split('\n### ')[0];
+  const practice = plan.match(/\*\*實作與檢核\*\*：(.*)/)[1];
+  assert.deepEqual([...practice.matchAll(/「([^」]+)」/g)].map(([, name]) => name).filter(name => name !== '全部展開' && !screen.includes(plain(name))), [], '教案提到的名稱，學生走完全課都沒看到');
   for (const word of vocabulary[lesson]) {
     assert.ok(note.includes(word), `上課稿沒有用到學生畫面的名詞「${word}」`);
     assert.ok(screen.includes(plain(word)), `學生畫面找不到「${word}」`);
@@ -282,6 +286,13 @@ async function answerReview({ page, server, lesson, tools: { wait } }) {
     assert.equal(await write(careless), true, `離堂說明「${careless}」不應該可以送出`);
   assert.equal(server.calls.length, before, '亂寫的內容不能用掉 AI 額度');
   assert.equal(await write(good[`${lesson}.html`][0]), false, '正確的說明被擋下來');
+  // AI 忙碌時不能卡住學生：馬上出現可以先往下做的按鈕。
+  if (lesson === '1150701') {
+    await page.route(endpoint, route => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":false,"reason":"busy","message":"AI 現在很忙。"}' }), { times: 1 });
+    await page.evaluate(() => document.querySelector('[data-action="ai-review"]').click());
+    await page.waitForSelector('[data-action="ai-later"]:not([hidden])');
+    assert.equal((await page.innerText('[data-action="ai-later"]')).trim(), '先往下做，交給老師看');
+  }
   await page.evaluate(() => document.querySelector('[data-action="ai-review"]').click());
   await page.waitForSelector('[data-ai-feedback][data-ready]');
   await wait(150);
@@ -434,6 +445,13 @@ async function wholeLesson(browser, tools, lesson) {
   } catch (error) { await capture(walk.page, lesson, error); throw error; } finally { await walk.context.close(); }
 }
 
+// 教師備課寫「按某某」，畫面上的按鈕就要一字不差。
+async function pressNamed(page, selector, name) {
+  const item = page.locator(selector).filter({ visible: true }).first();
+  assert.equal((await item.innerText()).trim(), name, '教師備課寫的按鈕，和畫面不同');
+  await item.click();
+}
+
 // 先上第二節，回頭補第一節；再把紀錄搬到另一臺乾淨的電腦，最後換人使用。
 async function secondFirstThenMove(browser, tools) {
   const lesson = '1150704', walk = await openLesson(browser, tools, lesson);
@@ -444,6 +462,7 @@ async function secondFirstThenMove(browser, tools) {
     assert.ok(second.startAt > 1, '沒有從第二節開始');
     assert.equal(await walk.page.evaluate(() => Boolean(document.querySelector('[data-action="open-proof"][data-proof="course"]'))), false, '只上第二節就拿到全課的證明');
     walk.built.clear();
+    assert.equal(await walk.tools.text('[data-action="makeup-first"]'), '補做第一節');
     await walk.tools.click('[data-action="makeup-first"]');
     await walk.tools.wait(500);
     if (await walk.tools.has('[data-lesson-start]')) await startLesson(walk);
@@ -453,7 +472,9 @@ async function secondFirstThenMove(browser, tools) {
 
     const overview = `${tools.origin}1150700.html`, file = path.join(folder, 'progress.json');
     await walk.page.goto(overview);
-    await walk.page.click('[data-progress-download]');
+    assert.equal((await walk.page.innerText('#progress-file-title')).trim(), '我的闖關紀錄');
+    assert.match(await walk.page.innerText('label:has([data-progress-upload])'), /^讀回進度檔/);
+    await pressNamed(walk.page, '[data-progress-download]', '下載進度檔');
     assert.equal(await walk.page.inputValue('[data-student="name"]'), student.name, '完成證明填過的姓名沒有帶到進度檔');
     const [saved] = await Promise.all([walk.page.waitForEvent('download'), walk.page.click('.progress-dialog button[value="ok"]')]);
     await saved.saveAs(file);
@@ -468,7 +489,7 @@ async function secondFirstThenMove(browser, tools) {
     assert.equal((await stateOf(page)).finished, true, '讀回進度檔後，這一課沒有顯示完成');
 
     await page.goto(overview);
-    await page.click('[data-progress-switch]');
+    await pressNamed(page, '[data-progress-switch]', '換人使用');
     await page.click('.progress-dialog button[value="ok"]');
     assert.equal(await page.isVisible('.progress-dialog'), true, '沒有確認就清除了上一位的紀錄');
     await page.check('[data-saved]');
@@ -501,6 +522,7 @@ async function nextStudent(browser, tools) {
     await page.mouse.click(5, 5);
     await page.waitForSelector('.progress-dialog');
     assert.match(await open(page).innerText(), new RegExp(student.name), '沒有說明是誰的紀錄');
+    assert.match(await open(page).innerText(), /^這是你的紀錄嗎？/);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
@@ -516,13 +538,13 @@ async function nextStudent(browser, tools) {
       await page.waitForSelector('.progress-dialog', { timeout: 5000 }).catch(() => assert.fail(`${url} 沒有先確認是誰的紀錄`));
       if (url !== lesson) { await page.close(); continue; }
       // 不是我 → 沒勾選不能清除 → 先幫上一位存檔 → 清除，從空白開始。
-      await page.click('.progress-dialog [data-cancel]');
+      await pressNamed(page, '.progress-dialog [data-cancel]', '不是我，換我使用');
       await page.waitForSelector('[data-rescue]');
       await page.click('.progress-dialog [data-cancel]');
       await page.waitForFunction(() => /這是你的紀錄嗎/.test(document.querySelector('.progress-dialog')?.textContent));
       await page.click('.progress-dialog [data-cancel]');
       await page.waitForSelector('[data-rescue]');
-      const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-rescue]')]);
+      const [file] = await Promise.all([page.waitForEvent('download'), pressNamed(page, '[data-rescue]', '先下載上一位的紀錄')]);
       assert.match(file.suggestedFilename(), /^unforte-progress-/);
       await Promise.all([page.waitForNavigation(), page.click('.progress-dialog button[value="ok"]')]);
       await page.waitForTimeout(700);

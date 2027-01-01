@@ -23,14 +23,7 @@
         "source": "LESSON_PLAN_GRADE_7.md",
         "assessmentId": "section-4"
       },
-      "record": { "source": "STUDENT_RECORDS.md" },
-      "presentation": {
-        "file": "presentations/20261110.html",
-        "references": [
-          { "fragment": "title-4", "kind": "slide", "text": "防禦網專題" },
-          { "fragment": "ratio-grade7", "kind": "table", "text": "6 防禦網專題" }
-        ]
-      }
+      "record": { "source": "STUDENT_RECORDS.md" }
     },
     "1150806.html": {
       "grade": 8,
@@ -57,14 +50,7 @@
         "source": "LESSON_PLAN_GRADE_8.md",
         "assessmentId": "section-4"
       },
-      "record": { "source": "STUDENT_RECORDS.md" },
-      "presentation": {
-        "file": "presentations/20261110.html",
-        "references": [
-          { "fragment": "title-5", "kind": "slide", "text": "對決專題" },
-          { "fragment": "ratio-grade8", "kind": "table", "text": "6 對決專題" }
-        ]
-      }
+      "record": { "source": "STUDENT_RECORDS.md" }
     }
   }
 }
