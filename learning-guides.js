@@ -169,7 +169,7 @@
     },
     '1150804.html': {
       grade: '八年級｜第 4 課',
-      missionGoal: '替先遣隊抽出四名不同的隊員。每輪抽到的座號都要從候選清單移除。',
+      missionGoal: '從全班抽出四位不同的同學。每輪抽到的座號都要從候選清單移除。',
       action: '先用網頁模擬器試抽，再在積木程式模擬器組裝出抽籤程式。',
       exit: '記錄一次抽取前後兩個清單，指出候選數量與已選數量各變多少，以及避免重複的原因。'
     },
@@ -233,7 +233,7 @@
       </div>
       <div class="learning-guide__links">
         <a href="${escapeHtml(guide.overview || `1150${planGrade}00.html`)}" data-course-direction="outline">回到課程總覽</a>
-        <details class="learning-guide__story"><summary>課程情境</summary></details>
+        <details class="learning-guide__story"><summary>課程介紹</summary></details>
       </div>
     </div>
   `;

@@ -47,14 +47,58 @@ async function openContext(browser, useAssets) {
   return { context, server };
 }
 
+// 教師端要用學生看得到的名詞。上課稿黃色標出的按鈕自動核對；沒有標色的名詞列在這裡。
+const vocabulary = {
+  '1150701': ['事件', '動作', '控制', '外觀'], '1150702': ['循序', '選擇', '重複', '輸入', '處理', '輸出'],
+  '1150703': ['總轉角', '每次轉角', '公式'], '1150704': ['長度起始值', '每段增加'], '1150705': ['邊數', '圖形數', '換色'],
+  '1150706': ['消耗量', '自訂重測', '圖形數', '筆跡寬度'], '1150801': ['清單操作', '位置'], '1150802': ['索引', '第幾個音'],
+  '1150803': ['序號', '累加值', '編號', '艙房能源', '總能源', '總和'], '1150804': ['候選清單', '已選清單', '座號', '項次'],
+  '1150805': ['相鄰', '交換'], '1150806': ['建立裝備庫', '洗牌', '分配裝備', '逐項對決']
+};
+// 教師檔案提到、只有手機才有的兩頁。
+const phoneTabs = ['排積木', '看結果'];
+// 這些按鈕在課程總覽，不在單元頁。
+const onOverview = ['下載進度檔', '讀回進度檔'];
+const plain = text => text.replace(/<[^>]+>/g, '').replace(/[\s「」]/g, '');
+
+// 記下這一頁真的顯示過的文字；看不見的不算。
+function watchScreen() {
+  const seen = new Set();
+  setInterval(() => {
+    if (!document.body) return;
+    const shown = [document.body.innerText, ...[...document.querySelectorAll('text, option')].filter(item => (item.closest('select') || item).getClientRects().length).map(item => item.textContent)];
+    const fresh = shown.join('\n').split('\n').map(line => line.trim()).filter(line => line && !seen.has(line));
+    for (const line of fresh) seen.add(line);
+    if (fresh.length) console.debug('@@seen' + fresh.join('\n'));
+    for (const item of document.querySelectorAll('button, a, summary, label')) {
+      const name = item.getClientRects().length ? (item.innerText ?? item.textContent).trim() : '';
+      if (name && !seen.has('#' + name)) { seen.add('#' + name); console.debug('@@press' + name); }
+    }
+  }, 200);
+}
+
+// 按鈕上寫的字要和上課稿一樣；說明文字提到它不算。按鈕可以多寫秒數、筆數或步驟名稱。
+function sameWords(lesson, { shown, pressed }) {
+  const note = fs.readFileSync(path.join(root, 'teaching-notes', `g${lesson[4]}-0${lesson[6]}.json`), 'utf8'), screen = plain(shown.join('\n')), names = pressed.map(plain);
+  const buttons = [...note.matchAll(/<mark>「([^」]+)」<\/mark>/g)].map(([, name]) => name).filter(name => !onOverview.includes(name));
+  assert.deepEqual([...new Set(buttons)].filter(name => !names.some(text => text.includes(plain(name)))), [], '上課稿提到的按鈕，學生走完全課都沒看到');
+  if (phone) for (const name of phoneTabs) assert.ok(names.includes(name), `教師檔案說手機有「${name}」，學生畫面找不到`);
+  for (const word of vocabulary[lesson]) {
+    assert.ok(note.includes(word), `上課稿沒有用到學生畫面的名詞「${word}」`);
+    assert.ok(screen.includes(plain(word)), `學生畫面找不到「${word}」`);
+  }
+}
+
 async function openPage(context, address) {
-  const page = await context.newPage(), errors = [];
+  const page = await context.newPage(), errors = [], shown = [], pressed = [];
+  page.on('console', message => { if (message.text().startsWith('@@seen')) shown.push(message.text().slice(6)); if (message.text().startsWith('@@press')) pressed.push(message.text().slice(7)); });
   page.setDefaultTimeout(8000);
   page.on('pageerror', error => errors.push(error.message));
   page.on('dialog', dialog => dialog.accept());
+  await page.addInitScript(watchScreen);
   await page.goto(address);
   await page.waitForTimeout(700);
-  return { page, errors };
+  return { page, errors, shown, pressed };
 }
 
 // 學生能用的操作：看不見、停用或還沒輪到的都不能按。
@@ -349,8 +393,8 @@ async function downloadProof({ page }, kind = 'course') {
 
 async function openLesson(browser, tools, lesson, watch = false) {
   const { context, server } = await openContext(browser, tools.useAssets);
-  const { page, errors } = await openPage(context, `${tools.origin}${lesson}.html`);
-  const walk = { context, server, page, errors, lesson, tools: toolsFor(page), builder: await createBuilder(page, phone), built: new Set() };
+  const { page, errors, shown, pressed } = await openPage(context, `${tools.origin}${lesson}.html`);
+  const walk = { context, server, page, errors, shown, pressed, lesson, tools: toolsFor(page), builder: await createBuilder(page, phone), built: new Set() };
   // 新學生：示範還沒看完就不能開始，後面的關卡也都沒開。
   const locked = await page.evaluate(() => ({
     start: document.querySelector('[data-lesson-start]').disabled, second: document.querySelector('[data-lesson-second]')?.disabled ?? true,
@@ -363,6 +407,8 @@ async function openLesson(browser, tools, lesson, watch = false) {
   if (watch) {
     await page.evaluate(() => { const play = document.querySelector('[data-preview-play]'); LessonRoute.showTask(play); play.click(); });
     await page.waitForFunction(() => !document.querySelector('[data-lesson-second]')?.disabled || !document.querySelector('[data-lesson-start]').disabled, null, { timeout: 120000 });
+    await page.evaluate(() => LessonRoute.showTask(document.querySelector('[data-lesson-start]')));
+    await page.waitForTimeout(500);
   } else {
     // 示範是固定長度的動畫，只有一課真的看完，其他課直接當成看過。
     await page.evaluate(() => localStorage.setItem(`unforte:lesson:v1:${location.pathname}`, JSON.stringify({ previewSeen: true })));
@@ -384,6 +430,7 @@ async function wholeLesson(browser, tools, lesson) {
     assert.equal(energy[0], energy[1], '走完全部步驟，能量卻沒有滿');
     await downloadProof(walk);
     clean(walk);
+    sameWords(lesson, walk);
   } catch (error) { await capture(walk.page, lesson, error); throw error; } finally { await walk.context.close(); }
 }
 
@@ -792,6 +839,7 @@ async function teacherPages(browser, tools) {
       await page.goto(`${tools.origin}${file}`);
       const total = await page.locator('.teacher-steps__map button').count();
       assert.ok(total >= 5, `${place}沒有分步驟`);
+      assert.equal(await page.evaluate(() => { const next = document.querySelector('[data-steps-next]'); return [...next.querySelectorAll('*')].every(item => getComputedStyle(item).color === getComputedStyle(next).color); }), true, `${place}的「下一步」按鈕有字和底色太接近`);
       for (let index = 0; index < total; index++) {
         assert.equal(await page.locator('.teacher-step:visible').count(), 1, `${place}一次出現好幾個步驟`);
         await fits(`${place}第 ${index + 1} 步`);

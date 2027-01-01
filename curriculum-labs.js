@@ -138,7 +138,7 @@
           <div id="g8-module-state" class="curriculum-lab__result" aria-live="polite"></div>
           <button type="button" id="g8-module-reset" class="curriculum-lab__secondary">重排呼叫順序</button>
         </div>
-        <p class="curriculum-lab__task">積木程式實作提示：建立${duel.modules.map(name => `「${escapeHtml(name)}」`).join('')}四個自訂積木，分別測試。改變${escapeHtml(duel.item)}數量，看看裝備不足時程式怎麼處理。</p>`
+        <p class="curriculum-lab__task">積木實作提示：四個自訂積木的名稱照積木實作畫面上寫的建立，分別測試。改變${escapeHtml(duel.item)}數量，看看裝備不足時程式怎麼處理。</p>`
     }
   };
 

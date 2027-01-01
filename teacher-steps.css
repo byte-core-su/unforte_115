@@ -93,7 +93,7 @@ html:has(> .teacher-page) { scroll-padding-bottom: 5.5rem; } /* 用 Tab 移動�
 .teacher-todo > li { display: grid; grid-template-columns: 2rem 1fr; gap: .1rem .7rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: .75rem; background: #f8fafd; line-height: 1.75; counter-increment: todo; }
 .teacher-todo > li::before { content: counter(todo); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #dbeafe; color: #1e3a8a; font-weight: 800; }
 .teacher-steps__bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: 1rem; padding: .7rem 0; background: #ecf3fb; }
-.teacher-steps__bar span { flex: none; color: var(--muted); font-weight: 700; }
+.teacher-steps__bar > span { flex: none; color: var(--muted); font-weight: 700; }
 .teacher-steps__bar .is-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .teacher-steps__bar button { min-height: 2.75rem; padding: .45rem 1.1rem; border: 1px solid #9db0c5; border-radius: .7rem; background: #fff; color: #1e3a5f; font: inherit; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .teacher-steps__bar button:disabled { opacity: .45; cursor: default; }

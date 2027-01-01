@@ -10,7 +10,7 @@ const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const prep = fs.readFileSync(path.join(root, 'teacher-resources.html'), 'utf8');
 const guides = fs.readFileSync(path.join(root, 'learning-guides.js'), 'utf8');
 const records = fs.readFileSync(path.join(root, 'STUDENT_RECORDS.md'), 'utf8');
-assert.match(records, /第 4 課｜不重複抽取\n<!-- assessment:g8-04 -->/);
+assert.match(records, /第 4 課｜不重複的隨機抽取\n<!-- assessment:g8-04 -->/);
 const recordIndex = fs.readFileSync(path.join(root, 'student-records.html'), 'utf8');
 assert.equal((recordIndex.match(/href="student-record-g[78]-0[1-6]\.html"/g) || []).length, 12);
 assert.doesNotMatch(recordIndex, /class="lesson-record" id=/);
@@ -116,7 +116,7 @@ for (const grade of [7, 8]) {
     assert.match(studentHeading, /<h1 id="learning-guide-title">[^<]+<\/h1>\s*<p>[^<]+<\/p>/);
     assert.doesNotMatch(section.innerHTML, /<h1/);
     if (id === 'g8-04') {
-      assert.match(studentHeading, /招募先遣隊（不重複的隨機抽取）[\s\S]*替先遣隊抽出四名不同的隊員/);
+      assert.match(studentHeading, /不重複的隨機抽取[\s\S]*從全班抽出四位不同的同學/);
     }
     assert.ok(planSection.includes(`href="${module.resources.records}"`), `${id}: plan links to its own record page`);
     assert.ok(planSection.includes(`${module.periods} 節`), `${id}: recommended periods remain in the plan`);

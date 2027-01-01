@@ -26,6 +26,31 @@ test('teacher documents do not describe behaviour the site no longer has', () =>
   for (const page of pages) assert.doesNotMatch(read(page), outdated, page);
 });
 
+test('teacher files and the demo view use the same course and lesson names as the students see', () => {
+  const { active } = require('../course-scenarios.js');
+  const oldNames = /星際防禦工程師|星際陣列指揮官|擴張型螺旋力場|終極曼陀羅陣|星際防禦網|基礎防禦單元|星艦資料庫|星際通訊|能源庫存分析|招募先遣隊|武器庫洗牌|星際爭霸戰|防禦系統工程師|首席指揮官/;
+  const numerals = { 7: '七', 8: '八' };
+  for (const grade of [7, 8]) {
+    const course = read(`1150${grade}00.html`).match(/<h1>([^<]+)<\/h1>/)[1];
+    assert.equal(active.grades[grade].name, course, '示範模式的課名');
+    assert.ok(plans[grade].startsWith(`# ${numerals[grade]}年級教案：${course}\n`), '教案的課名');
+    for (const file of ['CURRICULUM_ALIGNMENT.md', 'README.md']) assert.match(read(file), new RegExp(`^## ${numerals[grade]}年級(課程)?：${course}$`, 'm'), file);
+    for (let lesson = 1; lesson <= 6; lesson++) {
+      const { title } = require(`../modules/g${grade}-0${lesson}.json`);
+      // 示範模式的標題讀情境設定；和課名不同時，老師投影會看到另一個名字。
+      assert.equal(active.grades[grade].cards[lesson - 1].title, title, `${grade} 年級第 ${lesson} 課示範標題`);
+      assert.ok(plans[grade].includes(`### 第 ${lesson} 課｜${title}\n`), `${grade} 年級第 ${lesson} 課教案標題`);
+      assert.ok(plans[grade].includes(`(teaching-note-g${grade}-0${lesson}.html)`), '教案要能點到上課稿');
+      assert.ok(read('STUDENT_RECORDS.md').split(`## ${numerals[grade]}年級\n`)[1].includes(`### 第 ${lesson} 課｜${title}\n`), '紀錄表標題');
+      assert.ok(read('CURRICULUM_ALIGNMENT.md').includes(`[${lesson} ${title}](1150${grade}0${lesson}.html)`), '課綱對照標題');
+    }
+  }
+  // 2026/11/10 的分享簡報保留當時的名稱，並在備註說明。單元頁裡的活動素材（例如裝備、艙房能源）仍是現行內容，只核對上面的標題。
+  const skip = /^(AGENTS\.md|1150[78]0[1-6]\.html)$/;
+  for (const file of fs.readdirSync(root).filter(name => /\.(md|html|js|json)$/.test(name) && !skip.test(name))) assert.doesNotMatch(read(file), oldNames, file);
+  for (const folder of ['modules', 'teaching-notes']) for (const file of fs.readdirSync(path.join(root, folder))) assert.doesNotMatch(read(`${folder}/${file}`), oldNames, file);
+});
+
 test('grade 7 custom blocks are something everyone tries but nobody is graded on', () => {
   for (const lesson of [5, 6]) {
     // 系統的積木實作要求建立函式，教案就要寫明全班都做、但不列入達標。

@@ -7,7 +7,6 @@ campus.grades[7].briefing.title = '情境模擬任務：設計緩衝網';
 campus.grades[8].name = '校園資料實驗室';
 campus.grades[8].tagline = '用清單理解演算法';
 campus.grades[8].intro = '從圖書館借閱流程練習';
-campus.grades[8].introByLesson = {};
 campus.grades[8].briefing.title = '情境模擬任務：管理圖書館借閱清單';
 campus.grades[8].cards[0].title = '圖書館借閱清單';
 campus.grades[8].cards[5].title = '數字卡逐項比較';

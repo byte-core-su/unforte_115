@@ -52,7 +52,7 @@ test('statistics requires program evidence and optional modules stay optional', 
   assert.match(unit, /資 A-IV-2、資 P-IV-3/);
   assert.match(unit, /組裝能計算總和與平均的積木程式。三組測試都須通過/);
   const matrix = read('CURRICULUM_ALIGNMENT.md');
-  assert.match(matrix, /3 能源統計.*資 P-IV-3.*學生組裝的加總與平均程式/);
+  assert.match(matrix, /3 清單統計：總和與平均.*資 P-IV-3.*學生組裝的加總與平均程式/);
   const grade7 = read('LESSON_PLAN_GRADE_7.md');
   const extension = grade7.split('### 第 5 課')[1].split('### 第 6 課')[0];
   assert.match(extension, /資 P-IV-4、資 P-IV-5 為八年級內容，本課提前體驗，不列入七年級達標/);

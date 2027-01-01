@@ -827,6 +827,7 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
 @media (max-width: 700px) {
   .lesson-route--progress { --route-dot: 1.4rem; padding-inline: .35rem; }
   .lesson-route__nodes li:not(.is-endpoint) .lesson-route__node-label { display: none; }
+  .lesson-route__stage { white-space: normal; word-break: keep-all; }
 }
 
 .lesson-route__todo { margin: 0; }

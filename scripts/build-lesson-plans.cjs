@@ -39,7 +39,7 @@ const pages = [
     source: 'LESSON_PLAN_GRADE_7.md',
     course: '1150700.html',
     companion: 'lesson-plan-grade-8.html',
-    summary: '積木程式結構、迴圈、變數與防禦網專題'
+    summary: '積木程式結構、迴圈、變數與參數測試'
   },
   {
     kind: 'lesson-plan',
@@ -47,7 +47,7 @@ const pages = [
     source: 'LESSON_PLAN_GRADE_8.md',
     course: '1150800.html',
     companion: 'lesson-plan-grade-7.html',
-    summary: '清單資料追蹤、搜尋排序與模組化對決'
+    summary: '清單資料追蹤、搜尋排序與模組化專題'
   },
   {
     kind: 'records',
@@ -166,12 +166,15 @@ for (const item of modules.filter(item => hasNote(item.id))) {
                         <details class="note-ask note-fold" open><summary>問學生</summary><ul>${step.ask.map(line => `<li>${markOnly(line)}</li>`).join('')}</ul></details>` : ''}
                     </div>`;
     const [image, caption] = step.screen || [];
+    // 手機版面和電腦截圖不同：積木實作分兩頁，其他左右並排的改成上下排。
+    const onPhone = /-(blocks|functions)\.png$/.test(image) ? '排積木在「排積木」，測試資料和執行結果在「看結果」。'
+      : /[左右]邊/.test(caption) ? '左右會變成上下排，往下看或翻到下一頁。' : '';
     if (image && !fs.existsSync(path.join(root, 'imgs/teaching', image))) throw new Error(`找不到 imgs/teaching/${image}。`);
     return `                <section class="teacher-step teacher-card note-step" data-step="${escapeHtml(step.name)}" data-group="${escapeHtml(step.group)}">
                     <div class="note-step__head"><h2>${escapeHtml(step.title)}</h2>${step.minutes ? `<span class="note-step__time">${step.minutes} 分鐘</span>` : ''}</div>
                     <div class="note-step__body${image ? ' note-step__body--screen' : ''}">
                     ${text}${image ? `
-                    <details class="note-screen note-fold" open><summary>看學生的畫面</summary><figure><img src="imgs/teaching/${image}" width="1200" height="675" alt="學生畫面：${escapeHtml(step.title)}"><figcaption>學生的畫面。${escapeHtml(caption)}</figcaption></figure></details>` : ''}
+                    <details class="note-screen note-fold" open><summary>看學生的畫面</summary><figure><img src="imgs/teaching/${image}" width="1200" height="675" alt="學生畫面：${escapeHtml(step.title)}"><figcaption>學生的畫面。${escapeHtml(caption)}${onPhone ? `<br><strong>學生用手機：</strong>${onPhone}` : ''}</figcaption></figure></details>` : ''}
                     </div>${step.levels ? `
                     ${step.minutes ? `<div><h3>${escapeHtml(step.levels.title)}</h3><ul class="note-levels">${pairs(step.levels.items)}</ul></div>`
       : `<details class="teacher-more" open><summary>${escapeHtml(step.levels.title)}</summary><ul class="note-levels">${pairs(step.levels.items)}</ul></details>`}` : ''}${step.stuck ? `
