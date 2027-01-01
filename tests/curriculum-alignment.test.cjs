@@ -22,8 +22,8 @@ for (const grade of [7, 8]) {
     }
     const units = source.split(/^### 第 [1-6] 課.*$/m).slice(1);
     assert.equal(units.length, 6);
-    assert.equal((html.match(/<strong>課綱對應<\/strong>/g) || []).length, 6);
-    assert.equal((html.match(/<strong>採證重點<\/strong>/g) || []).length, 6);
+    assert.equal((html.match(/<h3>課綱對應<\/h3>/g) || []).length, 6);
+    assert.equal((html.match(/<h3>採證重點<\/h3>/g) || []).length, 6);
     for (const unit of units) {
       const alignment = unit.match(/^- \*\*課綱對應\*\*：(.*)$/m)?.[1];
       const evidence = unit.match(/^- \*\*採證重點\*\*：(.*)$/m)?.[1];

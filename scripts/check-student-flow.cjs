@@ -835,7 +835,8 @@ async function teacherPages(browser, tools) {
       await page.goto(`${tools.origin}teacher-resources.html#${hash}`);
       assert.deepEqual(await shown(), [id], `#${hash} 沒有打開「${id}」`);
     }
-    for (const [file, place] of [['teacher-resources.html#class', '上課操作'], ...fs.readdirSync(path.join(root, 'teaching-notes')).map(name => [`teaching-note-${name.replace('.json', '')}.html`, '上課稿'])]) {
+    for (const [file, place] of [['teacher-resources.html#class', '上課操作'], ...fs.readdirSync(path.join(root, 'teaching-notes')).map(name => [`teaching-note-${name.replace('.json', '')}.html`, '上課稿']),
+      ['lesson-plan-grade-7.html', '七年級教案'], ['lesson-plan-grade-8.html', '八年級教案'], ['curriculum-alignment.html', '課綱對照'], ['ai-setup.html', 'AI 設定']]) {
       await page.goto(`${tools.origin}${file}`);
       const total = await page.locator('.teacher-steps__map button').count();
       assert.ok(total >= 5, `${place}沒有分步驟`);
@@ -849,6 +850,11 @@ async function teacherPages(browser, tools) {
       const last = await page.locator('.teacher-step:visible').getAttribute('data-step');
       await page.reload();
       assert.equal(await page.locator('.teacher-step:visible').getAttribute('data-step'), last, `${place}重新整理後跳回第一步`);
+    }
+    // 從別的頁面點進來，直接打開那一課；同一頁裡再換 # 也會跟著換。
+    for (const [file, name] of [['lesson-plan-grade-7.html#lesson-3', '迴圈多邊形'], ['lesson-plan-grade-8.html#data-trace-rubric', '四級規準'], ['lesson-plan-grade-8.html#section-3', '清單基本操作與搜尋'], ['curriculum-alignment.html#g8-05', '洗牌與相鄰比較排序'], ['ai-setup.html#trouble', '排除問題'], ['ai-setup.html#gemini', '比較兩種版本']]) {
+      await page.goto(`${tools.origin}${file}`);
+      assert.equal(await page.locator('.teacher-step:visible').getAttribute('data-step'), name, `${file} 沒有打開「${name}」`);
     }
     // 小手機：按鈕的字不能被切掉，讀屏聽得到完整名稱；用 Tab 移動時，焦點不能被底部操作列蓋住。
     const size = page.viewportSize();

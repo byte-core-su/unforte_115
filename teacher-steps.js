@@ -1,5 +1,6 @@
 // 教師頁的閱讀方式和學生教材相同：一次只看一件事。
 // [data-teacher-tabs] 是分類頁籤，連結指向同一頁的 .teacher-panel；[data-teacher-steps] 裡的 .teacher-step 一次顯示一個。
+// data-rows 讓每一組各排一列；data-word 換掉「上一步、下一步」的量詞；步驟的 data-mark 換掉圓圈裡的數字，空白就不顯示。
 // 沒有 JavaScript 或列印時，全部內容照順序顯示。
 (() => {
   'use strict';
@@ -9,10 +10,11 @@
     const steps = [...root.querySelectorAll(':scope > .teacher-step')];
     if (steps.length < 2) return;
     steps.forEach((step, index) => { step.id ||= `${root.id || 'step'}-${index + 1}`; });
+    const word = root.dataset.word || '步';
     let current = 0;
     const map = document.createElement('ol');
     map.className = 'teacher-steps__map';
-    map.setAttribute('aria-label', '步驟');
+    map.setAttribute('aria-label', word === '步' ? '步驟' : '目錄');
     const buttons = steps.map((step, index) => {
       const item = document.createElement('li');
       const group = step.dataset.group;
@@ -22,7 +24,7 @@
         label.textContent = group;
         item.append(label);
         map.classList.add('has-groups');
-        if (group.startsWith('第二節')) { // 電腦上兩節課各排一列，全部階段都看得到。
+        if (group.startsWith('第二節') || (index && 'rows' in root.dataset)) { // 電腦上每組各排一列，全部都看得到。
           const line = document.createElement('li');
           line.className = 'teacher-steps__break';
           line.setAttribute('aria-hidden', 'true');
@@ -31,7 +33,8 @@
       }
       const button = document.createElement('button');
       button.type = 'button';
-      button.innerHTML = `<b>${index + 1}</b><span></span>`;
+      const mark = step.dataset.mark ?? index + 1;
+      button.innerHTML = `${mark === '' ? '' : `<b>${mark}</b>`}<span></span>`;
       button.lastElementChild.textContent = step.dataset.step;
       button.addEventListener('click', () => show(index, true));
       item.append(button);
@@ -40,7 +43,7 @@
     });
     const bar = document.createElement('div');
     bar.className = 'teacher-steps__bar';
-    bar.innerHTML = '<button type="button" data-steps-previous>← 上一步</button><span role="status"></span><button type="button" class="is-main" data-steps-next></button>';
+    bar.innerHTML = `<button type="button" data-steps-previous>← 上一${word}</button><span role="status"></span><button type="button" class="is-main" data-steps-next></button>`;
     const [previous, status, next] = bar.children;
     previous.addEventListener('click', () => show(current - 1, true));
     next.addEventListener('click', () => show(current + 1, true));
@@ -56,9 +59,9 @@
       next.hidden = current === steps.length - 1;
       // 小螢幕只顯示「上一步」「下一步」，字才不會被切掉。完整名稱留給讀屏和上方的步驟列。
       const name = position => steps[position]?.dataset.step || '';
-      next.innerHTML = next.hidden ? '' : '下一步<span class="teacher-steps__name"></span> →';
+      next.innerHTML = next.hidden ? '' : `下一${word}<span class="teacher-steps__name"></span> →`;
       if (!next.hidden) next.firstElementChild.textContent = `｜${name(current + 1)}`;
-      for (const [button, label, position] of [[previous, '上一步', current - 1], [next, '下一步', current + 1]]) {
+      for (const [button, label, position] of [[previous, `上一${word}`, current - 1], [next, `下一${word}`, current + 1]]) {
         if (name(position)) button.setAttribute('aria-label', `${label}｜${name(position)}`);
         else button.removeAttribute('aria-label');
       }
@@ -87,7 +90,16 @@
       const say = phone && step.offsetHeight > room ? step.querySelector('.note-say[open]') : null;
       if (say) say.open = false;
     }
-    show(steps.findIndex(step => `#${step.id}` === location.hash), false);
+    // 網址的 # 可以指向一步，也可以指向那一步裡的任何一段。有分類頁籤的頁面，之後的變動由頁籤處理。
+    const follow = move => {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const index = target ? steps.findIndex(step => step.contains(target)) : -1;
+      if (index < 0 && move) return;
+      show(index, false);
+      if (index >= 0 && !document.querySelector('[data-teacher-tabs]')) (target === steps[index] ? root : target).scrollIntoView({ block: 'start' });
+    };
+    follow(false);
+    if (!document.querySelector('[data-teacher-tabs]')) addEventListener('hashchange', () => follow(true));
   }
 
   const tabKey = 'teacher-page-tab';

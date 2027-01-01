@@ -328,6 +328,157 @@ const copyTableScript = `
     })();
     </script>`;
 
+// 教案和課綱對照：和上課稿一樣一次只看一課。steps 是 { id, name, group, mark, title, body }。
+// 手機上表格一列變成一張小卡，每格要帶著欄名。
+function stackable(html) {
+  return html.replace(/<table>([\s\S]*?)<\/table>/g, (_, table) => {
+    const labels = [...table.matchAll(/<th>([\s\S]*?)<\/th>/g)].map(([, label]) => label.replace(/<[^>]*>/g, ''));
+    const rows = table.replace(/<tr>\s*<td>[\s\S]*?<\/tr>/g, row => { let index = 0; return row.replace(/<td>/g, () => `<td data-label="${labels[index++] || ''}">`); });
+    return `<table data-stack>${rows}</table>`;
+  });
+}
+
+function steppedPage({ title, summary, nav, steps, source }) {
+  const sections = steps.map(step => `                <section class="teacher-step teacher-card plan-step" id="${step.id}" data-step="${step.name}" data-group="${step.group}" data-mark="${step.mark ?? ''}">
+                    <h2>${step.title}</h2>
+${stackable(step.body.trim())}
+                </section>`).join('\n');
+  return `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="${escapeHtml(`${title}｜${summary}`)}">
+    <title>${escapeHtml(title)}｜資訊科技課程教材</title>
+    <link rel="stylesheet" href="site-theme.css">
+    <link rel="stylesheet" href="course-map.css">
+    <link rel="stylesheet" href="teacher-steps.css">
+    <script src="teacher-steps.js" defer></script>
+</head>
+<body class="site-home teacher-page">
+    <header class="home-header">
+        <div class="home-wrap home-header-inner">
+            <div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(summary)}</p></div>
+            <nav class="home-nav" aria-label="頁面導覽">
+                ${nav.map(([href, label]) => `<a href="${href}">${label}</a>`).join('\n                ')}
+                <a href="teacher-resources.html">← 教師備課</a>
+            </nav>
+        </div>
+    </header>
+    <main class="home-wrap home-main">
+            <div class="teacher-steps" data-teacher-steps data-rows data-word="頁">
+${sections}
+            </div>
+    </main>
+    <footer class="home-footer"><div class="home-wrap">115 學年度資訊科技課程教材・內容同步自 ${source}。列印時會印出全部內容。</div></footer>
+</body>
+</html>
+`;
+}
+
+// 把 Markdown 轉出的 HTML 依 <h2> 分段；sections.get('') 是第一個標題之前的文字。
+function splitSections(html) {
+  const sections = new Map([['', html.split(/<h2>/)[0]]]);
+  for (const [, label, body] of html.matchAll(/<h2>(.*?)<\/h2>([\s\S]*?)(?=<h2>|$)/g)) sections.set(label, body);
+  return sections;
+}
+const take = (sections, label) => {
+  if (!sections.has(label)) throw new Error(`找不到「${label}」這一段。`);
+  return sections.get(label);
+};
+const paragraphs = html => html.match(/<p>[\s\S]*?<\/p>/g) || [];
+const planLinks = item => `<p class="plan-links">${[[item.entry, '教材'], [notePage(item.id), '上課稿'], [item.resources.records, '紀錄表']].map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}</p>`;
+
+function planSteps(page, html) {
+  const sections = splitSections(html);
+  const [about, scope, basis] = paragraphs(take(sections, ''));
+  const [overview, principles] = take(sections, '課程概況').split(/<h3>課綱對應與採證原則<\/h3>/);
+  const lessons = [...take(sections, '單元教學安排').matchAll(/<h3>第 ([1-6]) 課[^<]*<\/h3>([\s\S]*?)(?=<h3>|$)/g)];
+  if (lessons.length !== 6 || !principles) throw new Error(`${page.source} 的章節不完整。`);
+  const steps = lessons.map(([, number, body]) => {
+    const item = byId.get(`g${page.grade}-0${number}`);
+    const route = routes[item.entry];
+    const notes = new Map([...body.matchAll(/<li><strong>(.*?)<\/strong>：([\s\S]*?)<\/li>/g)].map(([, label, text]) => [label, text]));
+    notes.delete('上課稿');
+    // 第一節、第二節各成一段，不擠在同一段長文字裡。
+    const block = label => {
+      const text = notes.get(label);
+      notes.delete(label);
+      return text ? `<div class="plan-item"><h3>${label}</h3>${text.split(/(?<=。)(?=第二節)/).map(part => `<p>${part}</p>`).join('')}</div>` : '';
+    };
+    const pacing = [1, 2].map(period => `<p><strong>第 ${period} 節</strong> ${route.slice(1).filter(step => step.period === period && !step.optional).map(step => escapeHtml(step.title)).join(' → ')}</p>`).join('');
+    const optional = route.filter(step => step.optional).map(step => escapeHtml(step.title));
+    const review = ['課綱對應', '採證重點'].map(block).join('');
+    const teach = ['目標', '引導活動', '實作與檢核'].map(block).join('');
+    const more = [...notes.keys()].map(block).join('');
+    return {
+      id: `lesson-${number}`, name: escapeHtml(item.title.split(/[：:]/)[0]), group: '選一課', mark: number,
+      title: `第 ${number} 課｜${escapeHtml(item.title)}`,
+      // 簡報和舊書籤的「單元教學安排」從第 1 課開始看。
+      body: `${number === '1' ? '<span id="section-3"></span>' : ''}<div class="plan-head"><p><strong>建議節數</strong> ${item.periods} 節</p>${planLinks(item)}</div>
+<div class="plan-flow">${pacing}${optional.length ? `<p><strong>選做活動</strong> ${optional.join('、')}</p>` : ''}</div>
+<div class="plan-columns"><div>${teach}${more}</div>
+<div><div class="plan-item">${assessment(item).replace('<p>', '<p class="plan-item__title">')}</div>${review}</div></div>${item.activity ? `
+<details class="teacher-more" open><summary>網頁活動說明與提問</summary><p><strong>網頁示範</strong> ${escapeHtml(item.activity.preview)}</p>\n<p><strong>積木程式實作</strong> ${escapeHtml(item.activity.practice)}</p>\n${activityQuestions(item.activity)}</details>` : ''}`
+    };
+  });
+  // 評量方式：說明一頁，四級規準表一頁。
+  const review = take(sections, '評量方式');
+  const table = review.match(/<div class="lesson-table-scroll">[\s\S]*?<\/table><\/div>/)?.[0];
+  if (!table) throw new Error(`${page.source} 缺少四級規準表。`);
+  const [levels, ...rest] = paragraphs(review.replace(table, ''));
+  const anchors = (review.match(/<div id="[^"]+"><\/div>/g) || []).join('');
+  const group = '全年級';
+  return [...steps,
+    { id: 'section-1', name: '課程概況', group, title: '課程概況', body: about + overview },
+    { id: 'section-2', name: '上課節奏', group, title: '每節課共通節奏', body: take(sections, '每節課共通節奏') },
+    { id: 'alignment', name: '課綱與採證', group, title: '課綱對應與採證原則', body: scope + basis + principles },
+    { id: 'section-4', name: '評量方式', group, title: '評量方式', body: rest.join('\n') },
+    { id: 'rubric', name: '四級規準', group, title: '四級評量規準', body: anchors + levels + table },
+    { id: 'section-5', name: '備課提醒', group, title: '差異化教學與備課提醒', body: take(sections, '差異化教學與備課提醒') }];
+}
+
+function alignmentSteps(html) {
+  const sections = splitSections(html);
+  const source = take(sections, '官方來源與引用方式');
+  const [origin, contents, performance] = source.split(/<h3>(?:學習內容摘要與適用範圍|學習表現採證規則)<\/h3>/);
+  const rows = part => [...part.matchAll(/<tr>\s*((?:<td>[\s\S]*?<\/td>\s*)+)<\/tr>/g)].map(([, cells]) => [...cells.matchAll(/<td>([\s\S]*?)<\/td>/g)].map(([, cell]) => cell));
+  const codes = new Map([...rows(contents), ...rows(performance)].map(row => [row[0], row]));
+  // 「資 P-IV-1／2」要拆成兩條，逐條帶出摘要，不用翻到別頁查。
+  const explain = (text, headings) => {
+    const found = [...text.matchAll(/(資|運) ([A-Za-z]-IV-)(\d(?:／\d)*)/g)].flatMap(([, kind, stem, numbers]) => numbers.split('／').map(number => `${kind} ${stem}${number}`));
+    const lines = [...new Set(found)].map(code => {
+      if (!codes.has(code)) throw new Error(`課綱對照缺少「${code}」的摘要。`);
+      return `<tr>${codes.get(code).map(cell => `<td>${cell}</td>`).join('')}</tr>`;
+    });
+    return `<div class="lesson-table-scroll"><table><thead><tr>${headings.map(heading => `<th>${heading}</th>`).join('')}</tr></thead><tbody>${lines.join('')}</tbody></table></div>`;
+  };
+  const steps = [];
+  for (const [label, body] of sections) {
+    const grade = /^七年級/.test(label) ? 7 : /^八年級/.test(label) ? 8 : 0;
+    if (!grade) continue;
+    const lessons = rows(body);
+    if (lessons.length !== 6) throw new Error(`課綱對照的「${label}」應有 6 課。`);
+    lessons.forEach(([, content, skill, evidence], index) => {
+      const item = byId.get(`g${grade}-0${index + 1}`);
+      steps.push({
+        id: item.id, name: escapeHtml(item.title.split(/[：:]/)[0]), group: `${label.slice(0, 3)}`, mark: index + 1,
+        title: `${label.slice(0, 3)}第 ${index + 1} 課｜${escapeHtml(item.title)}`,
+        body: `<p class="plan-links"><a href="${item.entry}">教材</a><a href="${item.resources.lessonPlan}">教案</a><a href="${item.resources.records}">紀錄表</a></p>
+<div class="plan-item"><h3>活動與完成證據</h3><p>${evidence}</p></div>
+<div class="plan-item"><h3>對應學習內容</h3><p>${content}</p>${explain(content, ['正式代碼', '內容摘要', '本教材的取用範圍'])}</div>
+<div class="plan-item"><h3>可觀察的學習表現</h3><p>${skill}</p>${explain(skill, ['正式代碼', '表現摘要', '採證條件'])}</div>`
+      });
+    });
+  }
+  const group = '共通說明';
+  return [...steps,
+    { id: 'section-1', name: '官方來源', group, title: '官方來源與引用方式', body: take(sections, '') + origin },
+    { id: 'contents', name: '學習內容摘要', group, title: '學習內容摘要與適用範圍', body: contents },
+    { id: 'performance', name: '採證規則', group, title: '學習表現採證規則', body: performance },
+    { id: 'section-4', name: '備課檢查', group, title: '備課與評量檢查', body: take(sections, '備課與評量檢查') }];
+}
+
 const recordBodies = new Map();
 const recordsSource = 'STUDENT_RECORDS.md';
 const recordsIndexMarkdown = read(recordsSource).replace(/^### [^\n]+\n<!-- assessment:(g[78]-0[1-6]) -->\s*([\s\S]*?)(?=^#{2,3} |$(?![\s\S]))/gm,
@@ -349,7 +500,6 @@ for (const page of [...pages, ...modules.map(item => ({ kind: 'record', source: 
   if (!item && !match) throw new Error(`${page.source} must begin with an H1 title`);
   const title = item ? `${gradeName}年級第 ${item.lesson} 課｜${item.title}` : match[1];
   const sections = [];
-  const lessons = [];
   let html = item
     ? `<div class="lesson-record" id="${item.id}">\n${assessment(item)}${item.activity ? `\n${activityQuestions(item.activity, formatPrompt)}` : ''}\n${recordBodies.get(item.id)}\n<p><strong>離堂說明</strong> ${formatPrompt(routes[item.entry].at(-1).response)}</p>\n<p>我的說明：＿＿＿＿</p>\n</div>`
     : marked.parse(markdown.slice(match[0].length), { gfm: true });
@@ -359,6 +509,21 @@ for (const page of [...pages, ...modules.map(item => ({ kind: 'record', source: 
         `<li id="${unit.id}"><a href="${unit.resources.records}"><span>第 ${unit.lesson} 課</span><strong>${escapeHtml(unit.title)}</strong></a></li>`);
       html = html.replace(`<h2>${label}</h2>`, `<h2>${label}</h2>\n<ul class="lesson-record-links" id="grade-${number}" role="list">\n${links.join('\n')}\n</ul>`);
     }
+  }
+  if (page.kind === 'lesson-plan' || page.kind === 'alignment') {
+    html = html.replace(/<table>([\s\S]*?)<\/table>/g, '<div class="lesson-table-scroll"><table>$1</table></div>')
+      .replace(/href="([A-Z0-9_]+\.md)(#[^"]*)?"/g, (whole, file, hash = '') => pageFor[file] ? `href="${pageFor[file]}${hash}"` : whole);
+    const isPlan = page.kind === 'lesson-plan';
+    const units = gradeModules(page.grade);
+    const planLength = `${units.length} 單元・建議 ${periodsFor(units)} 節`;
+    if (isPlan) html = html.replace('<!-- grade-periods -->', `${planLength}，每節約 45 分鐘。`);
+    outputs.set(pageFor[page.source], steppedPage({
+      title, source: page.source,
+      summary: isPlan ? `${page.summary}｜${planLength}` : page.summary,
+      nav: isPlan ? [[page.course, '課程總覽'], [page.companion, `${page.grade === 7 ? '八' : '七'}年級教案`]] : [['lesson-plan-grade-7.html', '七年級教案'], ['lesson-plan-grade-8.html', '八年級教案']],
+      steps: isPlan ? planSteps(page, html) : alignmentSteps(html)
+    }));
+    continue;
   }
   html = html.replace(/<h2>(.*?)<\/h2>/g, (_, label) => {
     const id = `section-${sections.length + 1}`;
@@ -372,63 +537,23 @@ for (const page of [...pages, ...modules.map(item => ({ kind: 'record', source: 
     html = html.replace(section, '') + `\n<details id="section-1" class="lesson-record-help"><summary>${label}</summary>\n${content}</details>`;
     sections.push(sections.shift());
   }
-  if (page.kind === 'lesson-plan') {
-    // Stable anchors so each unit page can open its own lesson: lesson-plan-grade-7.html#lesson-3
-    html = html.replace(/<h3>第 ([1-6]) 課[^<]*<\/h3>/g, (_, number) => {
-      lessons.push(number);
-      const item = byId.get(`g${page.grade}-0${number}`);
-      const steps = routes[item.entry];
-      const optional = steps.filter(step => step.optional).map(step => escapeHtml(step.title));
-      const optionalActivities = optional.length ? `\n<p><strong>選做活動</strong> ${optional.join('、')}</p>` : '';
-      const pacing = [1, 2].map(period => {
-        const titles = steps.slice(1).filter(step => step.period === period && !step.optional).map(step => escapeHtml(step.title));
-        return `<p><strong>第 ${period} 節</strong> ${titles.join(' → ')}</p>`;
-      }).join('\n');
-      const activity = item.activity ? `\n<p><strong>網頁示範</strong> ${escapeHtml(item.activity.preview)}</p>\n<p><strong>積木程式實作</strong> ${escapeHtml(item.activity.practice)}</p>\n${activityQuestions(item.activity)}` : '';
-      return `<h3 id="lesson-${number}">第 ${number} 課｜${escapeHtml(item.title)}</h3>\n<p><strong>建議節數</strong> ${item.periods} 節</p>\n${pacing}\n${assessment(item)}${optionalActivities}\n<p><a href="${item.resources.records}">開啟本課學習紀錄 ↗</a></p>${activity}`;
-    });
-  }
-  if (page.kind === 'alignment') {
-    html = html.replace(/(<a href="(1150[78]0[1-6]\.html)">)[^<]*(<\/a>)/g,
-      (_, start, entry, end) => `${start}${Number(entry[6])} ${escapeHtml(byPage[entry].title)}${end}`);
-  }
   html = html.replace(/<table>([\s\S]*?)<\/table>/g, '<div class="lesson-table-scroll"><table>$1</table></div>');
   html = html.replace(/href="([A-Z0-9_]+\.md)(#[^"]*)?"/g, (whole, file, hash = '') =>
     pageFor[file] ? `href="${pageFor[file]}${hash}"` : whole);
 
   const navigation = sections.map(section =>
     `<a href="#${section.id}">${escapeHtml(section.label)}</a>`).join('\n                ');
-  const lessonNavigation = lessons.length ? `
-            <p class="lesson-nav__title lesson-nav__title--sub">逐課教學安排</p>
-            <div class="lesson-nav__links">
-                ${lessons.map(number => `<a href="#lesson-${number}">第 ${number} 課</a>`).join('\n                ')}
-            </div>` : '';
-
-  const isPlan = page.kind === 'lesson-plan';
-  const units = gradeModules(page.grade);
-  const totalPeriods = periodsFor(units);
-  const planLength = `${units.length} 單元・建議 ${totalPeriods} 節`;
-  const summary = item ? '學習紀錄表。教師可複製這一課的要求與表格，貼到班級平台的線上作業。'
-    : isPlan ? `${page.summary}｜${planLength}` : page.summary;
-  if (isPlan) html = html.replace('<!-- grade-periods -->', `${planLength}，每節約 45 分鐘。`);
+  const summary = item ? '學習紀錄表。教師可複製這一課的要求與表格，貼到班級平台的線上作業。' : page.summary;
   const topLinks = item
     ? `<a class="lesson-hero__link" href="${item.entry}" data-lesson-page>前往本課教材 →</a>`
-    : isPlan
-    ? `<a class="lesson-hero__link" href="${page.course}">前往${gradeName}年級課程 →</a>`
     : `<a class="lesson-hero__link" href="teacher-resources.html">教師備課 →</a>`;
   const footerLink = item
     ? `<a href="${item.resources.lessonPlan}">查看本課教案 →</a>`
-    : isPlan
-    ? `<a href="${page.companion}">查看${page.grade === 7 ? '八' : '七'}年級教案 →</a>`
-    : `<a href="${page.kind === 'records' ? 'curriculum-alignment.html">查看 108 課綱對照' : 'student-records.html">查看學生學習紀錄表'} →</a>`;
-  const description = isPlan
-    ? `${title}｜${planLength}`
-    : `${title}｜${summary}`;
+    : '<a href="curriculum-alignment.html">查看 108 課綱對照 →</a>';
+  const description = `${title}｜${summary}`;
   const backLink = item
     ? '<a class="lesson-hero__link" href="student-records.html">← 學習紀錄表目錄</a>'
-    : isPlan
-      ? '<a class="lesson-hero__link" href="teacher-resources.html">← 回到教師備課</a>'
-      : '<a class="lesson-hero__link" href="index.html">← 返回網站首頁</a>';
+    : '<a class="lesson-hero__link" href="index.html">← 返回網站首頁</a>';
   const bodyClass = grade === 8 ? 'site-course site-course--g8 lesson-page' : 'site-course lesson-page';
 
   const document = `<!DOCTYPE html>
@@ -456,11 +581,11 @@ for (const page of [...pages, ...modules.map(item => ({ kind: 'record', source: 
         </div>
     </header>
     <main class="lesson-shell">${navigation ? `
-        <nav class="lesson-nav" aria-label="${isPlan ? '教案章節' : '文件章節'}">
-            <p class="lesson-nav__title">${isPlan ? '教案目錄' : '目錄'}</p>
+        <nav class="lesson-nav" aria-label="文件章節">
+            <p class="lesson-nav__title">目錄</p>
             <div class="lesson-nav__links">
                 ${navigation}
-            </div>${lessonNavigation}
+            </div>
         </nav>` : ''}
         <article class="lesson-content" aria-label="${escapeHtml(title)}">
 ${page.kind === 'records' || item ? '<p id="copy-status" class="copy-status" role="status"></p>\n' : ''}${html.trimEnd()}

@@ -89,7 +89,7 @@ for (const grade of [7, 8]) {
     const steps = window.LessonRoutes[page];
     const exit = steps.at(-1);
     const planPage = fs.readFileSync(path.join(root, `lesson-plan-grade-${grade}.html`), 'utf8');
-    const planSection = planPage.split(`id="lesson-${lesson}"`)[1].split(/<h[23][ >]/)[0];
+    const planSection = planPage.split(`id="lesson-${lesson}"`)[1].split('</section>')[0];
     assert.equal(module.resources.records, `student-record-${id}.html`);
     assert.ok(recordIndex.includes(`id="${id}"><a href="${module.resources.records}"`), `${id}: keep the directory entry and old anchor`);
     const recordPage = fs.readFileSync(path.join(root, module.resources.records), 'utf8');
@@ -163,12 +163,15 @@ for (const grade of [7, 8]) {
   assert.match(map, new RegExp(`href="1150${grade}00.html"`));
   assert.match(resources, new RegExp(`href="${filename}"`));
   assert.equal((html.match(/<h1>/g) || []).length, 1, `${filename} should have one H1`);
-  assert.equal((html.match(/<h3 id="lesson-[1-6]">第 [1-6] 課/g) || []).length, 6, `${filename} should include six anchored lessons`);
-  for (let lesson = 1; lesson <= 6; lesson++) assert.match(html, new RegExp(`<a href="#lesson-${lesson}">第 ${lesson} 課</a>`));
-  assert.match(html, /<h2 id="section-4">評量方式<\/h2>/);
+  // 一次只看一課：每課自己一頁，全年級共通的內容另外放。
+  const pagesInPlan = [...html.matchAll(/<section class="teacher-step [^"]*" id="([^"]+)"[^>]*>\s*<h2>([^<]+)<\/h2>([\s\S]*?)<\/section>/g)];
+  assert.deepEqual(pagesInPlan.slice(0, 6).map(([, id]) => id), [1, 2, 3, 4, 5, 6].map(lesson => `lesson-${lesson}`));
+  pagesInPlan.forEach(([, , heading, body], index) => assert.equal((heading + body).match(/第 [1-6] 課｜/g)?.length || 0, index < 6 ? 1 : 0, `${filename} 的「${heading}」混進別課的內容`));
+  assert.ok(pagesInPlan.some(([, , heading]) => heading === '評量方式'));
+  assert.match(html, /data-teacher-steps/);
   assert.match(html, /4：能遷移與改良/);
   assert.match(html, /姓名和進度只存在學生自己的瀏覽器/);
-  assert.match(html, /<div class="lesson-table-scroll"><table>/);
+  assert.match(html, /<div class="lesson-table-scroll"><table data-stack>/);
 
   const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]));
   for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
