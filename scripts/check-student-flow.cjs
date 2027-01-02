@@ -782,6 +782,14 @@ async function codeGame(browser, tools) {
       await page.waitForTimeout(250);
       while (await page.evaluate(() => document.querySelector('#demo-dialog').open)) { await page.click('#demo-next'); await page.waitForTimeout(120); }
     }
+    // 關卡列表：五個單元的關卡數不同，每一欄還是要上下對齊，也不能超出畫面。
+    await page.click('#back-to-levels');
+    await page.waitForSelector('body.level-list-view');
+    for (const width of [1366, 1000, 390]) {
+      await page.setViewportSize({ width, height: 768 });
+      const list = await page.evaluate(() => ({ columns: [...new Set([...document.querySelectorAll('.level-buttons')].map(group => [...group.children].slice(0, 4).map(card => Math.round(card.getBoundingClientRect().left)).join()))].length, wide: document.documentElement.scrollWidth > innerWidth, cards: document.querySelectorAll('.level-buttons .level-button').length }));
+      assert.deepEqual(list, { columns: 1, wide: false, cards: 33 }, `寬 ${width} 時，CodeGame 關卡列表沒有對齊`);
+    }
     clean({ errors });
   } catch (error) { await capture(page, 'CodeGame', error); throw error; } finally { await context.close(); }
 }
