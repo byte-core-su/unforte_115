@@ -48,13 +48,12 @@
 
 將 Scratch Educators 的操作紀錄轉換為站內頁面 `scratch_educators.html`，並整理操作截圖至 `imgs/scratch-educators/`。
 
-內容依使用流程分為三部分：
+內容依使用流程分為兩部分，一次只看一步：
 
-1. Scratch Educators 教師資源瀏覽
-2. 教師帳戶申請與信箱驗證
-3. 班級建立與學生名單管理
+1. 申請教師帳戶：五步
+2. 建立班級和學生帳號：三步
 
-此頁保留在網站中，作為唯一的教師資源入口；實際帳戶規則與功能則以 Scratch 官方網站為準。
+2027 年 1 月逐張核對截圖，改正說明，並改用教師頁共用的樣式，不再從外部載入 Tailwind。這一頁是選用的教師補充資料，從教師備課的「設定與下載」進入；實際規則與功能以 Scratch 官方網站為準。
 
 ### 6. 評估並收斂自動化工具方向
 
@@ -89,7 +88,7 @@
 index.html
 ├── 1150700.html ～ 1150706.html   七年級課程
 ├── 1150800.html ～ 1150806.html   八年級課程
-├── scratch_educators.html          教師資源圖解
+├── scratch_educators.html          Scratch 教師帳戶圖解（補充資料）
 ├── learning-guides.js              14 個課程頁共用的學習導航
 ├── site-theme.css                  全站共用外觀設定
 ├── imgs/scratch-educators/         教師資源操作截圖

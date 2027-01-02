@@ -231,6 +231,7 @@ CodeGame 與 Python Lab 的操作方式：
 | `student-records.html`、`student-record-g*-*.html` | 學習紀錄表目錄與 12 份可獨立分享、複製的單元紀錄表 |
 | `curriculum-alignment.html` | 108 課綱逐課對照 |
 | `guide.html` | 使用說明：開始使用、建議的瀏覽器、隱私、使用 AI 工具的提醒、授權、問題回報 |
+| `scratch_educators.html` | 教師補充資料（選用）：申請 Scratch 教師帳戶、建立班級和學生帳號的圖解 |
 | `404.html` | 網址打錯時顯示的頁面 |
 
 ## 使用方式

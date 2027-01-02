@@ -1,130 +1,158 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Scratch Educators 教師資源、教師帳戶申請與班級管理操作圖解。">
-  <title>Scratch Educators｜教師資源圖解</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root { color-scheme: light; }
-    html { scroll-behavior: smooth; }
-    body { font-family: "Noto Sans TC", system-ui, sans-serif; background: #f8fafc; }
-    .grid-pattern { background-image: linear-gradient(rgba(148, 163, 184, .16) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, .16) 1px, transparent 1px); background-size: 28px 28px; }
-    .screen-card { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
-    .screen-card:hover { transform: translateY(-4px); border-color: rgba(6, 182, 212, .65); box-shadow: 0 18px 35px rgba(14, 116, 144, .14); }
-    .screen-card img { aspect-ratio: 16 / 9; object-fit: cover; object-position: top; }
-    @media (min-width: 1024px) { .screen-card--wide { grid-column: span 2 / span 2; } .screen-card--wide img { aspect-ratio: 16 / 8.2; } }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="教師補充資料：申請 Scratch 教師帳戶、建立班級和學生帳號的操作圖解。">
+    <title>Scratch 教師帳戶圖解｜教師補充資料</title>
     <link rel="stylesheet" href="site-theme.css">
+    <link rel="stylesheet" href="course-map.css">
+    <link rel="stylesheet" href="teacher-steps.css">
+    <script src="teacher-steps.js" defer></script>
+    <style>
+        .scratch-guide .teacher-step ol { margin: 0; padding-left: 1.5rem; list-style: decimal; line-height: 1.8; }
+        .scratch-guide__intro { margin: 0 0 1rem; line-height: 1.8; }
+        .scratch-guide__intro a { text-decoration: underline; text-underline-offset: 3px; }
+        .shots { display: grid; gap: .9rem; }
+        .shots figure { margin: 0; min-width: 0; }
+        .shots a { display: block; }
+        .shots img { display: block; width: 100%; height: auto; border: 1px solid #cbd5e1; border-radius: .6rem; }
+        .shots figcaption { margin-top: .35rem; font-weight: 700; }
+        /* 表單在畫面中間：縮圖裁掉兩側空白，字比較大；點開是完整原圖。 */
+        :is(#account, #school, #purpose) .shots img { aspect-ratio: 6 / 5; object-fit: cover; }
+        .shots--1 { max-width: 34rem; }
+        @media (min-width: 721px) {
+            .shots--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 52rem; }
+            .shots--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+    </style>
 </head>
-<body class="site-resources min-h-screen text-slate-800">
-  <header class="border-b border-slate-200 bg-white/90 backdrop-blur">
-    <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-      <a href="teacher-resources.html" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-cyan-700">
-        <span aria-hidden="true">←</span> 回到教師備課
-      </a>
-      <a href="https://scratch.mit.edu/educators/" target="_blank" rel="noopener noreferrer" class="rounded-full border border-cyan-200 bg-cyan-50 px-4 py-2 text-sm font-semibold text-cyan-700 transition hover:bg-cyan-100">
-        開啟 Scratch Educators ↗
-      </a>
-    </div>
-  </header>
-
-  <main>
-    <section class="grid-pattern overflow-hidden border-b border-slate-200 bg-gradient-to-br from-sky-50 via-indigo-50 to-cyan-50">
-      <div class="mx-auto max-w-7xl px-5 py-16 lg:px-8 lg:py-24">
-        <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white/85 px-4 py-2 text-sm font-semibold text-cyan-700 shadow-sm"><span aria-hidden="true">✦</span> 教師資源・Scratch 教學支援</p>
-        <h1 class="max-w-4xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">Scratch Educators<br><span class="text-cyan-700">教師資源與帳戶設定圖解</span></h1>
-        <p class="mt-6 max-w-3xl text-lg leading-8 text-slate-600">依原始 Scratch Educators 操作紀錄整理，將教育者資源、教師帳戶申請與班級學生管理流程集中在同一頁，方便授課前快速查閱。</p>
-        <div class="mt-9 flex flex-wrap gap-3 text-sm font-semibold">
-          <a href="#educators" class="rounded-xl bg-cyan-600 px-5 py-3 text-white shadow-sm transition hover:bg-cyan-700">查看教師資源</a>
-          <a href="#teacher-account" class="rounded-xl border border-slate-300 bg-white px-5 py-3 text-slate-700 shadow-sm transition hover:border-cyan-400 hover:text-cyan-700">教師帳戶申請</a>
-          <a href="#classroom" class="rounded-xl border border-slate-300 bg-white px-5 py-3 text-slate-700 shadow-sm transition hover:border-cyan-400 hover:text-cyan-700">班級與學生管理</a>
+<body class="site-home teacher-page">
+    <header class="home-header">
+        <div class="home-wrap home-header-inner">
+            <div><h1>Scratch 教師帳戶圖解</h1><p>教師補充資料（選用）：申請教師帳戶、建立班級和學生帳號。</p></div>
+            <nav class="home-nav" aria-label="頁面導覽">
+                <a href="teacher-resources.html#scratch-account">← 教師備課</a>
+            </nav>
         </div>
-      </div>
-    </section>
+    </header>
 
-    <section class="mx-auto max-w-7xl px-5 py-10 lg:px-8">
-      <div class="grid gap-4 md:grid-cols-3">
-        <a href="#educators" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-cyan-400/70 hover:bg-cyan-50/40">
-          <p class="text-sm font-bold text-cyan-700">01・教師資源</p><p class="mt-2 text-sm leading-6 text-slate-600">瀏覽 Educators 網頁，查找適用於教學現場的資源與資訊。</p>
-        </a>
-        <a href="#teacher-account" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-violet-400/70 hover:bg-violet-50/40">
-          <p class="text-sm font-bold text-violet-700">02・教師帳戶</p><p class="mt-2 text-sm leading-6 text-slate-600">依畫面逐步填寫使用情境、電子信箱，並完成信箱驗證。</p>
-        </a>
-        <a href="#classroom" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-emerald-400/70 hover:bg-emerald-50/40">
-          <p class="text-sm font-bold text-emerald-700">03・班級與學生</p><p class="mt-2 text-sm leading-6 text-slate-600">建立班級、匯入學生名單，讓教學帳號管理更有組織。</p>
-        </a>
-      </div>
-    </section>
+    <main class="home-wrap home-main scratch-guide">
+        <p class="scratch-guide__intro">這套課程不需要 Scratch 帳戶。想讓學生把作品存在 Scratch 網站時，再照著做。點圖片可以放大。畫面是 2026 年的操作紀錄，和現在不同時，以 <a href="https://scratch.mit.edu/educators/faq" target="_blank" rel="noopener">Scratch 官方說明</a>為準。</p>
+        <div class="teacher-steps" data-teacher-steps>
+        <section id="apply" class="teacher-step teacher-card" data-step="開始申請" data-group="申請教師帳戶">
+            <h2>打開 Scratch 的教師專頁</h2>
+            <ol>
+                <li>打開 <a href="https://scratch.mit.edu/educators/" target="_blank" rel="noopener">scratch.mit.edu/educators</a>。</li>
+                <li>畫面是英文時，捲到頁面最底，可以把語言改成繁體中文。</li>
+                <li>按上方的<mark>「教師帳戶」</mark>，再按<mark>「申請帳戶」</mark>。</li>
+            </ol>
+            <div class="shots shots--3">
+                <figure><a href="imgs/scratch-educators/01-educators-01.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/01-educators-01.png" width="1739" height="978" loading="lazy" alt="Scratch 教師專頁英文版，標題是 Scratch for Educators，選單最右邊是 Teacher Accounts"></a><figcaption>英文版的教師專頁</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/02-educators-02.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/02-educators-02.png" width="1736" height="976" loading="lazy" alt="Scratch 教師專頁中文版，標題是 Scratch 致教師，選單最右邊是教師帳戶"></a><figcaption>中文版的教師專頁</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/03-educators-03.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/03-educators-03.png" width="1736" height="977" loading="lazy" alt="教師帳戶的介紹，左下角是申請帳戶按鈕"></a><figcaption>按「申請帳戶」</figcaption></figure>
+            </div>
+        </section>
 
-    <section id="educators" class="scroll-mt-6 border-y border-slate-200 bg-slate-50">
-      <div class="mx-auto max-w-7xl px-5 py-14 lg:px-8">
-        <div class="mb-8 max-w-3xl">
-          <p class="text-sm font-bold tracking-wider text-cyan-700">01・EXPLORE</p>
-          <h2 class="mt-2 text-3xl font-extrabold text-slate-900">Scratch Educators 教師資源</h2>
-          <p class="mt-3 leading-7 text-slate-600">原始紀錄從教師專頁開始，依序呈現資源、教師社群與帳戶功能。點選任一畫面可開啟原尺寸截圖。</p>
-        </div>
-        <div class="grid gap-5 lg:grid-cols-2">
-          <figure class="screen-card screen-card--wide overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/01-educators-01.png" target="_blank"><img src="imgs/scratch-educators/01-educators-01.png" alt="Scratch Educators 教師專頁首圖" class="w-full" loading="eager"></a><figcaption class="flex items-center justify-between gap-4 px-5 py-4 text-sm text-slate-600"><span>教師專頁入口與資源導覽</span><span class="font-semibold text-cyan-700">畫面 01 ↗</span></figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/02-educators-02.png" target="_blank"><img src="imgs/scratch-educators/02-educators-02.png" alt="Scratch Educators 教師資源頁面 2" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600">教師使用 Scratch 的教學現況</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/03-educators-03.png" target="_blank"><img src="imgs/scratch-educators/03-educators-03.png" alt="Scratch Educators 教師資源頁面 3" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600">教學資源與活動內容</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/04-educators-04.png" target="_blank"><img src="imgs/scratch-educators/04-educators-04.png" alt="Scratch Educators 教師資源頁面 4" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600">教師資源瀏覽紀錄</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/05-educators-05.png" target="_blank"><img src="imgs/scratch-educators/05-educators-05.png" alt="Scratch Educators 教師資源頁面 5" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600">社群與資訊頁面</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/06-educators-06.png" target="_blank"><img src="imgs/scratch-educators/06-educators-06.png" alt="Scratch Educators 教師資源頁面 6" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600">教師專頁操作過程</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/07-educators-07.png" target="_blank"><img src="imgs/scratch-educators/07-educators-07.png" alt="Scratch Educators 教師資源頁面 7" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600">教育者功能與資源</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/08-educators-08.png" target="_blank"><img src="imgs/scratch-educators/08-educators-08.png" alt="Scratch Educators 教師資源頁面 8" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600">教師專頁操作過程</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/09-educators-09.png" target="_blank"><img src="imgs/scratch-educators/09-educators-09.png" alt="Scratch Educators 教師資源頁面 9" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600">教師專頁操作過程</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/10-educators-10.png" target="_blank"><img src="imgs/scratch-educators/10-educators-10.png" alt="Scratch Educators 教師資源頁面 10" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600">教師帳戶入口與說明</figcaption></figure>
-        </div>
-      </div>
-    </section>
+        <section id="account" class="teacher-step teacher-card" data-step="帳號與資料" data-group="申請教師帳戶">
+            <h2>設定帳號，填個人資料</h2>
+            <ol>
+                <li>設定用戶名稱和密碼。<strong>用戶名稱會公開，不要用真實姓名</strong>，用了會被刪除。</li>
+                <li>選出生年月、性別和國家。</li>
+                <li>填自己的名字和姓氏。這裡要填真實姓名，不會公開。</li>
+            </ol>
+            <div class="shots shots--3">
+                <figure><a href="imgs/scratch-educators/04-educators-04.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/04-educators-04.png" width="1735" height="976" loading="lazy" alt="申請表第 1 頁：建立用戶名稱和密碼，旁邊提醒不要用真實姓名"></a><figcaption>用戶名稱和密碼</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/05-educators-05.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/05-educators-05.png" width="1733" height="975" loading="lazy" alt="申請表第 2 頁：出生月份、出生年份、性別和國家"></a><figcaption>出生年月、性別、國家</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/06-educators-06.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/06-educators-06.png" width="1741" height="979" loading="lazy" alt="申請表第 3 頁：名字和姓氏"></a><figcaption>名字和姓氏</figcaption></figure>
+            </div>
+        </section>
 
-    <section id="teacher-account" class="scroll-mt-6">
-      <div class="mx-auto max-w-7xl px-5 py-14 lg:px-8">
-        <div class="mb-8 max-w-3xl">
-          <p class="text-sm font-bold tracking-wider text-violet-700">02・REGISTER</p>
-          <h2 class="mt-2 text-3xl font-extrabold text-slate-900">教師帳戶申請與驗證</h2>
-          <p class="mt-3 leading-7 text-slate-600">先說明在組織中使用 Scratch 的方式，接著填寫並確認電子信箱；最後到信箱開啟驗證連結。實際欄位與審查流程請以官方網站當下畫面為準。</p>
-        </div>
-        <div class="grid gap-5 lg:grid-cols-2">
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/11-registration-01.png" target="_blank"><img src="imgs/scratch-educators/11-registration-01.png" alt="Scratch 教師帳戶申請，說明使用方式" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-violet-700">步驟 1</span>說明組織中的使用情境</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/12-registration-02.png" target="_blank"><img src="imgs/scratch-educators/12-registration-02.png" alt="Scratch 教師帳戶申請，填寫電子信箱" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-violet-700">步驟 2</span>填寫並確認電子信箱</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/13-verification-email-01.png" target="_blank"><img src="imgs/scratch-educators/13-verification-email-01.png" alt="Scratch 教師帳戶電子郵件驗證通知" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-violet-700">步驟 3</span>在電子信箱找到驗證通知</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/14-verification-email-02.png" target="_blank"><img src="imgs/scratch-educators/14-verification-email-02.png" alt="Scratch 教師帳戶信箱驗證完成通知" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-violet-700">完成</span>確認教師帳戶信箱已驗證</figcaption></figure>
-        </div>
-      </div>
-    </section>
+        <section id="school" class="teacher-step teacher-card" data-step="電話與學校" data-group="申請教師帳戶">
+            <h2>填電話、學校和地址</h2>
+            <ol>
+                <li>填手機號碼，勾選同意。需要時，Scratch 團隊會打電話確認您是老師。</li>
+                <li>「組織」填學校名稱，再填職務。組織類型勾選「中學」。</li>
+                <li>填學校地址。標示「非必填」的欄位可以空著。</li>
+            </ol>
+            <div class="shots shots--3">
+                <figure><a href="imgs/scratch-educators/07-educators-07.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/07-educators-07.png" width="1733" height="975" loading="lazy" alt="申請表第 4 頁：手機號碼，以及同意用電話驗證教師身分的勾選框"></a><figcaption>手機號碼</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/08-educators-08.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/08-educators-08.png" width="1732" height="974" loading="lazy" alt="申請表第 5 頁：組織名稱、職務和組織類型"></a><figcaption>學校和職務</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/09-educators-09.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/09-educators-09.png" width="1733" height="975" loading="lazy" alt="申請表第 6 頁：國家、地址、城市和郵遞區號"></a><figcaption>學校地址</figcaption></figure>
+            </div>
+        </section>
 
-    <section id="classroom" class="scroll-mt-6 border-y border-slate-200 bg-slate-50">
-      <div class="mx-auto max-w-7xl px-5 py-14 lg:px-8">
-        <div class="mb-8 max-w-3xl">
-          <p class="text-sm font-bold tracking-wider text-emerald-700">03・ORGANIZE</p>
-          <h2 class="mt-2 text-3xl font-extrabold text-slate-900">班級與學生名單管理</h2>
-          <p class="mt-3 leading-7 text-slate-600">帳戶完成設定後，可建立班級並管理學生帳號。截圖也示範了以文字檔預先整理帳號與姓名，方便後續匯入或逐一建立。</p>
-        </div>
-        <div class="grid gap-5 lg:grid-cols-2">
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/15-classroom-01.png" target="_blank"><img src="imgs/scratch-educators/15-classroom-01.png" alt="Scratch 教師班級管理首頁" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-emerald-700">步驟 1</span>從教師帳戶進入班級管理</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/16-classroom-02.png" target="_blank"><img src="imgs/scratch-educators/16-classroom-02.png" alt="Scratch 建立教師班級" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-emerald-700">步驟 2</span>新增並命名班級</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/17-classroom-03.png" target="_blank"><img src="imgs/scratch-educators/17-classroom-03.png" alt="Scratch 班級學生管理功能" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-emerald-700">步驟 3</span>開啟班級的學生管理頁面</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/18-classroom-04.png" target="_blank"><img src="imgs/scratch-educators/18-classroom-04.png" alt="Scratch 班級學生清單" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-emerald-700">步驟 4</span>檢視班級中的學生帳號</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/19-student-list.png" target="_blank"><img src="imgs/scratch-educators/19-student-list.png" alt="學生帳號與名稱的文字清單範例" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-emerald-700">準備資料</span>以帳號與姓名整理學生清單</figcaption></figure>
-          <figure class="screen-card overflow-hidden rounded-2xl border border-slate-200 bg-white"><a href="imgs/scratch-educators/20-classroom-05.png" target="_blank"><img src="imgs/scratch-educators/20-classroom-05.png" alt="Scratch 班級完成匯入後的學生帳號畫面" class="w-full" loading="lazy"></a><figcaption class="px-5 py-4 text-sm text-slate-600"><span class="mr-2 font-semibold text-emerald-700">完成確認</span>確認班級學生帳號已建立</figcaption></figure>
-        </div>
-      </div>
-    </section>
+        <section id="purpose" class="teacher-step teacher-card" data-step="用途與信箱" data-group="申請教師帳戶">
+            <h2>說明用途，填電子信箱</h2>
+            <ol>
+                <li>用幾句話說明上課怎麼使用 Scratch，最多 300 字。例如：「國中資訊科技課，教學生用積木學迴圈、變數和清單。」</li>
+                <li>電子信箱填兩次，建議用學校信箱。</li>
+                <li>看過服務條款和隱私權政策，勾選同意，再按<mark>「下一步」</mark>。</li>
+            </ol>
+            <div class="shots shots--2">
+                <figure><a href="imgs/scratch-educators/10-educators-10.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/10-educators-10.png" width="1734" height="975" loading="lazy" alt="申請表第 7 頁：說明計畫如何使用 Scratch，最多 300 字"></a><figcaption>說明怎麼使用 Scratch</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/11-registration-01.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/11-registration-01.png" width="1636" height="921" loading="lazy" alt="申請表第 8 頁：電子信箱、確認電子郵件和同意條款"></a><figcaption>填電子信箱</figcaption></figure>
+            </div>
+        </section>
 
-    <section class="mx-auto max-w-7xl px-5 py-12 lg:px-8">
-      <div class="rounded-2xl border border-cyan-200 bg-cyan-50 p-6 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-8">
-        <div><h2 class="text-xl font-bold text-slate-900">需要最新的功能與規則嗎？</h2><p class="mt-2 text-sm leading-6 text-slate-600">本頁保存的是操作紀錄；帳戶申請、班級功能及驗證要求仍應以 Scratch 官方網站的即時資訊為準。</p></div>
-        <a href="https://scratch.mit.edu/educators/" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex shrink-0 items-center justify-center rounded-xl bg-cyan-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-cyan-700 sm:mt-0">前往官方教師專頁 ↗</a>
-      </div>
-    </section>
-  </main>
+        <section id="verify" class="teacher-step teacher-card" data-step="驗證信箱" data-group="申請教師帳戶">
+            <h2>到信箱完成驗證，等待審核</h2>
+            <ol>
+                <li>看到「感謝您申請」的畫面，就是已經送出。</li>
+                <li>到信箱找 no-reply@scratch.mit.edu 寄來的信，按<mark>「驗證我的信箱」</mark>。</li>
+                <li>收到「感謝你驗證信箱」後，等 Scratch 審核，大約一個工作天。通過時會再寄信通知。</li>
+            </ol>
+            <p class="teacher-note">找不到信時，先看垃圾郵件。學校信箱擋信的話，請資訊組把這個寄件地址加入允許名單。審核通過以前，只能當一般帳號使用，還不能建立班級。</p>
+            <div class="shots shots--3">
+                <figure><a href="imgs/scratch-educators/12-registration-02.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/12-registration-02.png" width="1736" height="977" loading="lazy" alt="申請完成的畫面：請到信箱收驗證信，並等待審核"></a><figcaption>申請已送出</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/13-verification-email-01.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/13-verification-email-01.png" width="1659" height="933" loading="lazy" alt="Scratch 寄來的驗證信，中間有驗證我的信箱按鈕"></a><figcaption>驗證信</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/14-verification-email-02.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/14-verification-email-02.png" width="1675" height="942" loading="lazy" alt="驗證完成的通知信，說明教師帳戶還在審核"></a><figcaption>信箱驗證完成</figcaption></figure>
+            </div>
+        </section>
 
-  <footer class="border-t border-slate-200 bg-white px-5 py-8 text-center text-sm text-slate-500"><a href="index.html" class="transition hover:text-cyan-700">115 學年度課程資源</a><span class="mx-2">·</span>Scratch Educators 操作圖解</footer>
+        <section id="class" class="teacher-step teacher-card" data-step="新增班級" data-group="建立班級和學生帳號">
+            <h2>審核通過後，新增班級</h2>
+            <ol>
+                <li>登入 Scratch，打開 <a href="https://scratch.mit.edu/educators/classes/" target="_blank" rel="noopener">我的所有班級</a>。</li>
+                <li>按<mark>「＋新的班級」</mark>。</li>
+                <li>填班級名稱，例如 701，再按<mark>「新增班級」</mark>。六個月內最多可以新增 10 個班級。</li>
+            </ol>
+            <div class="shots shots--2">
+                <figure><a href="imgs/scratch-educators/15-classroom-01.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/15-classroom-01.png" width="1341" height="754" loading="lazy" alt="我的所有班級頁面，還沒有班級，中間有新的班級按鈕"></a><figcaption>我的所有班級</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/16-classroom-02.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/16-classroom-02.png" width="1449" height="815" loading="lazy" alt="新增班級的視窗，要填班級名稱和班級介紹"></a><figcaption>填班級名稱</figcaption></figure>
+            </div>
+        </section>
+
+        <section id="list" class="teacher-step teacher-card" data-step="準備名單" data-group="建立班級和學生帳號">
+            <h2>準備學生的帳號和密碼</h2>
+            <ol>
+                <li>打開「記事本」，一位學生一行，寫成<strong>帳號,密碼</strong>。中間用半形逗號，不要空格。</li>
+                <li>存檔。一個檔案最多 40 位學生。</li>
+                <li>另外留一份「座號和帳號」的對照表，自己保管，不要上傳。</li>
+            </ol>
+            <p class="teacher-note"><strong>帳號會公開，不要放學生的姓名、校名或學號。</strong>圖中是示範用的帳號，密碼太好猜，請換成自己想的。</p>
+            <div class="shots shots--1">
+                <figure><a href="imgs/scratch-educators/19-student-list.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/19-student-list.png" width="728" height="409" loading="lazy" alt="記事本裡的名單，每行是一個帳號、一個逗號和一個密碼"></a><figcaption>一行一位：帳號,密碼</figcaption></figure>
+            </div>
+        </section>
+
+        <section id="upload" class="teacher-step teacher-card" data-step="上傳名單" data-group="建立班級和學生帳號">
+            <h2>上傳名單，建立學生帳號</h2>
+            <ol>
+                <li>點進班級，選<mark>「所有學生」</mark>，再按<mark>「CSV 檔案上傳」</mark>。</li>
+                <li>選剛才存好的檔案，看過提醒後勾選，再按<mark>「上傳」</mark>。</li>
+                <li>看到每位學生的帳號，就完成了。學生用名單上的帳號和密碼登入。</li>
+            </ol>
+            <p class="teacher-note">學生忘記密碼時，按他的帳號下方的「帳戶設定」，由老師重設。</p>
+            <div class="shots shots--3">
+                <figure><a href="imgs/scratch-educators/17-classroom-03.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/17-classroom-03.png" width="1394" height="784" loading="lazy" alt="班級的所有學生頁面，右邊有 CSV 檔案上傳按鈕"></a><figcaption>按「CSV 檔案上傳」</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/18-classroom-04.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/18-classroom-04.png" width="1398" height="777" loading="lazy" alt="上傳 CSV 檔的視窗，已選好檔案並勾選提醒"></a><figcaption>選檔案，勾選，上傳</figcaption></figure>
+                <figure><a href="imgs/scratch-educators/20-classroom-05.png" target="_blank" rel="noopener"><img src="imgs/scratch-educators/20-classroom-05.png" width="1433" height="806" loading="lazy" alt="班級裡列出建立好的學生帳號，每個帳號下方有帳戶設定"></a><figcaption>學生帳號建立完成</figcaption></figure>
+            </div>
+        </section>
+        </div>
+    </main>
+
+    <footer class="home-footer"><div class="home-wrap">115 學年度資訊科技課程教材 V-2｜<a href="teacher-resources.html">教師備課</a>｜<a href="guide.html#report">問題回報</a></div></footer>
 </body>
 </html>

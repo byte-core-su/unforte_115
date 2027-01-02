@@ -66,7 +66,7 @@ async function wholeBoxes(page) {
   await frame(page);
   await frame(page);
   for (let turn = 0; turn < 12; turn++) {
-    const problems = await page.evaluate(() => {
+    const look = () => page.evaluate(() => {
       const viewport = document.querySelector('.lesson-book__viewport');
       const bounds = viewport.getBoundingClientRect();
       const bottom = bounds.bottom - (parseFloat(viewport.style.getPropertyValue('--book-clip')) || 0);
@@ -95,6 +95,9 @@ async function wholeBoxes(page) {
       if (below.getClientRects().length && below.getBoundingClientRect().top < bottom - 1) found.push('「下面還有內容」蓋住教材');
       return found;
     });
+    // 內容高度剛改變時會重新分頁，電腦忙的時候慢一點：等它停下來再判斷，停下來還是切開才算錯。
+    let problems = await look();
+    for (let wait = 0; problems.length && wait < 10; wait++) { await new Promise(resolve => setTimeout(resolve, 200)); problems = await look(); }
     assert.deepEqual(problems, []);
     if (!await next.isVisible() || await next.isDisabled()) return;
     await next.click();

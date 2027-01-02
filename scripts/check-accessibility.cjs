@@ -13,8 +13,8 @@ const root = path.resolve(__dirname, '..');
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const only = process.argv.slice(2);
 const lessons = [7, 8].flatMap(grade => [1, 2, 3, 4, 5, 6].map(lesson => `1150${grade}0${lesson}.html`));
-// 不是上課用的頁面：老師自己還在改的草稿和早期試作。
-const skipped = new Set(['scratch_educators.html', '1150702-blockly-trial.html']);
+// 不是上課用的頁面：早期試作。
+const skipped = new Set(['1150702-blockly-trial.html']);
 const sizes = [{ width: 1366, height: 768 }, { width: 390, height: 720 }];
 const problems = new Map(), routes = loadRoutes();
 

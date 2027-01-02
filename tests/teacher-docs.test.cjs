@@ -77,10 +77,20 @@ test('the guide page covers browser, privacy, AI, licence and contact, and every
   assert.match(page, /creativecommons\.org\/licenses\/by\/4\.0/); assert.match(page, /mailto:suyungsheng@mail\.qfm\.kh\.edu\.tw/);
   for (const file of ['index.html', '1150700.html', '1150800.html', 'teacher-resources.html', 'codegame/index.html', 'pythonlab/index.html', '404.html']) assert.match(read(file), /guide\.html/, file);
   for (const file of ['LICENSE', 'LICENSE-CONTENT.md']) assert.ok(fs.existsSync(path.join(root, file)), file);
-  // 隱私說明列出的外部服務要和程式一致：學生頁面不能偷偷多連到別的地方。
+  // 隱私說明列出的外部服務要和程式一致：任何頁面都不能偷偷多連到別的地方（早期試作頁除外）。
   const allowed = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net\/pyodide)/;
-  const pages = ['index.html', 'guide.html', ...fs.readdirSync(root).filter(file => /^1150[78]0\d\.html$/.test(file)), 'codegame/index.html', 'pythonlab/index.html'];
+  const pages = [...fs.readdirSync(root).filter(file => file.endsWith('.html') && file !== '1150702-blockly-trial.html'), 'codegame/index.html', 'pythonlab/index.html'];
   for (const file of pages) for (const [, url] of read(file).matchAll(/(?:<(?:script|img|iframe|source)[^>]+src=|<link[^>]+rel="(?:stylesheet|preconnect)"[^>]+href=|@import url\()["']?(https?:[^"')]+)/g)) assert.match(url, allowed, `${file} ${url}`);
+});
+
+test('the Scratch account guide is reachable, shows one step at a time and never tells teachers to type real names', () => {
+  const page = read('scratch_educators.html'), images = [...page.matchAll(/<img src="(imgs\/scratch-educators\/[^"]+)"[^>]* alt="([^"]+)"/g)];
+  assert.match(read('teacher-resources.html'), /href="scratch_educators\.html#apply"/);
+  assert.equal((page.match(/<section id="[a-z]+" class="teacher-step /g) || []).length, 8);
+  assert.deepEqual(images.map(([, file]) => path.basename(file)).sort(), fs.readdirSync(path.join(root, 'imgs/scratch-educators')).sort());
+  assert.equal(new Set(images.map(([, , alt]) => alt)).size, images.length, '每張圖的說明要不一樣');
+  assert.match(page, /<strong>帳號,密碼<\/strong>/); assert.match(page, /不要放學生的姓名/);
+  assert.doesNotMatch(page, /帳號與姓名/);
 });
 
 test('the class guide on the teacher page names buttons that really exist', () => {

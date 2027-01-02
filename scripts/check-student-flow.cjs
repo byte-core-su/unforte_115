@@ -921,6 +921,26 @@ async function teacherPages(browser, tools) {
     await page.locator('a[href="teacher-resources.html"]').first().click();
     await page.waitForSelector('.teacher-tabs a[aria-current]');
     assert.deepEqual(await shown(), ['more'], '從使用說明回來，沒有回到剛才的分類');
+    // 補充資料：Scratch 教師帳戶圖解。從教師備課點得到，每一步的圖都打得開。
+    for (const view of [size, { width: 390, height: 720 }]) {
+      await page.setViewportSize(view);
+      await page.goto(`${tools.origin}teacher-resources.html#more`);
+      await page.locator('a[href="scratch_educators.html#apply"]:visible').click();
+      await page.waitForSelector('.teacher-steps.is-stepped');
+      for (let step = 1; step <= 8; step++) {
+        assert.equal(await page.locator('.teacher-step:visible').count(), 1, '圖解一次要只看到一步');
+        for (const image of await page.locator('.teacher-step:visible img').all()) {
+          await image.scrollIntoViewIfNeeded();
+          await page.waitForFunction(item => item.complete && item.naturalWidth > 0, await image.elementHandle(), { timeout: 5000 });
+        }
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `圖解第 ${step} 步左右超出畫面`);
+        if (step < 8) await page.click('[data-steps-next]');
+      }
+      assert.equal(await page.locator('[data-steps-next]:visible').count(), 0);
+      await page.locator('.home-nav a').click();
+      await page.waitForSelector('#scratch-account:visible');
+    }
+    await page.setViewportSize(size);
     // 複製的作業要附上教材網址，學生才點得進去。
     await page.goto(`${tools.origin}student-record-g7-01.html`);
     await page.evaluate(() => { navigator.clipboard.write = async items => { window.copied = await (await items[0].getType('text/plain')).text(); }; });

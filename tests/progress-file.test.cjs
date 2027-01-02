@@ -110,7 +110,7 @@ test('CodeGame played before filling in a name still goes into the file', () => 
 
 test('every student record the site stores is cleared or listed here as safe to keep', () => {
   const site = path.join(__dirname, '..'), found = new Set();
-  const files = ['.', 'codegame', 'pythonlab'].flatMap(folder => fs.readdirSync(path.join(site, folder)).filter(name => /^(?!scratch_educators|spiral-blocks|1150702-blockly-trial).*\.(js|html)$/.test(name)).map(name => path.join(folder, name)));
+  const files = ['.', 'codegame', 'pythonlab'].flatMap(folder => fs.readdirSync(path.join(site, folder)).filter(name => /^(?!spiral-blocks|1150702-blockly-trial).*\.(js|html)$/.test(name)).map(name => path.join(folder, name)));
   for (const file of files) for (const [, key] of fs.readFileSync(path.join(site, file), 'utf8').matchAll(/['"`]((?:unforte|codegame|pythonlab)[-_:.][^'"`$]*?v1[^'"`$]*|unforte115_[^'"`]*|unforte[-:][^'"`$]*restored)/g)) found.add(key);
   const cleared = ['unforte:lesson:v1:', 'pythonlab-v1', 'codegame.student.v1', 'codegame.codehour.v1:', 'unforte-student-v1', 'unforte-last-active-v1'];
   const kept = ['unforte-progress-restored', 'pythonlab-chrome-v1', 'pythonlab-chrome-meta-v1', 'pythonlab-extension-v1', 'pythonlab-page-v1', 'unforte:ai:v1', 'unforte-block-text-v1']; // 通知、裝置的顯示設定、以前 AI 判讀留下的通行碼（一打開課程就刪除），和跟著 Chrome 帳號走的同步紀錄

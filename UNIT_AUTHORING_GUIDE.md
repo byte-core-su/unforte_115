@@ -12,7 +12,7 @@
 | `learning-guides.js` | 自動加入各課的學習導航內容 |
 | `course-scenarios.js` | 七、八年級共用情境文案、範例資料及下載路徑；見[課程情境切換指南](COURSE_SCENARIOS_GUIDE.md) |
 | `site-theme.css` | 全站共用外觀規則 |
-| `scratch_educators.html` | 教師資源頁，不是學生單元範本 |
+| `scratch_educators.html` | 教師補充資料：Scratch 教師帳戶圖解，不是學生單元範本 |
 | `11507.zip`、`11508.zip` | 可下載的 Scratch 範例檔 |
 
 改寫現有單元時，先更新模組資料，再依需要調整單元活動、學習路線或情境。
