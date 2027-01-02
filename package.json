@@ -9,7 +9,8 @@
     "check:a11y": "node scripts/check-accessibility.cjs",
     "check:layout": "node scripts/check-lesson-layout.cjs",
     "check:flow": "node scripts/check-student-flow.cjs",
-    "check:release": "npm test && node scripts/build-lesson-assets.cjs --check && node scripts/build-lesson-plans.cjs --check && npm run check:materials && npm run check:layout && npm run check:a11y && npm run check:flow",
+    "check:links": "node scripts/check-links.cjs",
+    "check:release": "npm test && node scripts/build-lesson-assets.cjs --check && node scripts/build-lesson-plans.cjs --check && npm run check:materials && npm run check:layout && npm run check:a11y && npm run check:links && npm run check:flow",
     "preview": "node scripts/preview.cjs",
     "test": "node --test tests/*.test.cjs",
     "test:python": "node --test tests/python-*.test.cjs"

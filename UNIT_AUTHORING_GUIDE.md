@@ -91,7 +91,7 @@
 - `<title>`：寫出年級與單元名稱。
 - 頁首標題、情境故事、任務目標與操作說明。
 - 練習題、提示、範例資料與成功／失敗回饋文字。
-- 上一單元、下一單元與返回首頁的連結。
+- 上一課、下一課與課程總覽的連結。
 - 如有 Scratch 範例檔，使用相對路徑連到對應 ZIP 或 `.sb3` 檔。
 
 撰寫互動時，讓每一個按鈕都回答一個學習問題，例如「下一步會讓清單怎麼變？」或「為什麼這個條件要放在迴圈裡？」。完成提示除了寫「答對了」，也應指出學生剛剛驗證了哪個規則。
@@ -127,8 +127,8 @@
 網站是靜態教材，新增內容時請使用相對路徑：
 
 ```html
-<a data-course-direction="previous" href="1150706.html">上一單元</a>
-<a data-course-direction="next" href="1150708.html">下一單元</a>
+<a data-course-direction="previous" href="1150706.html">← 上一課</a>
+<a data-course-direction="next" href="1150708.html">下一課 →</a>
 <a href="11507.zip">下載教材範例</a>
 <img src="imgs/example.png" alt="範例操作畫面">
 ```

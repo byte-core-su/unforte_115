@@ -209,7 +209,7 @@
             <p data-book-directions hidden></p>
             <div data-book-hint hidden></div>
             <div class="lesson-book__help-actions">
-              <button type="button" data-book-more hidden>看提示</button>
+              <button type="button" data-book-more hidden>給我一個提示</button>
               <button type="button" data-action="flow-hint" aria-haspopup="dialog" hidden>流程圖提示</button>
             </div>
             <div data-book-checklist></div>
@@ -461,7 +461,7 @@
     more.addEventListener('click', () => {
       hint.hidden = false;
       hint.innerHTML = formatInstruction(tips[revealed++ % tips.length]);
-      more.textContent = tips.length > 1 ? '下一則提示' : '再看提示';
+      more.textContent = tips.length > 1 ? '再多一點提示' : '再看一次提示';
       wave();
     });
     return {
@@ -514,7 +514,7 @@
           tips = hints;
           revealed = 0;
           hint.hidden = true;
-          more.textContent = '看提示';
+          more.textContent = '給我一個提示';
         }
         more.hidden = !hints.length;
         flow.hidden = !hasFlow;
@@ -1451,7 +1451,7 @@
             <h2 class="lesson-route__title" tabindex="-1">${escapeHtml(startAt > 1 ? '本課第二節已完成' : config.finishTitle || '本課學習路線已完成')}</h2>
             <div class="lesson-route__actions">
               ${offerMakeup ? '<button type="button" class="lesson-route__primary" data-action="makeup-first">補做第一節</button>' : ''}
-              ${next ? `<a${offerMakeup ? '' : ' class="lesson-route__primary"'}${book && !offerMakeup ? ' hidden' : ''} data-course-direction="next" href="${escapeHtml(next.href)}">${escapeHtml(next.label || '前往下一單元')} →</a>` : ''}
+              ${next ? `<a${offerMakeup ? '' : ' class="lesson-route__primary"'}${book && !offerMakeup ? ' hidden' : ''} data-course-direction="next" href="${escapeHtml(next.href)}">${escapeHtml(next.label || '前往下一課')} →</a>` : ''}
             </div>
           </div>
           <div class="lesson-route__body">
@@ -1490,7 +1490,7 @@
           ${after ? questionBox(after, '做完後想一想') : ''}
           ${step.link ? `<p class="lesson-route__link"><a href="${escapeHtml(step.link.href)}" target="_blank" rel="noopener">${escapeHtml(step.link.label)}</a></p>` : ''}
           ${hints.length ? `<div class="lesson-route__hints">${hints.slice(0, hintsShown).map((hint, i) => /[？?]/.test(hint)
-            ? questionBox(hint, `提示 ${i + 1}`, true) : `<p tabindex="-1"><b>提示 ${i + 1}</b>${formatInstruction(hint)}</p>`).join('')}${hintsShown < hints.length ? `<button type="button" data-action="hint">卡住了？看提示 ${hintsShown + 1}／${hints.length}</button>` : ''}</div>` : ''}
+            ? questionBox(hint, `提示 ${i + 1}`, true) : `<p tabindex="-1"><b>提示 ${i + 1}</b>${formatInstruction(hint)}</p>`).join('')}${hintsShown < hints.length ? `<button type="button" data-action="hint">卡住了？給我一個提示 ${hintsShown + 1}／${hints.length}</button>` : ''}</div>` : ''}
         </div>`;
       if (viewing !== null) {
         const { primary, shortcut } = reviewActions();
@@ -1545,7 +1545,7 @@
         <div class="lesson-route__body">
             ${questionBox('[[依執行順序點選步驟]]。要調整時，點「你的流程圖」中已排好的步驟，把它放回待排區。', '排序題')}
           ${stepsMarkup([{ label: `排入所有步驟（${selected.length}／${flow.length}）`, done: remaining.length === 0 },
-            { label: '按「檢查順序」並通過檢查', done: passed }, { label: '按「開始積木實作」', done: false }])}
+            { label: '按「檢查答案」並通過檢查', done: passed }, { label: '按「開始積木實作」', done: false }])}
           <div class="lesson-flow-review">
             <section>
               <h3>待排步驟</h3>
@@ -1561,10 +1561,10 @@
           </div>
           <p class="lesson-route__msg" role="status">${escapeHtml(feedback)}</p>
           <div class="lesson-route__actions">
-            <button type="button" data-action="review-flow-back">返回課程開頭</button>
+            <button type="button" data-action="review-flow-back">回到課程開頭</button>
             ${passed
               ? '<button type="button" class="lesson-route__primary" data-action="review-flow-start">開始積木實作</button>'
-              : `<button type="button" class="lesson-route__primary" data-action="review-flow-check" ${remaining.length ? 'disabled' : ''}>檢查順序</button>`}
+              : `<button type="button" class="lesson-route__primary" data-action="review-flow-check" ${remaining.length ? 'disabled' : ''}>檢查答案</button>`}
           </div>
         </div>`;
     }

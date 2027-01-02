@@ -77,7 +77,7 @@
 對象：【國中七、八年級】
 角色：【海洋觀測站的程式設計團隊】
 視覺：【藍綠、明亮、易閱讀；圖卡搭配少量任務動畫】
-範圍：【首頁、分年級課程地圖、12 個積木程式模組、單元網頁、教案、學習紀錄、課綱對照及 網頁積木程式模擬器】
+範圍：【首頁、分年級課程地圖、12 個積木程式模組、各課網頁、教案、學習紀錄、課綱對照及 網頁積木程式模擬器】
 先讀 README.md、MODULES_GUIDE.md、COURSE_SCENARIOS_GUIDE.md、COURSE_MATERIALS_GUIDE.md。
 先整理「原本的情境 → 新情境 → 保留的程式概念」對照，再接續完成實作。
 保留 V-1、space 原設定、模組 ID、學習目標、操作邏輯、測試規則與評量規準；Python Lab、CodeGame 和歷史開發紀錄不在改編範圍。
@@ -120,7 +120,7 @@ npm run check:materials
 
 > 想從零建立一套相同類型的教材網站，請閱讀[從零復刻教材系統：新手開發手冊](SYSTEM_REPLICATION_GUIDE.md)；想了解本網站如何從課程整理、教材設計調整到目前定位，可閱讀[系統開發過程](DEVELOPMENT.md)；要新增或復刻單一教材單元時，請參考[新增教材單元指南](UNIT_AUTHORING_GUIDE.md)。
 
-授課規劃可在網站閱讀[七年級教案](lesson-plan-grade-7.html)與[八年級教案](lesson-plan-grade-8.html)，也可參考[108 課綱逐課對照](curriculum-alignment.html)與可複製到班級線上作業的[學生學習紀錄表](student-records.html)（各課提供「複製本課紀錄與要求」）。兩份教案各為六單元的主題教材，建議節數由模組資料加總，不代表已涵蓋各年級全學年的課程。這四個頁面由 Markdown 原始檔 `LESSON_PLAN_GRADE_7.md`、`LESSON_PLAN_GRADE_8.md`、`CURRICULUM_ALIGNMENT.md`、`STUDENT_RECORDS.md` 產生；修改任何一份後執行 `npm install` 與 `npm run build:lesson-plans`，即可更新對應 HTML 頁面。各課的正式課名、目標、建議節數、必交項目與達標條件請改 `modules/` 中的單元 JSON，然後執行同一指令。教案每課有固定錨點，例如 `lesson-plan-grade-7.html#lesson-3`。
+授課規劃可在網站閱讀[七年級教案](lesson-plan-grade-7.html)與[八年級教案](lesson-plan-grade-8.html)，也可參考[108 課綱逐課對照](curriculum-alignment.html)與可複製到班級線上作業的[學習紀錄表目錄](student-records.html)（各課提供「複製本課紀錄與要求」）。兩份教案各為六單元的主題教材，建議節數由模組資料加總，不代表已涵蓋各年級全學年的課程。這四個頁面由 Markdown 原始檔 `LESSON_PLAN_GRADE_7.md`、`LESSON_PLAN_GRADE_8.md`、`CURRICULUM_ALIGNMENT.md`、`STUDENT_RECORDS.md` 產生；修改任何一份後執行 `npm install` 與 `npm run build:lesson-plans`，即可更新對應 HTML 頁面。各課的正式課名、目標、建議節數、必交項目與達標條件請改 `modules/` 中的單元 JSON，然後執行同一指令。教案每課有固定錨點，例如 `lesson-plan-grade-7.html#lesson-3`。
 
 ## 課程內容
 
@@ -179,7 +179,7 @@ npm run check:materials
 
 各階段的活動數量會依主題增減，課程內容也不同。標準由 `tests/lesson-standard.test.cjs` 逐課核對，任何一課不符合，發布前的檢查就不會通過。`npm run check:flow` 會另外開啟瀏覽器，像新學生一樣把 12 課從入口走到完成證明：每一步沒做完不能往下、空的積木程式和亂寫的答案不能通過；也會試先上第二節再補第一節、進度檔換電腦、換人使用、進階挑戰的六種題型與三層提示、數字亂填、CodeGame 前兩關、Python Lab 的第一個任務，以及老師在學生電腦上示範時不會動到學生紀錄。離堂說明使用測試用的假後端，不會用到 AI 額度。
 
-- **依序解鎖**：每一步都由程式檢查。右下角先顯示「現在要做」，完成後才變成「下一步」，還沒輪到的按鈕會先鎖住。「前往下一單元」在完成本課後出現，第 6 課則顯示全套課程已完成。返回首頁、總覽及教案入口放在教師示範模式。
+- **依序解鎖**：每一步都由程式檢查。右下角先顯示「現在要做」，完成後才變成「下一步」，還沒輪到的按鈕會先鎖住。「前往下一課」在完成本課後出現，第 6 課則顯示全套課程已完成。返回首頁、總覽及教案入口放在教師示範模式。
 - **每一步都有引導**：活動前列出操作說明與提示，小助手會說明現在該做什麼；達成條件後才能繼續。
 - **沒有可以略過的步驟**：八年級第 2 課的錄音比對需要自備錄音，已移出學生路線；老師可用示範模式的「全部展開」操作。
 - **離堂題要驗算**：離堂題是填空題，按「檢查答案」時會核對數字與理由是否說得通，亂填不會通過。學生可以填自己的實測數據。「已到班級平台繳交」由學生自行勾選，網站無法查證，仍請老師在班級平台確認。
@@ -228,7 +228,7 @@ CodeGame 與 Python Lab 的操作方式：
 | `teaching-note-g7-01.html` ～ `g8-06.html` | 12 課的上課稿，一個階段一個畫面。內容寫在 `teaching-notes/*.json`，由 `npm run build:lesson-plans` 產生 |
 | `teacher-steps.js`、`teacher-steps.css` | 教師備課與上課稿共用的分類頁籤和逐步顯示；沒有 JavaScript 或列印時顯示全部內容 |
 | `curriculum-map.html` | 七、八年級 12 單元的概念關聯圖與成果卡片 |
-| `student-records.html`、`student-record-g*-*.html` | 學習紀錄表目錄與 12 份可獨立分享、複製的單元紀錄表 |
+| `student-records.html`、`student-record-g*-*.html` | 學習紀錄表目錄與 12 份可獨立分享、複製的各課紀錄表 |
 | `curriculum-alignment.html` | 108 課綱逐課對照 |
 | `guide.html` | 使用說明：開始使用、建議的瀏覽器、隱私、使用 AI 工具的提醒、授權、問題回報 |
 | `scratch_educators.html` | 教師補充資料（選用）：申請 Scratch 教師帳戶、建立班級和學生帳號的圖解 |
@@ -255,6 +255,10 @@ Python 的十二個單元依序為輸出、變數與輸入、型態與運算、�
 - `learning-guides.js` 顯示逐課目標與完成證據；`curriculum-labs.js` 提供課綱補強互動活動；進階挑戰由四個檔案組成：`practice-blocks.js`（執行積木）、`practice-bank-7.js` 與 `practice-bank-8.js`（各課程式與情境）、`practice-questions.js`（把程式變成六種題型）、`adaptive-practice.js`（關卡規則與畫面）
 - 12 課的進度以瀏覽器 `localStorage` 保存，可下載成進度檔；網站不記錄全站成績，也沒有作業繳交後端；離堂說明也在瀏覽器裡檢查，不會送出作答
 - Python Lab 另以 `localStorage` 保存自身的練習草稿與挑戰驗證；Python 在可停止的 Worker 執行，每次任務使用新的變數命名空間，限制執行時間與輸出量，並提供多組案例驗證。這些是形成性練習，不是正式評分或安全隔離服務。
+
+## 連結檢查
+
+`npm run check:links` 從首頁開始，走到的每一頁、每個站內連結都真的按一次，確認到得了正確的頁面和位置，也確認每一頁都有連結可以離開；步驟頁的「上一步」「下一步」從頭走到尾再走回來。發布前的 `check:release` 也會跑。站外連結不在範圍內。
 
 ## 無障礙
 

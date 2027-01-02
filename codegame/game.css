@@ -20,6 +20,10 @@ h3 { font-size:.875rem; margin:0; }
 .student-card { display:flex; align-items:center; gap:14px; padding:12px 18px; margin-bottom:14px; }
 .student-icon { display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:50%; background:#e9eaff; color:#5b4ce8; font-size:1.75rem; }
 .student-info { min-width:0; }
+.site-home { color:#4338ca; font-size:.875rem; font-weight:600; line-height:1.6; text-underline-offset:3px; }
+.dialog-actions .site-home { margin-right:auto; align-self:center; }
+/* 手機畫面小：關卡裡先按「回關卡列表」，列表上才有課程首頁。 */
+@media(max-width:620px) { body:not(.level-list-view) .student-info .site-home { display:none; } }
 .student-tags { display:flex; flex-wrap:wrap; gap:6px; font-size:.8rem; }
 .student-tags>span { padding:0 6px; background:#f0f1fc; color:#655bb0; border-radius:4px; }
 .header-progress { margin-left:auto; text-align:center; padding:0 10px; }

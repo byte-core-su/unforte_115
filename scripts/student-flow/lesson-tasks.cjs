@@ -98,7 +98,7 @@ const tasks = [
     const first = await page.evaluate(id => window.firstAnswer ??= id, valid[0].id);
     if (first !== valid[0].id) return click('#g7-data-new');
     await set('#g7-data-prediction', valid[0].id);
-    await page.waitForFunction(() => /核對預測/.test(document.querySelector('[data-book-task]').textContent), null, { timeout: 3000 });
+    await page.waitForFunction(() => /檢查答案/.test(document.querySelector('[data-book-task]').textContent), null, { timeout: 3000 });
     return click('#g7-data-run');
   } },
   // 八年級第 1 課：清單。

@@ -55,7 +55,7 @@
             <div class="mb-6">
                 <a data-course-direction="outline" href="index.html" class="inline-flex items-center text-sm font-bold text-slate-500 hover:text-purple-600 transition-colors">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg> 
-                    返回網站首頁
+                    課程首頁
                 </a>
             </div>
             <p class="text-sm font-bold text-purple-600 mb-3 tracking-widest uppercase">演算法與程式設計</p>
@@ -802,7 +802,7 @@
             return `
                 <div class="slide-up-fade">
                     <button data-course-direction="outline" onclick="window.location.href='1150800.html'" class="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-purple-600 transition-colors px-4 py-2 rounded-xl hover:bg-white border border-transparent hover:border-slate-200 hover:shadow-sm mb-6">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回任務儀表板
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> 課程總覽
                     </button>
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="p-8 md:p-10 flex flex-col gap-10">
@@ -814,7 +814,7 @@
                                 </div>
                             </details>
 
-                            <details id="route-lesson-key-points" class="lesson-reference"><summary>單元學習重點</summary>
+                            <details id="route-lesson-key-points" class="lesson-reference"><summary>本課學習重點</summary>
                                 <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
                                     <p class="text-slate-600 font-medium mb-6 leading-relaxed">${lesson.learningPointsSummary}</p>
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
@@ -852,7 +852,7 @@
                                             <i data-lucide="lock" class="w-10 h-10 text-indigo-400"></i>
                                         </div>
                                         <h4 class="text-2xl font-black text-white mb-2">先完成三題練習</h4>
-                                        <p class="text-slate-400 mb-8 text-center max-w-lg">每題選一個答案，選完三題再按「檢查三題答案」。三題都答對後可以看程式範例。</p>
+                                        <p class="text-slate-400 mb-8 text-center max-w-lg">每題選一個答案，選完三題再按「檢查答案」。三題都答對後可以看程式範例。</p>
                                         
                                         <div class="w-full max-w-2xl bg-slate-950/80 p-6 sm:p-8 rounded-2xl border border-slate-700 shadow-inner">
                                             <div id="quiz-questions-container" class="flex flex-col w-full">
@@ -861,7 +861,7 @@
                                             
                                             <div class="mt-6 flex flex-col items-center gap-3 border-t border-slate-800 pt-6">
                                                 <button onclick="checkSecretQuiz()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-8 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 text-base">
-                                                    <i data-lucide="unlock" class="w-5 h-5"></i> 檢查三題答案
+                                                    <i data-lucide="unlock" class="w-5 h-5"></i> 檢查答案
                                                 </button>
                                                 <div id="quiz-feedback" role="status" class="text-sm text-center min-h-5 mt-1"></div>
                                             </div>
@@ -910,13 +910,13 @@
                     </div>
                 </div>
 
-                <!-- 單元導覽按鈕 -->
+                <!-- 上一課、下一課按鈕 -->
                 <div class="mt-8 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <a data-course-direction="previous" href="1150805.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 hover:text-indigo-600 transition-colors shadow-sm">
-                        <i data-lucide="arrow-left" class="w-5 h-5"></i> 返回上一單元
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i> 上一課
                     </a>
                     <a data-course-direction="outline" data-route-finish href="1150800.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-colors shadow-sm">
-                        返回首頁 <i data-lucide="home" class="w-5 h-5"></i>
+                        課程總覽 <i data-lucide="home" class="w-5 h-5"></i>
                     </a>
                 </div>`;
         }

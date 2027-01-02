@@ -263,7 +263,7 @@
             ] : [milestone(runs, name === 'seq' ? '算出平均數並核對預測' : '執行累加並核對預測',
               name === 'seq' ? '輸入兩個數，預測平均數，再按「計算」核對。' : '設定 N，預測總和，再按「計算」核對。')]),
             milestone(`#${name}-ipo-msg[data-lesson-activity]`, '完成輸入、處理、輸出的 IPO 配對',
-              '在下方分出輸入、處理、輸出，再按「驗證配對」。'),
+              '在下方分出輸入、處理、輸出，再按「檢查答案」。'),
             milestone(`#${name}-flow-msg[data-lesson-activity]`, '排好流程圖並通過檢查',
               '照執行的先後順序，逐一點選「待排積木」。')
           ]
@@ -369,7 +369,7 @@
         ],
         activity: achieved('#polygon-rule', '先核對兩組總轉角，再寫出每次轉角的公式。'),
         todo: '先比較兩組試畫的[[總轉角]]。找出共同點後，推算任意邊數的[[每次轉角]]。',
-        checks: ['算出兩組總轉角並驗證公式'],
+        checks: ['算出兩組總轉角並通過公式檢查'],
         hints: ['先用[[重複次數 × 每次轉角]]算總轉角，再想想怎麼把總角度平均分給每一條邊。'] },
       program({
         title: '積木實作｜公式與變數',
@@ -438,11 +438,11 @@
         ],
         activity: achieved('#curriculum-lab', '做完兩題，並算出第 2 題四組的平均。', [
           milestone('#curriculum-lab[data-round-done]', '第 1 題：查一筆資料，選出有效又最省的一組',
-            '第 1 步先查一筆資料，第 2 步選出有效且最省的一組，再按「核對預測」。'),
+            '第 1 步先查一筆資料，第 2 步選出有效且最省的一組，再按「檢查答案」。'),
           milestone('#curriculum-lab[data-lesson-activity]', '第 2 題：選出有效又最省的一組，再算[[全部四組]]的平均',
             () => document.querySelector('#curriculum-lab[data-task-state="average"]')
-              ? '把四組消耗量加起來，再除以 4，填好後按「核對平均」。'
-              : '第 2 題：比較各組資料，選出有效且最省的一組，再按「核對預測」。')
+              ? '把四組消耗量加起來，再除以 4，填好後按「檢查答案」。'
+              : '第 2 題：比較各組資料，選出有效且最省的一組，再按「檢查答案」。')
         ]),
         todo: '第 1 題先查一筆資料，再比較各組，選出有效又最省的一組。第 2 題選好後，再算出[[全部四組]]的平均消耗量，寫進紀錄表。',
         checks: ['兩題都選出有效又最省資源的一組', '算出四組的平均消耗量'],
@@ -492,7 +492,7 @@
         parts: [
           { title: '讀懂音符程式', todo: '對照上方的〈小星星〉範例。第 1 題填[[起始位置]]，第 2 題依[[本題播完的音符數]]填下一個位置。',
             nextLabel: '開始播放',
-            activity: achieved('#melody-index-check', '在第 1、2 題各填一個項次，再按「檢查兩題答案」。'),
+            activity: achieved('#melody-index-check', '在第 1、2 題各填一個項次，再按「檢查答案」。'),
             taskActions: [answer('#melody-index-first, #melody-index-after', '#melody-index-verify')] },
           { title: '播放清單並記錄音符', todo: '選一首曲目，按「依序播放清單」，記下依序亮起的[[前四個音]]。', anchorCount: 2,
             taskActions: [wait('聽完這首曲子', '#btn-stop:not(.hidden)'), press('#btn-play', { when: '#song-title:not([data-lesson-activity])' })] }
@@ -523,10 +523,10 @@
           answer('#accumulator-warmup [id^="q-blank-"]', '#btn-warm-verify')
         ],
         activity: achieved('#btn-warm-next', '把五個空格選對，再按「執行下一圈」完成五圈。', [
-          milestone('#accumulator-warmup:is([data-task-state="run"], [data-task-state="complete"])', '五個空格通過驗證', '填好五個空格，再按「驗證邏輯」。'),
+          milestone('#accumulator-warmup:is([data-task-state="run"], [data-task-state="complete"])', '五個空格通過檢查', '填好五個空格，再按「檢查答案」。'),
           milestone('#btn-warm-next[data-lesson-activity]', '執行五圈，看到累加值變成 15')
         ]),
-        todo: '填完[[五個空格]]後驗證邏輯，再逐圈執行，觀察[[序號和累加值]]。',
+        todo: '填完[[五個空格]]後按「檢查答案」，再逐圈執行，觀察[[序號和累加值]]。',
         checks: ['五個空格選對', '逐圈執行，看到 1 加到 5 的總和是 15'],
         hints: ['每一圈先讓[[序號加 1]]，再[[把序號加進累加值]]。'] },
       { title: '能源加總模擬器', anchors: [{ up: '#route-energy-total' }], secondPeriod: true,
@@ -628,7 +628,7 @@
         hints: ['先找出[[每一段用到哪一個清單]]。'] },
       { title: '進階挑戰｜避免抽到重複裝備', replaces: '避免抽到重複裝備', anchors: [{ up: '#route-unique-equipment' }], challenge: true,
         taskActions: [press('#quiz-start-screen button'), answer('#quiz-questions-container input', '[onclick="checkSecretQuiz()"]')],
-        activity: achieved('#secret-content-screen', '三題都選好答案，再按「檢查三題答案」。三題都答對就通過。'),
+        activity: achieved('#secret-content-screen', '三題都選好答案，再按「檢查答案」。三題都答對就通過。'),
         todo: '做完練習題，看看程式怎麼避免抽到同一件裝備。',
         checks: ['答對練習題並看過程式範例'],
         hints: ['看完後，用自己的話說說程式[[怎麼避免抽到一樣的裝備]]。'] },
@@ -643,8 +643,8 @@
     Object.assign(steps.at(-1), { response, answerFormat, fill: exitFills[entry], explain: entry });
   }
 
-  const next = guide.next ? { href: guide.next, label: '前往下一單元' } : null;
-  const teacherFinish = guide.overview ? { href: guide.overview, label: '回到課程總覽' } : null;
+  const next = guide.next ? { href: guide.next, label: '前往下一課' } : null;
+  const teacherFinish = guide.overview ? { href: guide.overview, label: '課程總覽' } : null;
   // 不屬於四階段的補充內容。學生路線不顯示，讓每課的起點與流程都相同。
   const teacherOnly = {
     '1150706.html': [{ up: '#defense-briefing-title' }],

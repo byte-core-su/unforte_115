@@ -26,13 +26,13 @@
           <label for="g7-data-prediction" class="lesson-question lesson-question--spaced" data-question-label="2. 提交預測">哪一組<mark class="quiz-keyword">有效</mark>，而且<mark class="quiz-keyword">消耗資源最少</mark>？</label>
           <div class="curriculum-lab__controls">
             <select id="g7-data-prediction"><option value="">選一組作為答案</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
-            <button type="button" id="g7-data-run">核對預測</button>
+            <button type="button" id="g7-data-run">檢查答案</button>
           </div>
           <div id="g7-data-average-task" hidden>
             <label for="g7-data-average" id="g7-data-average-question" class="lesson-question lesson-question--spaced" data-question-label="3. 算平均"></label>
             <div class="curriculum-lab__controls">
               <input id="g7-data-average" type="number" inputmode="decimal" step="any" min="0" placeholder="平均消耗量">
-              <button type="button" id="g7-data-average-check">核對平均</button>
+              <button type="button" id="g7-data-average-check">檢查答案</button>
             </div>
             <p id="g7-data-average-feedback" role="status"></p>
           </div>
@@ -93,7 +93,7 @@
             <select id="g8-shuffle-choice">
               <option value="">請選一個洗牌結果</option>
             </select>
-            <button type="button" id="g8-shuffle-check">檢查牌數</button>
+            <button type="button" id="g8-shuffle-check">檢查答案</button>
             <button type="button" id="g8-shuffle-retry" class="curriculum-lab__secondary" hidden>重做洗牌判斷</button>
           </div>
           <p id="g8-shuffle-state" class="curriculum-lab__result" role="status"></p>
@@ -116,7 +116,7 @@
                 <select id="g8-sort-stop">
                   <option value="">請選停止條件</option>
                 </select>
-                <button type="button" id="g8-sort-check">檢查停止條件</button>
+                <button type="button" id="g8-sort-check">檢查答案</button>
               </div>
             </div>
           </div>

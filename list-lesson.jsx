@@ -10,7 +10,7 @@ const LessonHeader = () => (
     <div data-course-direction="outline" className="slide-up-fade mb-10">
         <button data-course-direction="outline" onClick={() => window.location.href="1150800.html"} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors px-4 py-2 rounded-xl hover:bg-white border border-transparent hover:border-slate-200 hover:shadow-sm mb-6">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg> 
-            返回任務儀表板
+            課程總覽
         </button>
     </div>
 );
@@ -218,7 +218,7 @@ const ListMissions = ({ onChallenge }) => {
                                 </select>
                             </label>
                         </div>
-                        <button type="submit">核對兩個預測</button>
+                        <button type="submit">檢查答案</button>
                     </fieldset>
                 </form>
             )}
@@ -249,7 +249,7 @@ function ListGoalPanel({ list, target, difference, message, onReset, onNewCase }
             <p role="status">{message}</p>
             <div className="flex flex-wrap gap-2 list-goal__again">
                 <button type="button" onClick={onReset}>重做這題</button>
-                <button type="button" onClick={onNewCase}>換一題</button>
+                <button type="button" onClick={onNewCase}>再產生一題</button>
             </div>
         </aside>
     );
@@ -578,10 +578,10 @@ function App() {
             <div className="mt-12 pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 pb-8">
                 <a data-course-direction="outline" href="1150800.html" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 hover:text-cyan-600 transition-colors shadow-sm">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                    上一單元 (任務首頁)
+                    課程總覽
                 </a>
                 <a data-course-direction="next" href="1150802.html" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-cyan-600 text-white font-bold rounded-xl hover:bg-cyan-700 transition-colors shadow-sm">
-                    下一單元
+                    下一課
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                 </a>
             </div>

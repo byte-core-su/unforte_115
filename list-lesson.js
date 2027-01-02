@@ -33,7 +33,7 @@ const LessonHeader = () => /*#__PURE__*/React.createElement("div", {
   strokeLinejoin: "round",
   strokeWidth: "2",
   d: "M10 19l-7-7m0 0l7-7m-7 7h18"
-})), "\u8FD4\u56DE\u4EFB\u52D9\u5100\u8868\u677F"));
+})), "\u8AB2\u7A0B\u7E3D\u89BD"));
 const demoList = [scenarioItems.supply.label, scenarioItems.priority.label, scenarioItems.repair.label];
 function applyListOperation(list, operation, position, item) {
   const next = [...list];
@@ -311,7 +311,7 @@ const ListMissions = ({
     key: length
   }, length))))), /*#__PURE__*/React.createElement("button", {
     type: "submit"
-  }, "\u6838\u5C0D\u5169\u500B\u9810\u6E2C"))), stage > 0 && /*#__PURE__*/React.createElement("div", {
+  }, "\u6AA2\u67E5\u7B54\u6848"))), stage > 0 && /*#__PURE__*/React.createElement("div", {
     role: "status",
     className: "mt-3 space-y-2"
   }, result && /*#__PURE__*/React.createElement(MissionList, {
@@ -367,7 +367,7 @@ function ListGoalPanel({
   }, "\u91CD\u505A\u9019\u984C"), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: onNewCase
-  }, "\u63DB\u4E00\u984C")));
+  }, "\u518D\u7522\u751F\u4E00\u984C")));
 }
 function BlockInput({
   value,
@@ -860,11 +860,11 @@ function App() {
     strokeLinejoin: "round",
     strokeWidth: "2",
     d: "M10 19l-7-7m0 0l7-7m-7 7h18"
-  })), "\u4E0A\u4E00\u55AE\u5143 (\u4EFB\u52D9\u9996\u9801)"), /*#__PURE__*/React.createElement("a", {
+  })), "\u8AB2\u7A0B\u7E3D\u89BD"), /*#__PURE__*/React.createElement("a", {
     "data-course-direction": "next",
     href: "1150802.html",
     className: "w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-cyan-600 text-white font-bold rounded-xl hover:bg-cyan-700 transition-colors shadow-sm"
-  }, "\u4E0B\u4E00\u55AE\u5143", /*#__PURE__*/React.createElement("svg", {
+  }, "\u4E0B\u4E00\u8AB2", /*#__PURE__*/React.createElement("svg", {
     className: "w-5 h-5",
     fill: "none",
     stroke: "currentColor",

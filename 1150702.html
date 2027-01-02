@@ -57,11 +57,11 @@
 
     <header class="bg-white border-b border-gray-100 pt-8 pb-12 slide-up-fade">
         <div class="max-w-5xl mx-auto px-6 lg:px-8">
-            <!-- 返回網站首頁按鈕 -->
+            <!-- 課程首頁按鈕 -->
             <div class="mb-6">
                 <a data-course-direction="outline" href="index.html" class="inline-flex items-center text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg> 
-                    返回網站首頁
+                    課程首頁
                 </a>
             </div>
             <p class="text-sm font-medium text-indigo-500 mb-2 tracking-widest uppercase">演算法與程式設計</p>
@@ -72,7 +72,7 @@
 
     <div role="main" data-lesson-main class="max-w-5xl mx-auto px-6 lg:px-8 py-12 relative">
         <a data-course-direction="outline" href="1150700.html" class="mb-6 inline-flex items-center text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors">
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg> 返回課程總覽
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg> 課程總覽
         </a>
         
         <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 md:p-10 mb-8 relative slide-up-fade">
@@ -117,7 +117,7 @@
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：分出輸入、處理、輸出（IPO）
                             </h4>
                             <p class="ipo-plain"><strong>白話說：</strong>程式像果汁機。放進水果是「輸入」，攪打是「處理」，倒出果汁是「輸出」。三個英文字的字首合起來就叫 IPO。</p>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的平均數實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「驗證配對」。</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的平均數實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「檢查答案」。</p>
                             <div class="space-y-3 text-sm">
                                 <div class="flex flex-wrap gap-2 justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
                                     <label for="sel-seq-input" class="font-bold text-emerald-700">Input (輸入)</label>
@@ -149,7 +149,7 @@
                             </div>
                             <div class="mt-5 flex justify-between items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
                                 <p id="seq-ipo-msg" role="status" class="text-sm font-bold"></p>
-                                <button onclick="checkSeqIPO()" class="bg-slate-800 text-white px-5 py-2 rounded text-sm font-bold hover:bg-slate-700 transition shadow-sm ml-auto">驗證配對</button>
+                                <button onclick="checkSeqIPO()" class="bg-slate-800 text-white px-5 py-2 rounded text-sm font-bold hover:bg-slate-700 transition shadow-sm ml-auto">檢查答案</button>
                             </div>
                         </div>
                     </div>
@@ -226,7 +226,7 @@
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：分出輸入、處理、輸出（IPO）
                             </h4>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的成績實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「驗證配對」。</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的成績實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「檢查答案」。</p>
                             <div class="space-y-3 text-sm">
                                 <div class="flex flex-wrap gap-2 justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
                                     <label for="sel-sel-input" class="font-bold text-emerald-700">Input (輸入)</label>
@@ -258,7 +258,7 @@
                             </div>
                             <div class="mt-5 flex justify-between items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
                                 <p id="sel-ipo-msg" role="status" class="text-sm font-bold"></p>
-                                <button onclick="checkSelIPO()" class="bg-slate-800 text-white px-5 py-2 rounded text-sm font-bold hover:bg-slate-700 transition shadow-sm ml-auto">驗證配對</button>
+                                <button onclick="checkSelIPO()" class="bg-slate-800 text-white px-5 py-2 rounded text-sm font-bold hover:bg-slate-700 transition shadow-sm ml-auto">檢查答案</button>
                             </div>
                         </div>
                     </div>
@@ -335,7 +335,7 @@
                             <h4 class="text-lg font-bold text-slate-700 mb-3 flex items-center border-b border-slate-100 pb-3">
                                 <span class="bg-slate-100 text-slate-500 w-6 h-6 rounded-full flex items-center justify-center text-xs mr-3">2</span> 步驟二：分出輸入、處理、輸出（IPO）
                             </h4>
-                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的累加實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「驗證配對」。</p>
+                            <p class="lesson-question lesson-question--spaced" data-question-label="配對題">依剛才的累加實驗，在<mark class="quiz-keyword">輸入、處理、輸出</mark>三列各選一個動作，再按「檢查答案」。</p>
                             <div class="space-y-3 text-sm">
                                 <div class="flex flex-wrap gap-2 justify-between items-center bg-emerald-50/50 p-3 border border-emerald-100 rounded-lg">
                                     <label for="sel-rep-input" class="font-bold text-emerald-700">Input (輸入)</label>
@@ -367,7 +367,7 @@
                             </div>
                             <div class="mt-5 flex justify-between items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
                                 <p id="rep-ipo-msg" role="status" class="text-sm font-bold"></p>
-                                <button onclick="checkRepIPO()" class="bg-slate-800 text-white px-5 py-2 rounded text-sm font-bold hover:bg-slate-700 transition shadow-sm ml-auto">驗證配對</button>
+                                <button onclick="checkRepIPO()" class="bg-slate-800 text-white px-5 py-2 rounded text-sm font-bold hover:bg-slate-700 transition shadow-sm ml-auto">檢查答案</button>
                             </div>
                         </div>
                     </div>
@@ -417,8 +417,8 @@
         </div>
         
         <div class="flex justify-between items-center">
-            <a data-course-direction="previous" href="1150701.html" class="text-sm text-slate-500 hover:text-slate-800 transition-colors">⬅ 上一個單元</a>
-            <a data-course-direction="next" href="1150703.html" class="inline-block bg-white border border-gray-200 px-6 py-3 rounded-full font-medium text-sm hover:bg-slate-50 transition-colors">下一個單元 ➔</a>
+            <a data-course-direction="previous" href="1150701.html" class="text-sm text-slate-500 hover:text-slate-800 transition-colors">← 上一課</a>
+            <a data-course-direction="next" href="1150703.html" class="inline-block bg-white border border-gray-200 px-6 py-3 rounded-full font-medium text-sm hover:bg-slate-50 transition-colors">下一課 →</a>
         </div>
     </div>
 

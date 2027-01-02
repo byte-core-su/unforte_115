@@ -57,7 +57,7 @@ const pages = [
   {
     kind: 'alignment',
     source: 'CURRICULUM_ALIGNMENT.md',
-    summary: '七、八年級 12 個單元與《科技領域課綱》學習內容、學習表現的逐課對照。'
+    summary: '七、八年級 12 課與《科技領域課綱》學習內容、學習表現的逐課對照。'
   }
 ];
 
@@ -544,11 +544,11 @@ for (const page of [...pages, ...modules.map(item => ({ kind: 'record', source: 
     : `<a class="lesson-hero__link" href="teacher-resources.html">教師備課 →</a>`;
   const footerLink = item
     ? `<a href="${item.resources.lessonPlan}">查看本課教案 →</a>`
-    : '<a href="curriculum-alignment.html">查看 108 課綱對照 →</a>';
+    : '<a href="curriculum-alignment.html">課綱對照 →</a>';
   const description = `${title}｜${summary}`;
   const backLink = item
     ? '<a class="lesson-hero__link" href="student-records.html">← 學習紀錄表目錄</a>'
-    : '<a class="lesson-hero__link" href="index.html">← 返回網站首頁</a>';
+    : '<a class="lesson-hero__link" href="index.html">← 課程首頁</a>';
   const bodyClass = grade === 8 ? 'site-course site-course--g8 lesson-page' : 'site-course lesson-page';
 
   const document = `<!DOCTYPE html>

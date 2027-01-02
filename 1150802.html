@@ -66,7 +66,7 @@
             <div class="mb-6">
                 <a data-course-direction="outline" href="index.html" class="inline-flex items-center text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg> 
-                    返回網站首頁
+                    課程首頁
                 </a>
             </div>
             <p class="text-sm font-bold text-cyan-600 mb-3 tracking-widest uppercase">演算法與程式設計</p>
@@ -226,7 +226,7 @@
             const topHtml = `
                 <div class="slide-up-fade">
                     <button data-course-direction="outline" onclick="goToHome()" class="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors px-4 py-2 rounded-xl hover:bg-white border border-transparent hover:border-slate-200 hover:shadow-sm mb-6">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回任務儀表板
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> 課程總覽
                     </button>
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden mb-10">
                         <div class="p-3 sm:p-8 md:p-10 flex flex-col gap-4 sm:gap-10">
@@ -259,7 +259,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <button id="melody-index-verify" type="submit" class="mt-3 px-4 py-2 bg-indigo-700 text-white rounded-lg font-bold">檢查兩題答案</button>
+                                <button id="melody-index-verify" type="submit" class="mt-3 px-4 py-2 bg-indigo-700 text-white rounded-lg font-bold">檢查答案</button>
                                 <p id="melody-index-feedback" role="status" class="whitespace-pre-line text-sm font-bold text-indigo-900 mt-2"></p>
                                 <details class="lesson-reference mt-3">
                                     <summary>完整程式與積木</summary>
@@ -418,13 +418,13 @@
                         </div>
                     </div>
 
-                    <!-- 單元導覽按鈕 -->
+                    <!-- 上一課、下一課按鈕 -->
                     <div class="mt-8 pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <a data-course-direction="previous" href="1150801.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 hover:text-cyan-600 transition-colors shadow-sm">
-                            <i data-lucide="arrow-left" class="w-5 h-5"></i> 上一單元
+                            <i data-lucide="arrow-left" class="w-5 h-5"></i> 上一課
                         </a>
                         <a data-course-direction="next" href="1150803.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-cyan-600 text-white font-bold rounded-xl hover:bg-cyan-700 transition-colors shadow-sm">
-                            下一單元 <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                            下一課 <i data-lucide="arrow-right" class="w-5 h-5"></i>
                         </a>
                     </div>
                 </div>`;

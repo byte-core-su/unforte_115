@@ -18,7 +18,8 @@ dialog#dictionary-dialog[open]{display:flex;flex-direction:column;overflow:hidde
 
 /* 單一路線：尚未開啟的單元與下一步 */
 
-[data-course-home][hidden] { display: none; }
+[data-course-home][hidden], [data-site-home][hidden] { display: none; }
+@media (max-width: 520px) { .in-unit [data-site-home] { display: none; } } /* 手機單元裡先回單元總覽，那裡才有課程首頁。 */
 
 .chrome-progress {
   max-width: 1340px;

@@ -331,10 +331,10 @@ async function finishLesson(walk) {
       // 完成畫面：徽章不蓋住教材，前往下一課只有一個按鈕。
       const end = await page.evaluate(() => {
         const toast = document.querySelector('[data-book-toast]'), view = document.querySelector('.lesson-book__viewport').getBoundingClientRect(), map = document.querySelector('.lesson-book__progress').getBoundingClientRect(), box = toast.getBoundingClientRect();
-        return { shown: toast.classList.contains('is-shown'), covers: toast.classList.contains('is-shown') && (box.bottom > view.top + 6 || box.right > map.left + 1), next: [...document.querySelectorAll('a, button')].filter(item => item.checkVisibility() && /前往下一單元/.test(item.textContent)).length, last: !document.querySelector('a[data-course-direction="next"]') };
+        return { shown: toast.classList.contains('is-shown'), covers: toast.classList.contains('is-shown') && (box.bottom > view.top + 6 || box.right > map.left + 1), next: [...document.querySelectorAll('a, button')].filter(item => item.checkVisibility() && /前往下一課/.test(item.textContent)).length, last: !document.querySelector('a[data-course-direction="next"]') };
       });
       assert.equal(end.covers, false, '徽章蓋住教材或闖關地圖');
-      if (!end.last && !await page.evaluate(() => Boolean(document.querySelector('[data-action="makeup-first"]')))) assert.equal(end.next, 1, '前往下一單元的按鈕不是剛好一個');
+      if (!end.last && !await page.evaluate(() => Boolean(document.querySelector('[data-action="makeup-first"]')))) assert.equal(end.next, 1, '前往下一課的按鈕不是剛好一個');
       return state;
     }
     const mark = JSON.stringify([state.step, state.help, state.task, state.page]);

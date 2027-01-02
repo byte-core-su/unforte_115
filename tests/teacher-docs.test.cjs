@@ -254,3 +254,23 @@ test('every teaching note says where to ask for the answers, and shows no raw ta
     assert.doesNotMatch(read(file), /&lt;\/?[a-z]|課程管理老師/, `${file} 出現沒處理的標籤或外校老師不認識的稱呼`);
   }
 });
+
+test('one destination has one name, and answering always uses the same button name', () => {
+  const pages = fs.readdirSync(root).filter(name => name.endsWith('.html') && name !== '1150702-blockly-trial.html').concat('codegame/index.html');
+  const text = html => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  for (const page of pages) {
+    const html = read(page);
+    for (const [, attrs, inner] of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)) {
+      const href = attrs.match(/href="([^"]+)"/)?.[1] || '', name = text(inner), direction = attrs.match(/data-course-direction="(\w+)"/)?.[1];
+      if (/^(\.\.\/)?index\.html$/.test(href)) assert.match(name, /^(← |回到)?課程首頁$/, `${page} 回首頁的名稱：${name}`);
+      else if (direction === 'next') assert.match(name, /^下一課( →)?$/, `${page}：${name}`);
+      else if (direction === 'previous') assert.match(name, /^(← )?上一課$/, `${page}：${name}`);
+      else if (direction === 'outline') assert.match(name, /^(← )?課程總覽$/, `${page}：${name}`);
+      else if (/^teacher-resources\.html$/.test(href)) assert.match(name, /^(← )?教師備課( →)?$/, `${page}：${name}`);
+    }
+    if (/^1150[78]0[1-6]/.test(page)) for (const [, inner] of html.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)) assert.doesNotMatch(text(inner), /^驗證|單元/, `${page} 的按鈕：${text(inner)}`);
+  }
+  assert.doesNotMatch(read('lesson-routes.js') + read('lesson-route.js') + read('list-lesson.jsx'), /[上下]一單元|「驗證|任務儀表板|任務首頁/);
+  const answers = pages.filter(page => /^1150[78]0[1-6]/.test(page)).concat('curriculum-labs.js', 'lesson-routes.js', 'lesson-route.js', 'lesson-labels.js', 'list-lesson.jsx');
+  for (const file of answers) assert.doesNotMatch(read(file), /[>「'"]\s*(核對(總轉角|預測|平均|兩個預測)|檢查(順序|預測|兩題|三題|判斷|牌數|停止條件))/, `${file} 的作答按鈕一律叫「檢查答案」`);
+});

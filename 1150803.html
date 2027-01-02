@@ -55,7 +55,7 @@
             <div class="mb-6">
                 <a data-course-direction="outline" href="index.html" class="inline-flex items-center text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg> 
-                    返回網站首頁
+                    課程首頁
                 </a>
             </div>
             <p class="text-sm font-bold text-cyan-600 mb-3 tracking-widest uppercase">演算法與程式設計</p>
@@ -104,7 +104,7 @@
             const feedback = document.getElementById('warmup-quiz-feedback');
             const blank = values.indexOf('');
             if (blank !== -1) {
-                feedback.textContent = `第 ${blank + 1} 格還沒選。填完五格後再按「驗證邏輯」。`;
+                feedback.textContent = `第 ${blank + 1} 格還沒選。填完五格後再按「檢查答案」。`;
                 window.LessonRoute?.showTask?.(fields[blank]);
                 return;
             }
@@ -273,7 +273,7 @@
                         <div class="flex flex-col gap-4" data-warmup-questions>
                         <div id="warmup-question" tabindex="-1" class="lesson-question lesson-question--compact" data-question-label="填充題">
                             先用兩個變數練習累加：<strong>[序號]</strong> 與 <strong>[累加值]</strong>。<br>
-                            依照下方的 <mark class="quiz-keyword">① 到 ⑤</mark>，每格選一個詞。五格選完後按「驗證邏輯」。
+                            依照下方的 <mark class="quiz-keyword">① 到 ⑤</mark>，每格選一個詞。五格選完後按「檢查答案」。
                         </div>
                         <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl font-mono text-sm text-slate-300 shadow-inner">
                             <div><span class="text-pink-400 font-bold">變數</span> [序號] 設為 <span class="font-bold text-white">0</span></div>
@@ -311,7 +311,7 @@
                         </div>
                         <div class="flex gap-3 mt-auto pt-2">
                             <button id="btn-warm-verify" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2">
-                                <i data-lucide="check-square" class="w-5 h-5"></i> 驗證邏輯
+                                <i data-lucide="check-square" class="w-5 h-5"></i> 檢查答案
                             </button>
                             <button id="btn-warm-next" class="hidden flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-md active:scale-95 items-center justify-center gap-2">
                                 <i data-lucide="zap" class="w-5 h-5"></i> 執行下一圈
@@ -781,7 +781,7 @@
             return `
                 <div class="slide-up-fade">
                     <button data-course-direction="outline" onclick="goToHome()" class="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors px-4 py-2 rounded-xl hover:bg-white border border-transparent hover:border-slate-200 hover:shadow-sm mb-6">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> 返回任務儀表板
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> 課程總覽
                     </button>
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="p-8 md:p-10 flex flex-col gap-10">
@@ -791,8 +791,8 @@
                                 <div class="bg-indigo-50 text-indigo-900 p-5 rounded-2xl border border-indigo-100/50 leading-relaxed font-medium">${lesson.objective}</div>
                             </details>
 
-                            <!-- 單元學習重點 -->
-                            <details id="route-lesson-key-points" class="lesson-reference"><summary>單元學習重點</summary>
+                            <!-- 本課學習重點 -->
+                            <details id="route-lesson-key-points" class="lesson-reference"><summary>本課學習重點</summary>
                                 <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
                                     <p class="text-slate-600 font-medium mb-6 leading-relaxed">${lesson.learningPointsSummary}</p>
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -946,14 +946,14 @@
                                 </div>
                             </section>
 
-                            <!-- 單元導覽按鈕 -->
+                            <!-- 上一課、下一課按鈕 -->
                             <div class="mt-8 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
                                 <a data-course-direction="previous" href="1150802.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 hover:text-cyan-600 transition-colors shadow-sm">
                                     <i data-lucide="arrow-left" class="w-5 h-5"></i>
-                                    上一單元
+                                    上一課
                                 </a>
                                 <a data-course-direction="next" href="1150804.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-cyan-600 text-white font-bold rounded-xl hover:bg-cyan-700 transition-colors shadow-sm">
-                                    下一單元
+                                    下一課
                                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                                 </a>
                             </div>

@@ -376,7 +376,7 @@ function guideNow() {
     if (currentStep === 'exit' && stepDone(state, currentLesson.id, 'exit') && state.certificates[currentLesson.id]) {
       const place = nextPlace(state, currentLesson.id);
       return place ? { kind: 'next', action: 'go-next', label: place.step === 'star3' ? '開始進階挑戰' : `前往第 ${place.unit} 單元`, text: '這個單元完成了！' }
-        : { kind: 'next', action: 'home', label: '回課程總覽', text: '全部完成了！' };
+        : { kind: 'next', action: 'home', label: '回單元總覽', text: '全部完成了！' };
     }
     return mainAction({ step: currentStep, exit: currentStep === 'exit' ? exitStatus() : null });
   }
@@ -819,11 +819,12 @@ await new Promise((resolve, reject) => {
   document.head.append(script);
 });
 const { ExplainTask } = window;
-// 進度檔和課程總覽共用；單獨部署時沒有這個檔案，設定裡就不顯示。
+// 進度檔和課程總覽共用；單獨部署時沒有這個檔案，設定裡就不顯示，也沒有課程首頁可以回去。
 {
   const script = document.createElement('script');
   script.src = new URL('../progress-file.js', import.meta.url).href;
-  script.onload = () => { $('#progress-file').hidden = teacher || !window.ProgressFile; };
+  script.onload = () => { $('#progress-file').hidden = teacher || !window.ProgressFile; $('[data-site-home]').hidden = !window.ProgressFile; };
+  $('[data-site-home]').href = new URL('../index.html', import.meta.url).href;
   document.head.append(script);
 }
 const reloadProgress = () => { replaced = true; location.reload(); };

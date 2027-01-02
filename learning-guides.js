@@ -232,7 +232,7 @@
         </div>
       </div>
       <div class="learning-guide__links">
-        <a href="${escapeHtml(guide.overview || `1150${planGrade}00.html`)}" data-course-direction="outline">回到課程總覽</a>
+        <a href="${escapeHtml(guide.overview || `1150${planGrade}00.html`)}" data-course-direction="outline">← 課程總覽</a>
         <details class="learning-guide__story"><summary>課程介紹</summary></details>
       </div>
     </div>
