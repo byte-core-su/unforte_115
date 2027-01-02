@@ -327,7 +327,16 @@ async function finishLesson(walk) {
   for (let turn = 0; turn < 400; turn++) {
     await tools.wait(300);
     const state = await stateOf(page);
-    if (state.finished) return state;
+    if (state.finished) {
+      // 完成畫面：徽章不蓋住教材，前往下一課只有一個按鈕。
+      const end = await page.evaluate(() => {
+        const toast = document.querySelector('[data-book-toast]'), view = document.querySelector('.lesson-book__viewport').getBoundingClientRect(), map = document.querySelector('.lesson-book__progress').getBoundingClientRect(), box = toast.getBoundingClientRect();
+        return { shown: toast.classList.contains('is-shown'), covers: toast.classList.contains('is-shown') && (box.bottom > view.top + 6 || box.right > map.left + 1), next: [...document.querySelectorAll('a, button')].filter(item => item.checkVisibility() && /前往下一單元/.test(item.textContent)).length, last: !document.querySelector('a[data-course-direction="next"]') };
+      });
+      assert.equal(end.covers, false, '徽章蓋住教材或闖關地圖');
+      if (!end.last && !await page.evaluate(() => Boolean(document.querySelector('[data-action="makeup-first"]')))) assert.equal(end.next, 1, '前往下一單元的按鈕不是剛好一個');
+      return state;
+    }
     const mark = JSON.stringify([state.step, state.help, state.task, state.page]);
     // 舞台還在演，畫面本來就不會變，另外計時；演完才開始算有沒有卡住。
     playing = await page.evaluate(() => Boolean(document.querySelector('[data-program-playing]'))) ? playing + 1 : 0;
@@ -512,7 +521,8 @@ async function nextStudent(browser, tools) {
     await page.evaluate(() => localStorage.setItem('unforte-last-active-v1', String(Date.now() - 9 * 60000)));
     await page.mouse.click(5, 5);
     await page.waitForSelector('.progress-dialog');
-    assert.match(await open(page).innerText(), new RegExp(student.name), '沒有說明是誰的紀錄');
+    assert.match(await open(page).innerText(), new RegExp(`${student.className} 班.*號 ${student.name[0]}○`), '沒有說明是誰的紀錄');
+    assert.doesNotMatch(await open(page).innerText(), new RegExp(student.name), '還沒確認是本人，就看得到完整姓名');
     assert.match(await open(page).innerText(), /^這是你的紀錄嗎？/);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
@@ -528,15 +538,19 @@ async function nextStudent(browser, tools) {
       ({ page, errors } = await openPage(context, url));
       await page.waitForSelector('.progress-dialog', { timeout: 5000 }).catch(() => assert.fail(`${url} 沒有先確認是誰的紀錄`));
       if (url !== lesson) { await page.close(); continue; }
-      // 不是我 → 沒勾選不能清除 → 先幫上一位存檔 → 清除，從空白開始。
+      // 不是我 → 看不到完整姓名、不能下載上一位的紀錄、沒勾選不能清除 → 清除，從空白開始。
       await pressNamed(page, '.progress-dialog [data-cancel]', '不是我，換我使用');
-      await page.waitForSelector('[data-rescue]');
+      await page.waitForSelector('[data-saved]');
       await page.click('.progress-dialog [data-cancel]');
       await page.waitForFunction(() => /這是你的紀錄嗎/.test(document.querySelector('.progress-dialog')?.textContent));
       await page.click('.progress-dialog [data-cancel]');
-      await page.waitForSelector('[data-rescue]');
-      const [file] = await Promise.all([page.waitForEvent('download'), pressNamed(page, '[data-rescue]', '先下載上一位的紀錄')]);
-      assert.match(file.suggestedFilename(), /^unforte-progress-/);
+      await page.waitForSelector('[data-saved]');
+      assert.doesNotMatch(await open(page).innerText(), new RegExp(`${student.name}|先下載`), '不是本人還看得到姓名，或下載得到紀錄');
+      assert.deepEqual(await open(page).locator('button').allInnerTexts(), ['取消', '清除，換我使用']);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.progress-dialog'), '::backdrop').backgroundColor), 'rgb(23, 32, 51)', '後面的畫面沒有遮住');
+      await page.click('.progress-dialog button[value="ok"]');
+      assert.equal(await open(page).isVisible(), true, '沒有勾選就清除了');
+      await page.check('[data-saved]');
       await Promise.all([page.waitForNavigation(), page.click('.progress-dialog button[value="ok"]')]);
       await page.waitForTimeout(700);
       assert.equal(await open(page).count(), 0);

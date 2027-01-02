@@ -978,7 +978,7 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
   background: #fff;
 }
 .lesson-book__top { border-bottom: 1px solid #c9d8ea; }
-.lesson-book__top > div { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .65rem; min-width: 0; }
+.lesson-book__top > div { position: relative; display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: .15rem .65rem; min-width: 0; }
 .lesson-book__top strong { font-size: clamp(.82rem, 2vw, 1.02rem); }
 .lesson-book__step { color: #334155; font-size: .8rem; font-weight: 750; white-space: nowrap; }
 .lesson-book__home { color: #1e40af; font-size: .83rem; font-weight: 750; white-space: nowrap; }
@@ -1258,7 +1258,6 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
 /* 新手友善：固定的「下一步」、跟我做、能量與徽章、投影可讀字級 */
 .lesson-book__footer nav { order: 1; }
 .lesson-book__footer .lesson-book__task { order: 2; }
-.lesson-book__progress[open] ~ .lesson-book__toast { display: none; }
 @media (min-width: 641px) {
 .lesson-book__footer .lesson-book__task { flex: none; max-width: min(26rem, 48vw); font-size: 1rem; white-space: nowrap; }
 }
@@ -1273,21 +1272,24 @@ body:has(.lesson-route__demo) { padding-bottom: 4rem; }
 .lesson-book__energy { margin-inline-start: .3rem; padding: .05rem .5rem; border-radius: 999px; background: #fef3c7; color: #78350f; font-variant-numeric: tabular-nums; }
 .lesson-book__energy:empty { display: none; }
 .lesson-book__toast {
-  position: absolute;
-  z-index: 4;
-  top: calc(100% + .5rem);
-  right: max(.65rem, calc((100% - 72rem) / 2));
+  position: absolute; /* 放在頁首左邊這一格，不蓋住教材和按鈕 */
+  top: 50%;
+  right: 0;
+  max-width: 100%;
   margin: 0;
-  padding: .55rem .9rem;
+  padding: .3rem .8rem;
   border: 1px solid #f59e0b;
   border-radius: .7rem;
   background: #fffbeb;
   color: #78350f;
   font-weight: 750;
-  box-shadow: 0 8px 22px #18355926;
+  line-height: 1.4;
+  transform: translateY(-50%);
   pointer-events: none;
 }
+@media (max-width: 640px) { .lesson-book__toast { left: 0; padding-inline: .5rem; font-size: .85rem; } }
 .lesson-book__toast:not(.is-shown) { visibility: hidden; }
+.lesson-route__actions [hidden] { display: none !important; }
 .lesson-route__rewards { margin: .5rem 0 0; padding: .6rem .85rem; border-radius: .7rem; background: #fffbeb; }
 .lesson-route__rewards p { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0; }
 .lesson-route__rewards ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 0; padding: 0; list-style: none; }

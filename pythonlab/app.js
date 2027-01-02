@@ -585,7 +585,20 @@ function renderTaskList() {
   if (focused && demo.guess && !demo.ran) { list.querySelectorAll('li').forEach((li, i) => { li.toggleAttribute('data-done', Boolean(items[i][0])); li.toggleAttribute('data-current', i === now); }); return; }
   list.innerHTML = items.map(([done, text], index) => `<li ${done ? 'data-done' : ''} ${index === now ? 'data-current' : ''}>${text}</li>`).join('');
 }
-// 提示一次開一層：先給想法，試過沒過再給語法，最後才是解答。
+// 起始程式裡要修改的那幾行：和完成後的程式逐行比對，留下的行不標。
+function linesToChange(starter, solution) {
+  const a = starter.split('\n'), b = solution.split('\n');
+  const same = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) same[i][j] = a[i] === b[j] ? same[i + 1][j + 1] + 1 : Math.max(same[i + 1][j], same[i][j + 1]);
+  const marks = new Set();
+  for (let i = 0, j = 0; i < a.length;) {
+    if (j < b.length && a[i] === b[j]) { i++; j++; } else if (j < b.length && same[i][j + 1] >= same[i + 1][j]) j++; else marks.add(i++);
+  }
+  return a.map((text, index) => ({ text, mark: marks.has(index) }));
+}
+// 引導題的最後一層只指出要改哪幾行，關鍵的修改留給學生自己完成；通過以後才看得到完整的參考解答。
+const changeHint = activity => `<p>標出來的是要改的地方，其他行不用動。先想好要改成什麼，再自己打。通過以後，就能對照完整的參考解答。</p><pre class="solution-code">${linesToChange(activity.starter, activity.solution).map(({ text, mark }) => mark ? `<mark>${escape(text)}</mark>  ← 改這裡` : escape(text)).join('\n')}</pre>`;
+// 提示一次開一層：先給想法，試過沒過再給語法，最後才是解答（引導題是要改的地方）。
 function renderHints() {
   const box = $('#hints');
   if (!box) return;
@@ -593,7 +606,8 @@ function renderHints() {
   const activity = currentActivity(), tries = teacher ? 99 : getDraft().tries || 0, done = stepDone(state, currentLesson.id, currentStep);
   const open = new Set([...box.querySelectorAll('details[open]')].map(item => item.dataset.hint));
   const layers = activity.hints.map((hint, index) => ({ id: `h${index}`, name: `提示 ${index + 1}`, need: index, html: `<p>${escape(hint)}</p>` }));
-  if (!inRetake() && ((activity.tier || 0) < 2 || teacher)) layers.push({ id: 'solution', name: '參考解答', need: 3, html: `${activity.tier === 1 && !done ? '<p>看完可以對照，但要再完成一題換過條件的題目，才會拿到一星。</p>' : ''}<pre class="solution-code">${escape(activity.solution)}</pre>` });
+  if (currentStep === 'guided' && !done && !teacher) layers.push({ id: 'where', name: '要改哪幾行', need: 3, html: changeHint(activity) });
+  else if (!inRetake() && ((activity.tier || 0) < 2 || teacher)) layers.push({ id: 'solution', name: '參考解答', need: 3, html: `${activity.tier === 1 && !done ? '<p>看完可以對照，但要再完成一題換過條件的題目，才會拿到一星。</p>' : ''}<pre class="solution-code">${escape(activity.solution)}</pre>` });
   box.innerHTML = `<h3>卡住了嗎？</h3>${layers.map(layer => done || tries >= layer.need ? `<details data-hint="${layer.id}" ${open.has(layer.id) ? 'open' : ''}><summary>${layer.name}</summary>${layer.html}</details>` : `<p class="hint-locked">🔒 ${layer.name}：再試 ${layer.need - tries} 次後開放</p>`).join('')}`;
   box.querySelector('[data-hint="solution"]')?.addEventListener('toggle', event => { if (event.target.open && !getDraft().solutionSeen) patchDraft({ solutionSeen: true }); });
 }

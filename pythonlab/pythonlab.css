@@ -118,6 +118,7 @@ body.in-unit { height: 100dvh; display: flex; flex-direction: column; overflow: 
 .demo-code { display: none; }
 .retake-note { margin: 0 0 16px; border-radius: 9px; background: #fff8e1; padding: 9px 12px; font-size: 16px; color: #7c2d12; }
 .solution-code { max-width: 100%; overflow: auto; font-size: 15px; }
+.solution-code mark { border-radius: 3px; background: #fde68a; color: inherit; }
 
 .unit-code .editor-panel { flex: 1; min-height: 230px; display: flex; flex-direction: column; }
 .unit-code .editor-panel[hidden], .unit-code [hidden], .editor-actions [hidden] { display: none; }

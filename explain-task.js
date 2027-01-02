@@ -15,7 +15,7 @@
         '沒有接上的積木，只是會晚一點才執行'],
       look: '想想剛才把積木拉開、沒有接在綠旗下面時，角色有沒有動。',
       seal: 'd2862ea33d3b210a0ca9e91f.60684749b7b7ce901b090bf01930ac7f4205be635505fa71626cd8bd7bb76366' },
-    '1150702.html': { q: 'N 變大時，總和為什麼也跟著變大？',
+    '1150702.html': { q: 'N 是正整數。N 變大時，總和為什麼也跟著變大？',
       cards: ['N 從 3 改成 4，總和還是 6',
         'N 變大，每一圈加的數字就變小',
         'N 從 3 改成 4，總和從 6 變成 10',
@@ -24,7 +24,7 @@
         '迴圈的次數由 N 決定，每一圈都會再加一個數'],
       look: '回想積木實作：N 改變以後，重複的次數有沒有跟著變？',
       seal: '7916f2737e575f1e233787cf.ee76a7c201f4282c84922a2ce400500fd91ef6e48ea5fd93cfef4e4c5e57eddf' },
-    '1150703.html': { q: '為什麼邊數愈多，每次轉的角度愈小？',
+    '1150703.html': { q: '畫正多邊形時，為什麼邊數愈多，每次轉的角度愈小？',
       cards: ['三角形每次轉 60 度，六邊形每次轉 120 度',
         '三角形每次轉 120 度，六邊形每次轉 60 度',
         '邊數愈多，每個角分到的度數就愈少',
@@ -60,7 +60,7 @@
         '4 個圖形，寬度從 6 改成 10，消耗量從 24 變成 40'],
       look: '看看你的測試紀錄：筆跡寬度變大時，消耗量怎麼變？',
       seal: 'd55a14dd0c637409b6fee798.591ac93510e20be065ed94b7ade07575d70622fe7f26ea56ef262a4a1847cfcf' },
-    '1150801.html': { q: '為什麼找不到的時候，要比的次數最多？',
+    '1150801.html': { q: '從第一項開始，一項一項找。為什麼找不到的時候，要比的次數最多？',
       cards: ['只要第一項不同，就能確定清單裡沒有',
         '找不到時，比較的次數會等於清單長度',
         '清單有 5 項，找不到時要比 6 次',
@@ -69,14 +69,14 @@
         '清單有 5 項，找不到時要比 5 次'],
       look: '回想找不到的那一次：程式是比到第幾項才停下來的？',
       seal: 'fc86f39c6e8907cd7d5f0a12.57d36b7e11d16806bd6f33e57f10323c6cf3f3e9effef1f0b3f44ef3e066169e' },
-    '1150802.html': { q: '讀取位置為什麼每次要加 1？沒有加會怎樣？',
-      cards: ['讀取位置沒有加 1，就會一直播同一個音',
-        '讀取位置沒有加 1，就會跳過下一個音',
+    '1150802.html': { q: '每播完一個音，讀取位置為什麼要加 1？',
+      cards: ['清單是 Do、Re、Mi，播完 Do 再加 1，接著會播 Re',
+        '清單是 Do、Re、Mi，播完 Do 再加 1，接著會播 Mi',
         '加 1 以後，下一次就會讀到後面一項',
         '讀取位置記著現在這個音有多高',
         '加 1 以後，下一個音就會變高一點',
         '讀取位置記著現在播到清單的第幾項'],
-      look: '「第幾項」是位置，不是音的高低。想想位置不變時，會讀到哪一項？',
+      look: '回想積木實作：讀取位置改變以後，播出來的是清單的哪一項？',
       seal: '3d975eb99d4e13205e2bf3ba.335cf4839d5585fe97b12e2875339dc29a7316c3bc77dab1749c8cb33b3da7cf' },
     '1150803.html': { q: '為什麼要先檢查清單是不是空的，再算平均？',
       cards: ['平均要用總和除以筆數',
@@ -103,7 +103,7 @@
         '2、5、3、7 比完一輪都不用交換，可以停止',
         '一整輪會把每一對相鄰的數都比過',
         '都沒有交換，表示每一對的順序都對了'],
-      look: '從小排到大時，左邊比右邊大才要交換。拿例子一對一對比比看。',
+      look: '回想最後一輪：那一輪比了哪幾對？再把句子裡的數字，照同樣的方法比一次。',
       seal: '75e141ad7952494e21db559f.2b7bce8ca0f565761871dffa895730b41e634923861bc3fa02e883039ab0e76b' },
     '1150806.html': { q: '把程式拆成幾個自訂積木，有什麼好處？',
       cards: ['哪裡出錯，就先檢查負責那件事的積木',
@@ -123,31 +123,31 @@
         'Python 執行時會先印出註解'],
       look: '回想示範：有 # 的那一行執行以後，輸出區多了什麼？',
       seal: '2c2c6495d43e8f42de94685d.a1d3703da361153e5aab3998113f7e40df68b954b1db311982770437ddd8c05b' },
-    'python-02': { q: 'print(name) 和 print("name") 的結果為什麼不同？',
+    'python-02': { q: '先執行 name = "小明"。print(name) 和 print("name") 的結果為什麼不同？',
       cards: ['沒有引號的 name 是變數，有引號的 "name" 是文字',
         '有沒有引號都一樣，Python 會自己判斷',
         'name = "小明" 時，print("name") 會印出 小明',
         'name = "小明" 時，print(name) 會印出 小明',
         'print(name) 會印出變數裡存的內容',
         'print(name) 會印出 name 這四個字母'],
-      look: '看到引號時，Python 會把裡面的字原樣印出來。',
+      look: '回到示範，把這兩行都執行一次，比比看畫面上各印出什麼。',
       seal: '0ca91a681d82caa71778425f.e39b1ddab978e31fbd98d769c95eb5d2a9ad6859d630b56baf67e592ccfaa62a' },
     'python-03': { q: '輸入 80，直接相加為什麼會變成 8080？',
       cards: ['input() 讀進來的資料都是文字',
         '兩段文字相加，會直接接在一起',
-        '先用 print() 印出來，80 加 80 才會是 160',
+        '先用 print() 印出來，80 加 80 就會是 160',
         'input() 讀進來的數字會自動變成整數',
         '兩段文字相加，會算出數字的總和',
-        '先用 int() 轉成整數，80 加 80 才會是 160'],
+        '先用 int() 轉成整數，80 加 80 就會是 160'],
       look: '想想 "80" 和 80 哪裡不同。',
       seal: '94dc3718ae7489a0c3fe7ad7.67e3678c1d0e7c07a356298c3f40f1cea5a82c6502de72992062819cd4111532' },
     'python-04': { q: '分數剛好 60 分時，條件寫 > 60 和 >= 60，結果為什麼不同？',
       cards: ['60 >= 60 成立，60 > 60 不成立',
         '>= 包含剛好相等，> 不包含',
-        '條件寫成 >= 60，考 60 分的人會變成不及格',
+        '滿 100 元打折，條件寫成 >= 100，剛好買 100 元就沒有打折',
         '60 > 60 成立，60 >= 60 不成立',
         '> 和 >= 都包含剛好相等',
-        '條件寫成 > 60，考 60 分的人會變成不及格'],
+        '滿 100 元打折，條件寫成 > 100，剛好買 100 元就沒有打折'],
       look: '把 60 分別代進兩個條件，念念看：60 大於 60 嗎？',
       seal: 'fd22f6a73660b3843de30daf.d0e9c077894adbcf47cdeaa42fde149be27ebdc242c614128b9e153882d26124' },
     'python-05': { q: 'total = 0 為什麼要放在迴圈外面？放進迴圈裡會怎樣？',
@@ -168,7 +168,7 @@
         '外圈全部跑完以後，內圈才開始跑'],
       look: '回想逐行執行：外圈跑一次的時候，內圈印了幾行？',
       seal: '4fd5e682d74214b0a2271043.b6b31b3707a49cd86eaa3d43e66bcbb2143c72cc85300745226a5f0d450ec237' },
-    'python-07': { q: '為什麼要先檢查是不是 -1，再做計算？',
+    'python-07': { q: '輸入 -1 代表停止。為什麼要先檢查是不是 -1，再做計算？',
       cards: ['先檢查，才能在計算以前就停下來',
         '依序輸入 5、-1，兩個數都會算進去',
         '依序輸入 5、-1，只會計算 5',
@@ -186,7 +186,7 @@
         '平均是總和除以 n'],
       look: '把 0 代進算式裡的 n，看看除數變成多少。',
       seal: 'ec659bc73574ba5922e86083.8d37a691e595111c9df7ea547ece159d5a942f37fd99b26ce06f398f1d46309d' },
-    'python-09': { q: 'return 和 print 有什麼不同？為什麼函式要用 return？',
+    'python-09': { q: 'add(a, b) 只有一行 return a + b。為什麼要用 return，不用 print？',
       cards: ['print 和 return 都會把結果交回去',
         '用 return，後面的程式就能接著用這個結果',
         '用 return，結果會自動顯示在畫面上',
@@ -247,7 +247,8 @@
     return 0;
   }
 
-  const blank = () => ({ picks: [null, null, null], passed: false, tries: 0, missed: '', note: '' });
+  // missed：試過而且不對的排法，同一種不會再算一次。
+  const blank = () => ({ picks: [null, null, null], passed: false, tries: 0, missed: [], note: '' });
   function restore(saved) {
     if (!saved || typeof saved !== 'object') return blank();
     // 以前自己寫、由 AI 看過或交給老師看的說明，仍然算完成。
@@ -255,18 +256,24 @@
     const seen = new Set();
     const picks = [0, 1, 2].map(index => { const card = saved.picks?.[index]; if (!Number.isInteger(card) || card < 0 || card > 5 || seen.has(card)) return null; seen.add(card); return card; });
     const text = typeof saved.text === 'string' && saved.text ? { text: saved.text.slice(0, 200) } : {};
-    return { picks, passed: saved.passed === true && (Boolean(text.text) || picks.every(card => card !== null)), tries: Math.max(0, Math.min(999, Number(saved.tries) || 0)), missed: String(saved.missed ?? '').slice(0, 20), note: String(saved.note ?? '').slice(0, 200), ...text };
+    return { picks, passed: saved.passed === true && (Boolean(text.text) || picks.every(card => card !== null)), tries: Math.max(0, Math.min(999, Number(saved.tries) || 0)), missed: [...new Set([saved.missed].flat().filter(item => /^[0-5]-[0-5]-[0-5]$/.test(item)))].slice(0, 120), note: String(saved.note ?? '').slice(0, 200), ...text };
   }
   const settled = state => state?.passed === true || ['pass', 'care', 'later'].includes(state?.status);
   const full = state => state.picks.every(card => card !== null);
-  const ready = state => !state.passed && full(state) && state.picks.join('-') !== state.missed;
+  const ready = state => !state.passed && full(state) && !state.missed.includes(state.picks.join('-'));
   const nextSlot = state => state.picks.indexOf(null);
 
   const message = state => {
     if (state.passed) return '說明排好了。';
-    if (full(state)) return ready(state) ? '三句都放好了，從頭讀一次，再按「檢查說明」。' : state.note;
+    if (full(state)) return ready(state) ? '三句都放好了，從頭讀一次，再按「檢查說明」。' : state.missed.at(-1) === state.picks.join('-') ? state.note : '這個排法試過了，還是不對。先換掉一句。';
     return `${state.note ? `${state.note} ` : ''}選一句接在「${parts[nextSlot(state)]}」後面。`;
   };
+  // 只請學生回想；換過三組不同的句子還不對，才指出從哪一句開始改。同樣三句只是換順序，不算新的一組。
+  function advice(missed, wrong) {
+    const set = item => item.split('-').sort().join(), groups = new Set(missed.map(set)), now = missed.filter(item => set(item) === set(missed.at(-1))).length;
+    if (groups.size >= 3) return `先從「${parts[wrong]}」這一句改起。`;
+    return now >= 2 ? '只換順序還是不對，先一句一句想：這句話和你測試的結果一樣嗎？' : '';
+  }
   const cardText = (key, state, index) => state.picks[index] === null ? '' : questions[key].cards[state.picks[index]];
 
   function markup(key, state) {
@@ -322,10 +329,9 @@
       try { wrong = await firstWrong(key, current.picks); } catch { checking = false; show(); feedback.textContent = '目前無法檢查。請用 HTTPS 網址重新開啟教材。'; return; }
       checking = false;
       const tries = current.tries + 1;
-      if (wrong < 0) { update({ ...current, passed: true, tries, missed: '', note: '' }); return; }
-      // 前兩次只請學生回想；第三次起才指出從哪一句開始改。
-      const note = `還有不對的地方。${questions[key].look}${tries >= 3 ? `先從「${parts[wrong]}」這一句改起。` : ''}`;
-      update({ ...current, tries, missed: current.picks.join('-'), note });
+      if (wrong < 0) { update({ ...current, passed: true, tries, missed: [], note: '' }); return; }
+      const missed = [...current.missed, current.picks.join('-')];
+      update({ ...current, tries, missed, note: `還有不對的地方。${questions[key].look}${advice(missed, wrong)}` });
     });
     show();
   }
@@ -333,5 +339,5 @@
   // 學生要貼到班級平台的文字。附上檢查次數，老師看得出是想過還是一直試。
   const describe = (key, state) => state.text ? `我的說明：${state.text}` : `我的說明：因為${cardText(key, state, 0)}，所以${cardText(key, state, 1)}。例如：${cardText(key, state, 2)}。（檢查 ${state.tries} 次通過）`;
 
-  window.ExplainTask = { questions, parts, has, restore, settled, ready, markup, mount, describe, firstWrong, message };
+  window.ExplainTask = { questions, parts, has, restore, settled, ready, markup, mount, describe, firstWrong, message, advice };
 })();

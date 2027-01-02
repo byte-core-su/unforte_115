@@ -151,8 +151,8 @@ const teacherSlot = /(<!-- teacher-course-map -->)[\s\S]*?(<!-- \/teacher-course
 if (!teacherSlot.test(teacherTemplate)) throw new Error('教師備課頁缺少課程地圖位置。');
 outputs.set(teacherPage, teacherTemplate.replace(teacherSlot, (_, start, end) => `${start}\n        ${teacherMap}\n        ${end}`));
 
-// 上課稿：和學生教材一樣，一個階段一個畫面。內容寫在 teaching-notes/，只有 <mark> 可以當標記。
-const markOnly = text => escapeHtml(text).replace(/&lt;(\/?mark)&gt;/g, '<$1>');
+// 上課稿：和學生教材一樣，一個階段一個畫面。內容寫在 teaching-notes/，只有 <mark> 可以當標記，信箱會自動變成連結。
+const markOnly = text => escapeHtml(text).replace(/&lt;(\/?mark)&gt;/g, '<$1>').replace(/[\w.-]+@[\w.-]+\.\w+/g, mail => `<a href="mailto:${mail}">${mail}</a>`);
 for (const item of modules.filter(item => hasNote(item.id))) {
   const note = JSON.parse(read(noteFile(item.id)));
   const name = `${item.grade === 7 ? '七' : '八'}年級第 ${item.lesson} 課`;

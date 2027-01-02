@@ -26,7 +26,7 @@
       <button type="button" class="course-overview__switch" data-progress-switch>換人使用</button>
     </div>
     <p>紀錄只存在這臺電腦的瀏覽器。電腦重開機會清除資料時，下課前先下載，下次上課再讀回。檔案只存你自己的紀錄，包含七、八年級各課、CodeGame 和 Python Lab。</p>
-    <p>和別人共用這臺電腦，而且畫面上不是你的紀錄時，先按「換人使用」。</p>
+    <p>和別人共用這臺電腦時，離開前先下載，再按「換人使用」清除。畫面上不是你的紀錄時，也按「換人使用」。</p>
     <p role="status" data-progress-status></p>`;
   document.querySelector('.course-overview__grid')?.closest('section')?.before(panel);
   const status = panel.querySelector('[data-progress-status]');

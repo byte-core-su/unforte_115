@@ -116,3 +116,15 @@ test('every unit shows the exit question written in its course data', async () =
   const { lessons } = await load('course-data.js'), { questions } = require('../scripts/student-flow/solve.cjs').loadExplain();
   for (const { id, exit } of lessons) assert.equal(questions[`python-${String(id).padStart(2, '0')}`].q, exit, `第 ${id} 單元`);
 });
+
+test('a guided task points at the lines to change, and never hands out a program that passes', async () => {
+  const { lessons: units } = await import('../pythonlab/course-data.js'), app = fs.readFileSync(path.join(root, 'pythonlab/app.js'), 'utf8');
+  const from = app.indexOf('function linesToChange('), linesToChange = Function(`${app.slice(from, app.indexOf('\n}\n', from) + 2)}; return linesToChange;`)();
+  for (const unit of units) {
+    const { starter, solution } = unit.activities[1], lines = linesToChange(starter, solution), marked = lines.filter(line => line.mark);
+    assert.equal(lines.map(line => line.text).join('\n'), starter, `${unit.id} 只能顯示起始程式`);
+    assert.ok(marked.length >= 1 && marked.length <= 3, `${unit.id} 標了 ${marked.length} 行`);
+    for (const { text, mark } of lines) if (!mark) assert.ok(solution.split('\n').includes(text), `${unit.id} 沒標到要改的「${text}」`);
+  }
+  assert.match(app, /currentStep === 'guided' && !done && !teacher\) layers\.push\(\{ id: 'where'/);
+});

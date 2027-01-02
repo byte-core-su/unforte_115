@@ -193,9 +193,9 @@
     book.innerHTML = `
       <header class="lesson-book__top">
         <div>${overview ? `<a class="lesson-book__home" href="${escapeHtml(overview)}">課程總覽</a>` : ''}
-          <strong>${escapeHtml(title)}</strong><span class="lesson-book__step" hidden></span></div>
+          <strong>${escapeHtml(title)}</strong><span class="lesson-book__step" hidden></span>
+          <p class="lesson-book__toast" data-book-toast role="status"></p></div>
         <details class="lesson-book__progress"><summary>闖關地圖 <span class="lesson-book__energy" data-book-energy></span></summary></details>
-        <p class="lesson-book__toast" data-book-toast role="status"></p>
       </header>
       <div class="lesson-book__viewport" role="main" aria-label="教材內頁">
         <div class="lesson-book__surface"></div><div data-book-spacer aria-hidden="true"></div>
@@ -933,6 +933,9 @@
         return card && goTo(card, '依順序點選步驟');
       }
       if (atEnd()) {
+        // 前往下一課只有頁尾這一個按鈕；證明和證書留在頁面上。
+        const following = panel.querySelector('a[data-course-direction="next"][hidden]');
+        if (following) return { label: following.textContent.trim(), advance: true, run: () => following.click(), target: null };
         const target = panel.querySelector('.lesson-route__primary') || [...panel.querySelectorAll('[data-proof]')].at(-1);
         return target && press(target, undefined, true);
       }
@@ -1448,13 +1451,13 @@
             <h2 class="lesson-route__title" tabindex="-1">${escapeHtml(startAt > 1 ? '本課第二節已完成' : config.finishTitle || '本課學習路線已完成')}</h2>
             <div class="lesson-route__actions">
               ${offerMakeup ? '<button type="button" class="lesson-route__primary" data-action="makeup-first">補做第一節</button>' : ''}
-              ${next ? `<a${offerMakeup ? '' : ' class="lesson-route__primary"'} data-course-direction="next" href="${escapeHtml(next.href)}">${escapeHtml(next.label || '前往下一單元')} →</a>` : ''}
+              ${next ? `<a${offerMakeup ? '' : ' class="lesson-route__primary"'}${book && !offerMakeup ? ' hidden' : ''} data-course-direction="next" href="${escapeHtml(next.href)}">${escapeHtml(next.label || '前往下一單元')} →</a>` : ''}
             </div>
           </div>
           <div class="lesson-route__body">
             ${renderProofActions()}
             ${offerMakeup && config.lesson && proofs ? '<p class="lesson-route__todo">補做第一節或合併兩節的原始證明 PNG 後，即可取得整課證書。</p>' : ''}
-            <p class="lesson-route__todo">${escapeHtml(config.finishText || '可以點上方的步驟，回去看做過的活動。')}</p>
+            <p class="lesson-route__todo">${escapeHtml(config.finishText || (book ? '想回去看做過的活動，按「闖關地圖」，再點步驟。' : '可以點上方的步驟，回去看做過的活動。'))}</p>
           </div>`;
         return;
       }

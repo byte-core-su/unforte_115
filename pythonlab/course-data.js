@@ -21,7 +21,7 @@ export const lessons = [
     id: 2, title: '讓程式記住回答', subtitle: '變數與使用者輸入', level: '修改與補寫', source: [1, 2], syntax: ['variables', 'input', 'print'],
     goal: '用變數保存 input() 的回答，並將回答組合成訊息。', bridge: 'Scratch「詢問並等待」的答案 → input()；「將變數設為」→ =。',
     concepts: [['變數是資料的名字', 'name = "小安" 把文字指定給 name。等號是指定值，不是數學上的相等比較。'], ['input() 每次讀一行', '先在右側輸入資料。程式每執行一次 input()，就讀取下一行。'], ['print() 可放多個值', 'print("你好", name) 預設以空格分隔；sep="" 可取消空格。']],
-    exit: 'print(name) 和 print("name") 的結果為什麼不同？',
+    exit: '先執行 name = "小明"。print(name) 和 print("name") 的結果為什麼不同？',
     activities: [
       activity('觀察：姓名問答', '輸入你的暱稱，先猜結果。修改輸入，再執行一次。', 'name = input()\nprint("哈囉", name)', 'name = input()\nprint("哈囉", name)', [], ['name 是變數；"哈囉" 是文字。'], '小安', '哈囉 小安'),
       activity('引導：值日生公告', '把固定姓名改為 input()，輸出「今天值日生：小安」。姓名應隨輸入改變，冒號後不留空格。', '# 把固定姓名改為讀取輸入\nname = "小安"\nprint("今天值日生：", name, sep="")', 'name = input()\nprint("今天值日生：", name, sep="")', [test('姓名小安', '小安', '今天值日生：小安'), test('換一個姓名', '小雨', '今天值日生：小雨')], ['input() 讀回的資料可直接存進 name。', '把第一行改為 name = input()。'], '小安'),
@@ -72,7 +72,7 @@ export const lessons = [
   {
     id: 7, title: '何時停止重複？', subtitle: 'while、break 與停止值', level: '控制迴圈', source: [7], syntax: ['while', 'break', 'accumulator'],
     goal: '依條件重複執行，以停止值結束輸入，避免無限迴圈。', bridge: 'Scratch「重複直到」在條件成立時停止；Python while 在條件成立時繼續。',
-    concepts: [['每輪都要讓狀態改變', '若 count 不增加，條件可能永遠成立。'], ['break 立刻離開迴圈', '先判斷 -1，再計算，避免把停止值當成資料。'], ['continue 跳過本輪剩下動作', '若使用 continue，別跳過必要的變數更新，否則可能無法停止。']], exit: '為什麼要先檢查是不是 -1，再做計算？',
+    concepts: [['每輪都要讓狀態改變', '若 count 不增加，條件可能永遠成立。'], ['break 立刻離開迴圈', '先判斷 -1，再計算，避免把停止值當成資料。'], ['continue 跳過本輪剩下動作', '若使用 continue，別跳過必要的變數更新，否則可能無法停止。']], exit: '輸入 -1 代表停止。為什麼要先檢查是不是 -1，再做計算？',
     activities: [
       activity('觀察：條件與更新', '先預測 count 的變化。試著修改結束值；若程式不停，可按停止。', 'count = 1\nwhile count <= 5:\n    print(count)\n    count += 1', 'count = 1\nwhile count <= 5:\n    print(count)\n    count += 1', [], ['最後一輪印出 5，再更新為 6，下一次條件不成立。'], '', '1\n2\n3\n4\n5'),
       activity('引導：平方查詢', '每次讀一個整數，輸出平方。讀到 -1 立刻結束，不輸出 -1 的平方。', 'while True:\n    number = int(input())\n    # 補上 -1 的停止判斷\n    print(number * number)', 'while True:\n    number = int(input())\n    if number == -1:\n        break\n    print(number * number)', [test('多次輸入', '10\n22\n-1', '100\n484', { requires: ['While', 'Break'] }), test('第一次就結束', '-1', ''), test('包含零', '0\n3\n-1', '0\n9')], ['在 print() 前用 if 判斷 number。', 'if number == -1: 的內部放 break。'], '10\n22\n-1'),
@@ -92,7 +92,7 @@ export const lessons = [
   {
     id: 9, title: '把程式整理成工具', subtitle: '函式、參數與模組', level: '完成函式', source: [9], syntax: ['def', 'import', 'return'],
     goal: '定義可重用函式，區分參數、return 與 print，使用 math 模組。', bridge: 'Scratch 自訂積木的輸入 → 函式參數。Python 的 return 可以把計算結果交回呼叫處。',
-    concepts: [['先定義，再呼叫', 'def 建立函式，呼叫時才執行裡面的內容。'], ['return 和 print 不同', 'return 把結果交回去；print 只是顯示訊息。'], ['import 使用既有工具', 'import math 載入數學模組，math.pi 是圓周率。']], exit: 'return 和 print 有什麼不同？為什麼函式要用 return？',
+    concepts: [['先定義，再呼叫', 'def 建立函式，呼叫時才執行裡面的內容。'], ['return 和 print 不同', 'return 把結果交回去；print 只是顯示訊息。'], ['import 使用既有工具', 'import math 載入數學模組，math.pi 是圓周率。']], exit: 'add(a, b) 只有一行 return a + b。為什麼要用 return，不用 print？',
     activities: [
       activity('觀察：重用同一個函式', '改變兩次呼叫的參數。觀察函式只定義一次，卻可使用多次。', 'def add(a, b):\n    return a + b\n\nprint(add(3, 5))\nprint(add(10, 2))', 'def add(a, b):\n    return a + b\n\nprint(add(3, 5))\nprint(add(10, 2))', [], ['a、b 每次呼叫會得到不同的值。'], '', '8\n12'),
       activity('引導：圓面積函式', '補完 circle_area(radius)，回傳 π × 半徑平方。讀取半徑後只輸出面積。', 'import math\n\ndef circle_area(radius):\n    return 0  # 改成圓面積公式\n\nradius = float(input())\nprint(circle_area(radius))', 'import math\n\ndef circle_area(radius):\n    return math.pi * radius ** 2\n\nradius = float(input())\nprint(circle_area(radius))', [test('半徑 5', '5', String(Math.PI * 25), { numeric: true, requires: ['FunctionDef'] }), test('半徑 1', '1', String(Math.PI), { numeric: true }), test('直接呼叫函式', '0', `0\n${Math.PI * 4}`, { numeric: true, probe: 'print(circle_area(2))' })], ['** 2 表示平方，math.pi 表示 π。', 'return math.pi * radius ** 2。'], '5'),

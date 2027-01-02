@@ -47,7 +47,7 @@ test('records of other students never end up in the file', () => {
   // CodeGame 和 Python Lab 目前是別人的：不放進來，並告訴學生。
   const mixed = open({ [lesson]: '{"energy":[3,10]}', ...gameOf(yi, '720209'), 'pythonlab-v1': JSON.stringify({ ...python, student: { name: '小乙' } }) });
   const message = mixed.save(an);
-  assert.match(message, /CodeGame 目前是「小乙」的紀錄，沒有放進來/); assert.match(message, /Python Lab 目前是「小乙」/);
+  assert.match(message, /CodeGame 目前是「小○」的紀錄，沒有放進來/); assert.match(message, /Python Lab 目前是「小○」/); assert.doesNotMatch(message, /小乙/);
   assert.doesNotMatch(mixed.files[0], /小乙|720209/);
   // 舊版檔案混有別人的紀錄：讀回時只取登記的那一位。
   const old = JSON.stringify({ type: 'unforte-progress', version: 1, savedAt: '2026-12-25T12:00:00Z', lessons: {}, game: { ...gameOf(yi, '720209'), ...gameOf(an, '710105') } });
@@ -94,8 +94,10 @@ test('switching to the next student leaves nothing personal behind', () => {
   const page = open({ ...full, [guest]: '{"version":1,"levels":{"1-1":{"completed":true}}}', 'unforte-student-v1': JSON.stringify(an) });
   page.clearStudent();
   const left = Object.keys(plain(page.localStorage));
-  // CodeGame 依學號分開存的紀錄留著，本人再登入還看得到。
-  assert.deepEqual(left.sort(), ['codegame.codehour.v1:["701","710105"]', 'other']);
+  // 對話框說會清除 CodeGame 紀錄，就真的要清掉；在 CodeGame 換過的其他同學不動。
+  assert.deepEqual(left, ['other']);
+  const two = open({ ...gameOf(yi, '720209'), ...full }); two.clearStudent();
+  assert.deepEqual(Object.keys(plain(two.localStorage)).sort(), ['codegame.codehour.v1:["702","720209"]', 'other']);
   assert.match(page.save(yi), /還沒有紀錄/, '下一位不能下載到上一位的紀錄');
   const synced = open({ 'pythonlab-storage-mode': 'chrome', 'pythonlab-chrome-v1': 'x', 'pythonlab-v1': 'y' }); synced.clearStudent();
   assert.equal(synced.localStorage['pythonlab-chrome-v1'], 'x', 'Chrome 同步的紀錄跟著帳號，不能刪');
@@ -128,7 +130,7 @@ test('records nobody signed are replaced as a whole, never merged into a named f
 test('a different name is questioned once before it can be used', () => {
   const page = open({ [lesson]: '{"energy":[3,10]}', 'unforte-student-v1': JSON.stringify(an) });
   assert.equal(page.identityWarning({ ...an, seat: '05' }), '', '座號補零是同一位');
-  assert.match(page.identityWarning(yi), /登記的是 701 班 5 號 小安.*換人使用/);
+  assert.match(page.identityWarning(yi), /登記的是 701 班 5 號 小○.*換人使用/);
   assert.equal(page.identityWarning(yi), '', '同一份資料再按一次才繼續');
   assert.equal(open({ [lesson]: '{}' }).identityWarning(yi), '', '還沒登記過就直接用');
 });
@@ -141,5 +143,14 @@ test('a new tab or a long pause asks whose record this is', () => {
   assert.equal(open({ [lesson]: '{}', 'unforte-last-active-v1': long }, mine).shouldAsk(), true, '閒置太久要再確認');
   const page = open({ [lesson]: '{}' }, {}); page.claim();
   assert.equal(page.shouldAsk(), false);
-  assert.deepEqual({ ...open({ [lesson]: '{}', 'unforte-student-v1': JSON.stringify(an) }).ownerSummary(), time: '' }, { student: '701 班 5 號 小安', content: '七年級第 1 課', time: '' });
+  assert.deepEqual({ ...open({ [lesson]: '{}', 'unforte-student-v1': JSON.stringify(an) }).ownerSummary(), time: '' }, { student: '701 班 5 號 小○', content: '七年級第 1 課', time: '' });
+});
+
+test('someone who is not the owner can neither download the record nor read the full name', () => {
+  const page = open({ ...full, 'unforte-student-v1': JSON.stringify({ ...an, name: '王小明' }) });
+  assert.match(page.ownerSummary().student, /701 班 5 號 王○明/);
+  assert.equal(open({ [lesson]: '{}', 'unforte-student-v1': JSON.stringify({ ...an, name: '歐陽小小明' }) }).ownerSummary().student, '701 班 5 號 歐○○○明');
+  const dialog = source.slice(source.indexOf('async function switchStudent'), source.indexOf('function ownerSummary'));
+  assert.doesNotMatch(dialog, /save\(|data-rescue|下載上一位/);
+  assert.match(source, /switchStudent\(\{ stranger: true \}\)/);
 });

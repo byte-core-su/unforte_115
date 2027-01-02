@@ -247,3 +247,10 @@ test('the developer guides only name files that exist, and a new lesson copies t
     }
   }
 });
+
+test('every teaching note says where to ask for the answers, and shows no raw tags', () => {
+  for (const file of fs.readdirSync(root).filter(name => /^teaching-note-g[78]-0\d\.html$/.test(name))) {
+    assert.match(read(file), /<a href="mailto:suyungsheng@mail\.qfm\.kh\.edu\.tw">suyungsheng@mail\.qfm\.kh\.edu\.tw<\/a> 索取/, file);
+    assert.doesNotMatch(read(file), /&lt;\/?[a-z]|課程管理老師/, `${file} 出現沒處理的標籤或外校老師不認識的稱呼`);
+  }
+});
